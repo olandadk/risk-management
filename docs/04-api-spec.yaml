@@ -78,8 +78,11 @@ paths:
                 $ref: '#/components/schemas/MeContext'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
       description: Resolve all authorized tenant memberships before tenant selection using verified Entra tid/oid
-        and restricted identity-resolution function. No X-Tenant-ID required.
+        and restricted identity-resolution function. No X-Tenant-ID required. Returns 403 with code NO_ACTIVE_PROFILE
+        when the token is valid but the identity has no active profile in any active tenant (CR-2026-12-12-fase3-identity).
   /me/preferences:
     patch:
       operationId: updateMyPreferences
@@ -101,8 +104,13 @@ paths:
                 $ref: '#/components/schemas/MeContext'
         '401':
           $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '422':
           $ref: '#/components/responses/ValidationError'
+      description: Synchronizes preferred_language across all active profiles of the verified Entra identity.
+        Returns 403 with code NO_ACTIVE_PROFILE when the identity has no active profile in any active tenant
+        (CR-2026-12-12-fase3-identity).
   /tenants/{tenantId}:
     get:
       operationId: getTenant

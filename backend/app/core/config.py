@@ -1,5 +1,6 @@
 """Miljøkonfiguration. Secrets læses fra miljøet og ligger aldrig i repository."""
 
+import uuid
 from functools import lru_cache
 
 from pydantic import Field, SecretStr
@@ -11,10 +12,26 @@ class Settings(BaseSettings):
 
     environment: str = Field(default="local", max_length=32)
     log_level: str = Field(default="INFO", pattern="^(DEBUG|INFO|WARNING|ERROR)$")
-    # Runtime-forbindelse (SQLAlchemy async URL, fx postgresql+psycopg://...).
-    # Mangler den, er tjenesten levende men ikke klar (readiness = 503).
+    # Runtime-forbindelse (SQLAlchemy async URL, fx postgresql+psycopg://...): LOGIN-rolle med
+    # medlemskab af risk_app. Mangler den, er tjenesten levende men ikke klar (readiness = 503).
     database_url: SecretStr | None = None
+    # Tenantless identitetsopslag (getMe/updateMyPreferences): LOGIN-rolle med medlemskab af
+    # risk_identity_resolver (02b) – udelukkende EXECUTE på identitetsfunktionerne (03).
+    identity_resolver_database_url: SecretStr | None = None
     readiness_timeout_seconds: float = Field(default=2.0, gt=0, le=10)
+
+    # Microsoft Entra ID (03 »Binding decisions«, IAM-015). Tom audience = ingen
+    # tokenvalidering mulig → alle beskyttede endpoints fejler lukket med 401.
+    entra_audience: str | None = Field(default=None, max_length=200)
+    entra_jwks_url: str = "https://login.microsoftonline.com/common/discovery/v2.0/keys"
+    # v2.0-tokens: issuer er tenant-specifik; `{tid}` erstattes med tokenets validerede tid.
+    entra_issuer_template: str = "https://login.microsoftonline.com/{tid}/v2.0"
+    # Delegeret scope fra 04 securitySchemes.entraBearer (api://risk-management/access_as_user).
+    entra_required_scope: str = "access_as_user"
+    # Valgfri allowlist af Entra-tenant-ID'er (dedikeret installation). Tom = alle Entra-tenants,
+    # hvis brugere har en aktiv profil i applikationen.
+    entra_allowed_tenant_ids: frozenset[uuid.UUID] = frozenset()
+    entra_clock_skew_seconds: int = Field(default=60, ge=0, le=300)
 
 
 @lru_cache

@@ -3,7 +3,9 @@
 - 0001/0002 er frosne, byte-identiske kopier af baseline (06 §2.1 ved CR-2026-12-12-fase0-closure)
   og må aldrig redigeres (06 §7.3).
 - docs/02-database-schema.sql (nuværende manifest-hash) = 0001 med funktionen fra 0003
-  (CR-2026-12-12-fase2-matrix-trigger). Enhver anden afvigelse kræver en ny migration.
+  (CR-2026-12-12-fase2-matrix-trigger) og identitetsblokken fra 0004
+  (CR-2026-12-12-fase3-identity). Enhver anden afvigelse kræver en ny migration.
+- docs/02b-database-roles.sql = 0002 med grantblokken fra 0004 indsat før COMMIT.
 """
 
 import importlib.util
@@ -26,9 +28,22 @@ REVISIONS = [
     "20261212_0001_baseline_schema",
     "20261212_0002_database_roles",
     "20261212_0003_fix_matrix_component_trigger",
+    "20261212_0004_identity_profile_resolution",
 ]
 BASELINE_02_SHA256 = "4a93a7f098f13b05fdaff179ece2436c25e763d1cb925b3b4ed234835ae68a44"
 FIXED_FUNCTION = "prevent_published_matrix_component_change"
+IDENTITY_START = "CREATE FUNCTION resolve_identity_tenants("
+OLD_IDENTITY_END = "REVOKE ALL ON FUNCTION resolve_identity_tenants(uuid,uuid) FROM PUBLIC;\n"
+NEW_IDENTITY_END = (
+    "REVOKE ALL ON FUNCTION update_identity_preferred_language(uuid,uuid,preferred_language) "
+    "FROM PUBLIC;\n"
+)
+GRANT_START = "-- CR-2026-12-12-fase3-identity (F3-02)"
+
+
+def _block(text: str, start: str, end: str) -> str:
+    begin = text.index(start)
+    return text[begin : text.index(end, begin) + len(end)]
 
 
 def _manifest_hashes() -> dict[str, str]:
@@ -55,32 +70,47 @@ def test_baseline_0001_is_unchanged_historical_baseline() -> None:
     assert module.SQL_SHA256 == BASELINE_02_SHA256
 
 
-def test_roles_0002_is_byte_identical_to_contract() -> None:
-    module = _load_revision(REVISIONS[1])
-    frozen = (SQL_DIR / module.SQL_FILE).read_bytes()
-    assert frozen == (DOCS / "02b-database-roles.sql").read_bytes()
-    assert sha256_hex(frozen) == _manifest_hashes()["02b-database-roles.sql"]
+def test_roles_contract_is_0002_plus_revision_0004_grants() -> None:
+    frozen = (SQL_DIR / _load_revision(REVISIONS[1]).SQL_FILE).read_text(encoding="utf-8")
+    contract_bytes = (DOCS / "02b-database-roles.sql").read_bytes()
+    assert sha256_hex(contract_bytes) == _manifest_hashes()["02b-database-roles.sql"]
+    contract = contract_bytes.decode("utf-8")
+
+    grants = contract[contract.index(GRANT_START) : contract.rindex("\nCOMMIT;")]
+    assert frozen.replace("\nCOMMIT;", "\n" + grants + "\nCOMMIT;") == contract
+    rev4 = _load_revision(REVISIONS[3])
+    assert grants.rstrip("\n") in load_frozen_sql(rev4.SQL_FILE, rev4.SQL_SHA256)
 
 
-def test_contract_02_equals_baseline_plus_revision_0003() -> None:
+def test_contract_02_equals_baseline_plus_revisions_0003_and_0004() -> None:
     contract = (DOCS / "02-database-schema.sql").read_text(encoding="utf-8")
     assert sha256_hex(contract.encode()) == _manifest_hashes()["02-database-schema.sql"]
     baseline = (SQL_DIR / _load_revision(REVISIONS[0]).SQL_FILE).read_text(encoding="utf-8")
 
     fixed = extract_function(contract, FIXED_FUNCTION)
     old = extract_function(baseline, FIXED_FUNCTION)
-    # Kun den ene funktion afviger mellem baseline og nuværende kontrakt.
-    assert baseline.replace(old, fixed) == contract
+    new_identity = _block(contract, IDENTITY_START, NEW_IDENTITY_END)
+    old_identity = _block(baseline, IDENTITY_START, OLD_IDENTITY_END)
+    # Kun matrixfunktionen (0003) og identitetsblokken (0004) afviger fra baseline.
+    assert baseline.replace(old, fixed).replace(old_identity, new_identity) == contract
 
     rev3 = _load_revision(REVISIONS[2])
     body = load_frozen_sql(rev3.SQL_FILE, rev3.SQL_SHA256)
     assert as_create_or_replace(fixed, "risk_management") in body
     assert "v_row_version" in fixed and "v_row_version" not in old
 
+    rev4 = _load_revision(REVISIONS[3])
+    body4 = load_frozen_sql(rev4.SQL_FILE, rev4.SQL_SHA256)
+    assert new_identity in body4
+    assert "DROP FUNCTION risk_management.resolve_identity_tenants(uuid, uuid);" in body4
+    resolver = extract_function(contract, "resolve_identity_tenants")
+    assert "u.display_name, u.email, u.preferred_language" in resolver
+    assert "SECURITY DEFINER" in extract_function(contract, "update_identity_preferred_language")
+
 
 def test_revision_chain_is_linear() -> None:
     chain = [(m.revision, m.down_revision) for m in map(_load_revision, REVISIONS)]
-    assert chain == [("0001", None), ("0002", "0001"), ("0003", "0002")]
+    assert chain == [("0001", None), ("0002", "0001"), ("0003", "0002"), ("0004", "0003")]
 
 
 def test_no_worker_queue_or_job_tables_in_schema() -> None:

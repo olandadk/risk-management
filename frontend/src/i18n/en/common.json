@@ -7,14 +7,14 @@
     "language": {
       "label": "Language",
       "da": "Dansk",
-      "en": "English"
-    }
-  },
-  "start": {
-    "title": "Risk Management",
-    "noContext": {
-      "title": "No company selected",
-      "body": "Select a company and a programme or project to continue."
+      "en": "English",
+      "saveFailed": "Your language choice could not be saved to your profile."
+    },
+    "activeTenant": "Active company",
+    "user": {
+      "menu": "User menu",
+      "switchTenant": "Switch company",
+      "logout": "Sign out"
     }
   },
   "state": {
@@ -49,5 +49,35 @@
     "rateLimited": "Too many requests have been sent. Wait a moment and try again.",
     "server": "The service is temporarily unavailable. Please try again later.",
     "network": "There is no connection to the server. Check your network and try again."
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "help": "Use your organisational account (Microsoft Entra ID).",
+      "button": "Sign in with Microsoft",
+      "failed": "Sign-in was rejected or could not be completed. Please try again.",
+      "notConfigured": "Sign-in is not configured for this installation. Contact your administrator."
+    },
+    "noProfile": {
+      "title": "No access to a company",
+      "body": "Your organisational account is not linked to an active company profile in Risk Management. Contact your administrator to get access."
+    }
+  },
+  "tenant": {
+    "select": {
+      "title": "Select company",
+      "help": "You have access to several companies. Choose the one you want to work in.",
+      "listLabel": "Companies"
+    },
+    "role": {
+      "TENANT_ADMIN": "Company administrator",
+      "MEMBER": "Member"
+    },
+    "home": {
+      "noUnit": {
+        "title": "No programme or project selected",
+        "body": "Select a programme or project to work with risks."
+      }
+    }
   }
 }

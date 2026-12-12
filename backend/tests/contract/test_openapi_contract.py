@@ -57,8 +57,67 @@ def test_every_route_exists_in_contract_with_same_operation_id(
         assert operation["operationId"] == operation_id
 
 
-def test_phase1_operations_are_implemented() -> None:
-    assert set(_implemented_operations().values()) == {"getLiveness", "getReadiness"}
+PHASE3_OPERATIONS = {
+    "getLiveness",
+    "getReadiness",
+    "getMe",
+    "updateMyPreferences",
+    "getTenant",
+    "updateTenant",
+}
+
+
+def test_implemented_operations_are_exactly_phase_1_to_3() -> None:
+    assert set(_implemented_operations().values()) == PHASE3_OPERATIONS
+
+
+@pytest.mark.parametrize(("path", "method"), [("/me", "get"), ("/me/preferences", "patch")])
+def test_identity_operations_declare_403_for_no_active_profile(
+    openapi_spec: dict[str, Any], path: str, method: str
+) -> None:
+    """CR-2026-12-12-fase3-identity (F3-03, F3-05)."""
+    responses = openapi_spec["paths"][path][method]["responses"]
+    assert responses["403"] == {"$ref": "#/components/responses/Forbidden"}
+
+
+_TENANT = "00000000-0000-4000-8000-000000000001"
+PROTECTED = [
+    ("GET", "/me", "get", {}),
+    ("PATCH", "/me/preferences", "patch", {"json": {"preferredLanguage": "en"}}),
+    ("GET", f"/tenants/{_TENANT}", "get", {"headers": {"X-Tenant-ID": _TENANT}}),
+    (
+        "PATCH",
+        f"/tenants/{_TENANT}",
+        "patch",
+        {"headers": {"X-Tenant-ID": _TENANT, "If-Match": "1"}, "json": {"name": "x"}},
+    ),
+]
+
+
+@pytest.mark.parametrize(("method", "path", "spec_method", "kwargs"), PROTECTED)
+@pytest.mark.parametrize("authorization", [None, "Bearer", "Basic abc", "Bearer not-a-jwt"])
+def test_protected_operations_return_declared_401_problem(
+    client: TestClient,
+    openapi_spec: dict[str, Any],
+    method: str,
+    path: str,
+    spec_method: str,
+    kwargs: dict[str, Any],
+    authorization: str | None,
+) -> None:
+    headers = dict(kwargs.get("headers", {}))
+    if authorization is not None:
+        headers["Authorization"] = authorization
+    response = client.request(
+        method, f"{API_PREFIX}{path}", headers=headers, json=kwargs.get("json")
+    )
+    spec_path = "/tenants/{tenantId}" if path.startswith("/tenants/") else path
+    assert "401" in openapi_spec["paths"][spec_path][spec_method]["responses"]
+    assert response.status_code == 401
+    assert response.headers["WWW-Authenticate"] == "Bearer"
+    assert response.headers["content-type"] == PROBLEM_MEDIA_TYPE
+    _problem_validator(openapi_spec).validate(response.json())
+    assert response.json()["code"] == "UNAUTHORIZED"
 
 
 @pytest.mark.parametrize("path", ["/docs", "/redoc", "/openapi.json", f"{API_PREFIX}/openapi.json"])

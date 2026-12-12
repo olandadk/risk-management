@@ -47,7 +47,7 @@ export interface paths {
         };
         /**
          * Get authenticated user context
-         * @description Resolve all authorized tenant memberships before tenant selection using verified Entra tid/oid and restricted identity-resolution function. No X-Tenant-ID required.
+         * @description Resolve all authorized tenant memberships before tenant selection using verified Entra tid/oid and restricted identity-resolution function. No X-Tenant-ID required. Returns 403 with code NO_ACTIVE_PROFILE when the token is valid but the identity has no active profile in any active tenant (CR-2026-12-12-fase3-identity).
          */
         get: operations["getMe"];
         put?: never;
@@ -71,7 +71,10 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update language preference */
+        /**
+         * Update language preference
+         * @description Synchronizes preferred_language across all active profiles of the verified Entra identity. Returns 403 with code NO_ACTIVE_PROFILE when the identity has no active profile in any active tenant (CR-2026-12-12-fase3-identity).
+         */
         patch: operations["updateMyPreferences"];
         trace?: never;
     };
@@ -1819,6 +1822,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
     updateMyPreferences: {
@@ -1844,6 +1848,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
             422: components["responses"]["ValidationError"];
         };
     };

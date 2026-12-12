@@ -35,10 +35,10 @@ Følgende filer udgør den godkendte baseline for denne vejledning:
 | Fil | Ansvarsområde | Baseline SHA-256 |
 |---|---|---|
 | `01-requirements.md` | Forretningskrav, scope, acceptscenarier og domæneregler | `83f44be461d3d4010d48ed11968a94a03abbcd70a428705aa4997a16aedf9aff` |
-| `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `c4c5f8c3565fccb5d334e8da9613e659e7155b06c38344d09ce70963b97ee997` |
-| `02b-database-roles.sql` | PostgreSQL-rollebootstrap: identity definer/resolver og runtime-rolle | `8824097aa2d74a8ec634ed0678672ce2a8717e028f30dcd431597bf5e05fd030` |
+| `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `85853baf5a9ef5ad7c7b6eca968f17b6d0c0c95b987dfaab29d93acbfa825fb8` |
+| `02b-database-roles.sql` | PostgreSQL-rollebootstrap: identity definer/resolver og runtime-rolle | `ebcfb24af4c47fd1bfac8e404cd713a7db8f379b00c5a7e63eb9d9a1e5dfa1ed` |
 | `03-architecture.md` | Teknologistak, komponenter, sikkerhed, drift og deployment | `43fae6cd1c7f4651e31bf710e9f30bfb642d92711921af8409f9802e44e240af` |
-| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `42656940ea043b6fcd1f5b20cde579748fe15441baa1257e7fff697e5a770b54` |
+| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `2f7dc8528d4396942e0c0ce4586d2f5661fdd5e5645491cf00d66078722fb30d` |
 | `05-ux-spec.md` | Informationsarkitektur, skærme, interaktioner, brugerflows og UX-accept | `6c5dc878c46b02b396bce056232c1b86678db75865a0a288b56c917b2ce3498f` |
 
 Den konsoliderede `03-architecture.md` er eneste gældende arkitekturbaseline. De to tidligere versioner er historiske og må ikke bruges til kodegenerering. Referencer og hash er opdateret ved denne revision.
@@ -46,6 +46,10 @@ Den konsoliderede `03-architecture.md` er eneste gældende arkitekturbaseline. D
 Manifestet er opdateret ved `CR-2026-12-12-fase0-closure`: `02b-database-roles.sql` er optaget, og hashes er genberegnet efter rettelserne i `04-api-spec.yaml`. `06-implementation-guide.md` og `07-consistency-review.md` kan ikke hashe sig selv her og er i stedet låst i `scripts/contract-lock.sha256`.
 
 Hash for `02-database-schema.sql` er genberegnet ved `CR-2026-12-12-fase2-matrix-trigger` (F2-05, Løsning A: `prevent_published_matrix_component_change()`). Rettelsen rulles ud med Alembic-revision `0003`; revision `0001` er uændret og bevarer den tidligere baseline-hash `4a93a7f0…68a44`.
+
+Hashes for `02-database-schema.sql`, `02b-database-roles.sql` og `04-api-spec.yaml` er genberegnet ved `CR-2026-12-12-fase3-identity` (F3-01–F3-04: udvidet `resolve_identity_tenants`, ny `update_identity_preferred_language`, `403` på `getMe`). Rettelsen rulles ud med Alembic-revision `0004`; revision `0001`–`0003` er uændrede.
+
+Hash for `04-api-spec.yaml` er genberegnet igen ved tillæg til `CR-2026-12-12-fase3-identity` (F3-05: `403` på `updateMyPreferences`).
 
 ### 2.2 Kontraktbaseline
 

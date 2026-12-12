@@ -55,4 +55,13 @@ REVOKE EXECUTE ON FUNCTION risk_management.resolve_identity_tenants(uuid, uuid)
     FROM risk_app, PUBLIC;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA risk_management TO risk_app;
 
+-- CR-2026-12-12-fase3-identity (F3-02): tenantless language preference sync.
+GRANT UPDATE (preferred_language) ON risk_management.users TO risk_identity_definer;
+ALTER FUNCTION risk_management.update_identity_preferred_language(uuid, uuid, risk_management.preferred_language)
+    OWNER TO risk_identity_definer;
+GRANT EXECUTE ON FUNCTION risk_management.update_identity_preferred_language(uuid, uuid, risk_management.preferred_language)
+    TO risk_identity_resolver;
+REVOKE EXECUTE ON FUNCTION risk_management.update_identity_preferred_language(uuid, uuid, risk_management.preferred_language)
+    FROM risk_app, PUBLIC;
+
 COMMIT;

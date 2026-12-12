@@ -9,10 +9,28 @@ from fastapi import FastAPI
 from app.api.problem import UnhandledErrorMiddleware, install_problem_handlers
 from app.api.v1.router import api_router
 from app.application.health import ReadinessService
+from app.application.identity import IdentityService
+from app.application.tenant_context import TenantContextFactory
+from app.application.tenants import TenantService
 from app.core.config import Settings, get_settings
 from app.core.correlation import CorrelationIdMiddleware
 from app.core.logging import configure_logging
-from app.infrastructure.database import create_engine, ping
+from app.infrastructure.auth.entra import EntraTokenValidator, JwksKeyProvider
+from app.infrastructure.database import create_engine, create_session_factory, ping
+
+
+def build_token_validator(settings: Settings) -> EntraTokenValidator | None:
+    """Uden audience kan tokens ikke valideres; beskyttede endpoints svarer da 401."""
+    if not settings.entra_audience:
+        return None
+    return EntraTokenValidator(
+        audience=settings.entra_audience,
+        issuer_template=settings.entra_issuer_template,
+        required_scope=settings.entra_required_scope,
+        key_provider=JwksKeyProvider(settings.entra_jwks_url),
+        allowed_tenant_ids=settings.entra_allowed_tenant_ids,
+        clock_skew_seconds=settings.entra_clock_skew_seconds,
+    )
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -24,12 +42,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if settings.database_url is not None
         else None
     )
+    resolver_engine = (
+        create_engine(settings.identity_resolver_database_url.get_secret_value(), pool_size=2)
+        if settings.identity_resolver_database_url is not None
+        else None
+    )
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         yield
-        if engine is not None:
-            await engine.dispose()
+        for eng in (engine, resolver_engine):
+            if eng is not None:
+                await eng.dispose()
 
     # Kontrakten er docs/04-api-spec.yaml; FastAPI's egne docs-/schema-routes eksponeres ikke.
     app = FastAPI(
@@ -41,6 +65,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.readiness_service = ReadinessService(
         partial(ping, engine, settings.readiness_timeout_seconds) if engine is not None else None
+    )
+    app.state.token_validator = build_token_validator(settings)
+    app.state.identity_service = IdentityService(resolver_engine)
+    app.state.tenant_service = TenantService(
+        TenantContextFactory(create_session_factory(engine) if engine is not None else None)
     )
     install_problem_handlers(app)
     # Sidst tilføjet = yderst: korrelation omslutter fejlhåndtering.

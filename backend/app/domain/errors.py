@@ -65,3 +65,25 @@ class ConcurrencyConflictError(DomainError):
     """Serialiserings- eller deadlock-fejl; kan forsøges igen."""
 
     default_message = "Concurrent modification; retry"
+
+
+class AccessDeniedError(DomainError):
+    """Valideret medlem uden den krævede tilladelse (policy) → 403."""
+
+    default_message = "Permission denied"
+
+
+class NoActiveProfileError(DomainError):
+    """Gyldigt token, men ingen aktiv profil i en aktiv tenant (F3-03) → 403 NO_ACTIVE_PROFILE."""
+
+    default_message = "No active profile"
+
+
+class RequestValidationFailedError(DomainError):
+    """Domænevalidering af input fejlede → 422 med feltfejl."""
+
+    default_message = "Request validation failed"
+
+    def __init__(self, path: str, message: str) -> None:
+        super().__init__(message)
+        self.path = path

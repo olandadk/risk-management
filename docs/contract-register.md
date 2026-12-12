@@ -6,7 +6,7 @@
 
 Statusværdier i dette register: `LØST`, `ÅBEN`, `FORESLÅET` (løsning beskrevet, ikke godkendt), `TODO-CONTRACT` (hul eller modstrid, som kræver change request).
 
-Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
+Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
 
 ---
 
@@ -53,6 +53,20 @@ Registreret 2026-12-12 i `docs/change-requests/plan-2.md`.
 | `F2-03` | RLS »mulig senere forstærkning« (01 §26) vs. FORCE RLS i SQL | ÅBEN | Produktejer / Tech Lead | Som `CP-02` | Før Fase 12 | Uændret `CP-02`. Fase 2 har kørt RLS fail-closed/cross-tenant-tests med runtime-rollen (bestået). |
 | `F2-04` | `tenants`: `UNIQUE (id)` falder sammen med primærnøglen | LØST (observation) | Tech Lead | Intet | Lukket | PostgreSQL opretter kun én constraint (PK med navnet `uq_tenant_id_pair`). ORM spejler dette. Ingen funktionel betydning. |
 | `F2-05` | Tvetydig variabel `row_version` i `prevent_published_matrix_component_change()` | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Godkendt ved `CR-2026-12-12-fase2-matrix-trigger` (Løsning A): variablen hedder nu `v_row_version`, og kolonnerne er kvalificeret. `02-database-schema.sql` og hash i 06 §2.1 opdateret; rettelsen rulles ud med Alembic-revision `0003` (`CREATE OR REPLACE FUNCTION`) til både nye og eksisterende databaser. Matrixcelle- og labelskrivning med runtime-rollen er dækket af almindelige tests. |
+
+## 2c. Nye fund fra Fase 3
+
+Registreret 2026-12-12 i `docs/change-requests/plan-Fase 3.md`; beslutninger i `docs/change-requests/CR-2026-12-12-fase3-identity.md`.
+
+| ID | Titel | Status | Ejer | Blokerer | Frist | Beskrivelse og reference |
+|---|---|---|---|---|---|---|
+| `F3-01` | `MeContext` kræver profilfelter, som `resolve_identity_tenants` ikke returnerede | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Resolveren returnerer også `display_name`, `email`, `preferred_language` (Alembic `0004`; 02 + hash opdateret). `risk_identity_resolver` har fortsat ingen tabelprivilegier. |
+| `F3-02` | Én `MeContext.user` vs. én profil pr. tenant; tenantless `updateMyPreferences` | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Primær profil = første efter `tenant_name ASC, user_id ASC`. Ny `update_identity_preferred_language` (SECURITY DEFINER, ejer `risk_identity_definer` med kun `UPDATE (preferred_language)` på `users`; EXECUTE kun `risk_identity_resolver`) synkroniserer alle aktive profiler. 02/02b + hashes opdateret. |
+| `F3-03` | Ingen aktiv profil kan ikke udtrykkes i `MeContext` | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | `403` tilføjet på `getMe` i 04; `Problem.code` `NO_ACTIVE_PROFILE` optaget i kodekataloget (`backend/app/api/problem.py`). |
+| `F3-04` | Læseadgang til tenant; `branding.primaryColor: null` mod `NOT NULL` | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | `getTenant`: alle aktive medlemmer; `updateTenant`: kun `TENANT_ADMIN`; `primaryColor: null` → `422`. |
+| `F3-05` | `updateMyPreferences` deklarerede ikke `403` | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Tillæg til `CR-2026-12-12-fase3-identity`: `'403': Forbidden` tilføjet på `updateMyPreferences` i 04 (`NO_ACTIVE_PROFILE`, som `getMe`); hash opdateret i 06 §2.1 og lockfilen. TODO-CONTRACT-markering fjernet. |
+| `F3-06` | `getTenant` deklarerer ikke `422` | LØST (accepteret standardadfærd) | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Noteret som standard FastAPI/OpenAPI-validering: manglende/ugyldigt `X-Tenant-ID` eller ikke-UUID `tenantId` giver `422` som Problem. Velformet, men fremmed tenant giver `404`. Ingen spec-ændring. |
+| `F3-07` | Mangler CSP for Entra og eksternt tenantlogo | ÅBEN | Tech Lead | Produktionsrelease | Fase 12 | Ingen CSP er konfigureret endnu (03 »Security and operations«). En kommende CSP skal tillade `connect-src` til Entra-login og `img-src` for tenantens https-logo-URL. |
 
 ## 3. Gate A-status ved Fase 0-afslutning
 

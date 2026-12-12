@@ -7,6 +7,7 @@ tenants kontekst. RLS-policies i 02 fejler lukket, når konteksten mangler.
 """
 
 import logging
+import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
@@ -32,6 +33,39 @@ class TenantSession:
 
 
 @asynccontextmanager
+async def _translated_errors() -> AsyncIterator[None]:
+    try:
+        yield
+    except DBAPIError as exc:
+        translated = translate_db_error(exc)
+        if translated is None:
+            raise
+        logger.info(
+            "database rejected tenant transaction",
+            extra={"fields": {"sqlstate": sqlstate_of(exc), "error": type(translated).__name__}},
+        )
+        raise translated from None
+
+
+@asynccontextmanager
+async def selected_tenant_transaction(
+    session_factory: async_sessionmaker[AsyncSession], selected_tenant_id: uuid.UUID
+) -> AsyncIterator[AsyncSession]:
+    """Transaktion med tenantkontekst for en *klientvalgt, endnu ikke valideret* tenant.
+
+    Bruges kun af application-laget til at validere medlemskab (06 §3.2): RLS begrænser alle
+    opslag til den valgte tenant, og kalderen må først konstruere et `TenantScope`/
+    `TenantSession` efter, at en aktiv profil for den verificerede identitet er fundet – i samme
+    transaktion, så et fjernet medlemskab afskærer adgang med det samme.
+    """
+    if not isinstance(selected_tenant_id, uuid.UUID):
+        raise TypeError("selected_tenant_id skal være en uuid.UUID")
+    async with _translated_errors(), session_factory() as session, session.begin():
+        await session.execute(_SET_TENANT, {"tenant_id": str(selected_tenant_id)})
+        yield session
+
+
+@asynccontextmanager
 async def tenant_transaction(
     session_factory: async_sessionmaker[AsyncSession], scope: TenantScope
 ) -> AsyncIterator[TenantSession]:
@@ -42,16 +76,6 @@ async def tenant_transaction(
     """
     if not isinstance(scope, TenantScope):
         raise TypeError("scope skal være et TenantScope")
-    try:
-        async with session_factory() as session, session.begin():
-            await session.execute(_SET_TENANT, {"tenant_id": str(scope.tenant_id)})
-            yield TenantSession(session=session, scope=scope)
-    except DBAPIError as exc:
-        translated = translate_db_error(exc)
-        if translated is None:
-            raise
-        logger.info(
-            "database rejected tenant transaction",
-            extra={"fields": {"sqlstate": sqlstate_of(exc), "error": type(translated).__name__}},
-        )
-        raise translated from None
+    async with _translated_errors(), session_factory() as session, session.begin():
+        await session.execute(_SET_TENANT, {"tenant_id": str(scope.tenant_id)})
+        yield TenantSession(session=session, scope=scope)

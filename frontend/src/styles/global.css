@@ -158,3 +158,80 @@ body {
     opacity: 0.5;
   }
 }
+
+/* Fase 3: tenantkontekst, brugermenu og tenantvalg (UX-001/UX-002, 05 §4.1). */
+.topbar__spacer {
+  flex: 1;
+}
+.tenant-context {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+}
+.tenant-context__logo {
+  max-height: calc(var(--topbar-height) - var(--space-4));
+  max-width: 8rem;
+}
+.user-menu {
+  position: relative;
+}
+.user-menu summary {
+  cursor: pointer;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+}
+.user-menu__panel {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 12rem;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+  z-index: 5;
+}
+.form-error {
+  color: var(--color-feedback-error-text);
+}
+.card-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-6);
+  text-align: left;
+  font: inherit;
+  color: var(--color-text);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-card);
+}
+.card--action {
+  cursor: pointer;
+}
+.card--action:hover,
+.card[aria-current='true'] {
+  border-color: var(--color-primary);
+}
+.card__title {
+  font-weight: var(--font-weight-semibold);
+}
+.card__meta {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

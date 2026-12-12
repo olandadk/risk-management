@@ -7,14 +7,14 @@
     "language": {
       "label": "Sprog",
       "da": "Dansk",
-      "en": "English"
-    }
-  },
-  "start": {
-    "title": "Risk Management",
-    "noContext": {
-      "title": "Ingen virksomhed valgt",
-      "body": "Vælg virksomhed og program eller projekt for at fortsætte."
+      "en": "English",
+      "saveFailed": "Sprogvalget kunne ikke gemmes i din profil."
+    },
+    "activeTenant": "Aktiv virksomhed",
+    "user": {
+      "menu": "Brugermenu",
+      "switchTenant": "Skift virksomhed",
+      "logout": "Log ud"
     }
   },
   "state": {
@@ -49,5 +49,35 @@
     "rateLimited": "Der er sendt for mange forespørgsler. Vent lidt, og prøv igen.",
     "server": "Tjenesten er midlertidigt utilgængelig. Prøv igen senere.",
     "network": "Der er ingen forbindelse til serveren. Kontrollér netværket, og prøv igen."
+  },
+  "auth": {
+    "login": {
+      "title": "Log ind",
+      "help": "Brug din organisationskonto (Microsoft Entra ID).",
+      "button": "Log ind med Microsoft",
+      "failed": "Login blev afvist eller kunne ikke gennemføres. Prøv igen.",
+      "notConfigured": "Login er ikke konfigureret for denne installation. Kontakt din administrator."
+    },
+    "noProfile": {
+      "title": "Ingen adgang til en virksomhed",
+      "body": "Din organisationskonto er ikke tilknyttet en aktiv virksomhedsprofil i Risk Management. Kontakt din administrator for at få adgang."
+    }
+  },
+  "tenant": {
+    "select": {
+      "title": "Vælg virksomhed",
+      "help": "Du har adgang til flere virksomheder. Vælg den, du vil arbejde i.",
+      "listLabel": "Virksomheder"
+    },
+    "role": {
+      "TENANT_ADMIN": "Virksomhedsadministrator",
+      "MEMBER": "Medlem"
+    },
+    "home": {
+      "noUnit": {
+        "title": "Intet program eller projekt valgt",
+        "body": "Vælg et program eller projekt for at arbejde med risici."
+      }
+    }
   }
 }

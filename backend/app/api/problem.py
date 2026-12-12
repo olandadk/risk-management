@@ -13,6 +13,21 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from app.core.correlation import get_correlation_id
+from app.domain.errors import (
+    AccessDeniedError,
+    BusinessRuleViolationError,
+    ConcurrencyConflictError,
+    ConflictError,
+    ConstraintViolationError,
+    DomainError,
+    ImmutableRecordError,
+    InvalidReferenceError,
+    NoActiveProfileError,
+    NotFoundError,
+    PersistencePermissionError,
+    PreconditionFailedError,
+    RequestValidationFailedError,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -22,6 +37,9 @@ PROBLEM_MEDIA_TYPE = "application/problem+json"
 # 400-429 afledt 1:1 af navnene i 04 components.responses (VALIDATION_FAILED er spec'ens
 # eksempel); METHOD_NOT_ALLOWED, INTERNAL_ERROR og SERVICE_UNAVAILABLE fastsat ved CR'en.
 # Nye koder kræver en ny CR.
+# NO_ACTIVE_PROFILE (403 på getMe) er optaget ved CR-2026-12-12-fase3-identity (F3-03).
+NO_ACTIVE_PROFILE = "NO_ACTIVE_PROFILE"
+
 PROBLEM_CODES: dict[int, str] = {
     400: "BAD_REQUEST",
     401: "UNAUTHORIZED",
@@ -67,11 +85,19 @@ class Problem(BaseModel):
 class ProblemError(Exception):
     """Kastes af application/api-lag for at returnere en standardiseret problem response."""
 
-    def __init__(self, status: int, *, detail: str | None = None, code: str | None = None) -> None:
+    def __init__(
+        self,
+        status: int,
+        *,
+        detail: str | None = None,
+        code: str | None = None,
+        headers: dict[str, str] | None = None,
+    ) -> None:
         super().__init__(detail or HTTPStatus(status).phrase)
         self.status = status
         self.detail = detail
         self.code = code or code_for_status(status)
+        self.headers = headers
 
 
 def build_problem(
@@ -123,13 +149,58 @@ async def _validation_exception_handler(_: Request, exc: Exception) -> Response:
 
 async def _problem_error_handler(_: Request, exc: Exception) -> Response:
     assert isinstance(exc, ProblemError)  # noqa: S101
-    return problem_response(build_problem(exc.status, detail=exc.detail, code=exc.code))
+    return problem_response(
+        build_problem(exc.status, detail=exc.detail, code=exc.code), headers=exc.headers
+    )
+
+
+# Stabile domænefejl → HTTP (06 §7.3). Rækkefølgen er uden betydning (ingen overlap i hierarkiet
+# ud over DomainError selv). RLS-/privilegieafvisning behandles som »uden for scope« (404).
+_DOMAIN_STATUS: dict[type[DomainError], int] = {
+    NotFoundError: 404,
+    PersistencePermissionError: 404,
+    AccessDeniedError: 403,
+    NoActiveProfileError: 403,
+    PreconditionFailedError: 412,
+    ConflictError: 409,
+    ImmutableRecordError: 409,
+    BusinessRuleViolationError: 409,
+    ConcurrencyConflictError: 409,
+    ConstraintViolationError: 422,
+    InvalidReferenceError: 422,
+    RequestValidationFailedError: 422,
+}
+
+
+def status_for_domain_error(exc: DomainError) -> int:
+    for error_type in type(exc).__mro__:
+        status = _DOMAIN_STATUS.get(error_type)
+        if status is not None:
+            return status
+    return 500
+
+
+async def _domain_error_handler(_: Request, exc: Exception) -> Response:
+    assert isinstance(exc, DomainError)  # noqa: S101
+    status = status_for_domain_error(exc)
+    if status >= 500:
+        logger.error("unmapped domain error", extra={"fields": {"errorType": type(exc).__name__}})
+        return problem_response(build_problem(500))
+    code = NO_ACTIVE_PROFILE if isinstance(exc, NoActiveProfileError) else None
+    errors = (
+        [FieldError(path=exc.path, message=exc.message)]
+        if isinstance(exc, RequestValidationFailedError)
+        else None
+    )
+    # Domænebeskeder er neutrale (ingen SQL eller brugerdata) og kan vises som detail.
+    return problem_response(build_problem(status, detail=exc.message, code=code, errors=errors))
 
 
 def install_problem_handlers(app: FastAPI) -> None:
     app.add_exception_handler(StarletteHTTPException, _http_exception_handler)
     app.add_exception_handler(RequestValidationError, _validation_exception_handler)
     app.add_exception_handler(ProblemError, _problem_error_handler)
+    app.add_exception_handler(DomainError, _domain_error_handler)
 
 
 class UnhandledErrorMiddleware:

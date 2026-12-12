@@ -33,8 +33,9 @@ function failingRoutes(error: unknown): RouteObject[] {
 
 describe('routing og app-shell', () => {
   it('viser app-shell med produktnavn, sprogskifter og hovedindhold', async () => {
-    renderRoute('/');
-    expect(await screen.findByRole('heading', { level: 1, name: 'Risk Management' })).toBeInTheDocument();
+    renderRoute('/login');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Log ind' })).toBeInTheDocument();
+    expect(screen.getByText('Risk Management')).toBeInTheDocument();
     expect(screen.getByRole('main')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Dansk' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('link', { name: 'Spring til indhold' })).toHaveAttribute('href', '#main-content');
@@ -46,10 +47,10 @@ describe('routing og app-shell', () => {
     expect(screen.getByRole('main')).not.toHaveTextContent('00000000');
   });
 
-  it('sprogskift ændrer systemtekst og html lang', async () => {
-    renderRoute('/');
+  it('sprogskift før login ændrer systemtekst og html lang', async () => {
+    renderRoute('/login');
     await userEvent.click(await screen.findByRole('button', { name: 'English' }));
-    expect(await screen.findByRole('heading', { name: 'No company selected' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('en');
     expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
   });
@@ -58,19 +59,19 @@ describe('routing og app-shell', () => {
     ['forbidden', 403, 'Ingen adgang'],
     ['notFound', 404, 'Siden blev ikke fundet'],
   ] as const)('API-fejl %s giver neutral tilstand', async (kind, status, heading) => {
-    renderRoute('/fails', failingRoutes(new ApiProblemError(kind, status, null, 't-1')));
+    renderRoute('/fails', { routeObjects: failingRoutes(new ApiProblemError(kind, status, null, 't-1')) });
     expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument();
   });
 
   it('serverfejl viser lokaliseret besked, trace-ID og Prøv igen', async () => {
-    renderRoute('/fails', failingRoutes(new ApiProblemError('server', 503, null, 'trace-503')));
+    renderRoute('/fails', { routeObjects: failingRoutes(new ApiProblemError('server', 503, null, 'trace-503')) });
     expect(await screen.findByText('Tjenesten er midlertidigt utilgængelig. Prøv igen senere.')).toBeInTheDocument();
     expect(screen.getByText('Reference: trace-503')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Prøv igen' })).toBeInTheDocument();
   });
 
   it('ukendt fejl lækker ikke teknisk tekst', async () => {
-    renderRoute('/fails', failingRoutes(new Error('SQLSTATE 42P01 relation risks does not exist')));
+    renderRoute('/fails', { routeObjects: failingRoutes(new Error('SQLSTATE 42P01 relation risks does not exist')) });
     expect(await screen.findByRole('alert')).toHaveTextContent('Noget gik galt');
     expect(screen.queryByText(/SQLSTATE/)).not.toBeInTheDocument();
   });

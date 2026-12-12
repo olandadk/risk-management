@@ -2127,18 +2127,45 @@ ALTER VIEW v_linked_risk_register SET (security_invoker = true);
 -- FastAPI MUST verify Entra JWT signature, issuer, audience, tid and oid before calling.
 -- Do not expose this function to the normal tenant-scoped runtime DB role.
 CREATE FUNCTION resolve_identity_tenants(p_entra_tid uuid, p_entra_oid uuid)
-RETURNS TABLE(tenant_id uuid, user_id uuid, tenant_name text, is_company_admin boolean)
+RETURNS TABLE(tenant_id uuid, user_id uuid, tenant_name text, is_company_admin boolean,
+              display_name text, email text, preferred_language preferred_language)
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = risk_management, pg_temp AS $$
+ -- CR-2026-12-12-fase3-identity (F3-01): also returns the caller's own profile fields
+ -- (display_name, email, preferred_language) per tenant profile. No risk data.
  SELECT u.tenant_id, u.id, t.name,
         EXISTS(SELECT 1 FROM tenant_user_roles r
                WHERE r.tenant_id = u.tenant_id AND r.user_id = u.id
-                 AND r.role = 'tenant_admin')
+                 AND r.role = 'tenant_admin'),
+        u.display_name, u.email, u.preferred_language
  FROM users u JOIN tenants t ON t.id = u.tenant_id
  WHERE u.entra_tenant_id = p_entra_tid AND u.entra_object_id = p_entra_oid
    AND u.status = 'active' AND t.status = 'active';
 $$;
 REVOKE ALL ON FUNCTION resolve_identity_tenants(uuid,uuid) FROM PUBLIC;
+
+-- CR-2026-12-12-fase3-identity (F3-02): tenantless language preference sync.
+-- Sets preferred_language on every active profile of the verified Entra identity in
+-- active tenants. Same ownership/EXECUTE model as resolve_identity_tenants (see 02b):
+-- owner risk_identity_definer (BYPASSRLS, column UPDATE on users.preferred_language only),
+-- EXECUTE only for risk_identity_resolver. Returns the number of changed profiles.
+CREATE FUNCTION update_identity_preferred_language(p_entra_tid uuid, p_entra_oid uuid,
+                                                   p_language preferred_language)
+RETURNS integer
+LANGUAGE sql VOLATILE SECURITY DEFINER
+SET search_path = risk_management, pg_temp AS $$
+ WITH changed AS (
+   UPDATE users u SET preferred_language = p_language
+   FROM tenants t
+   WHERE t.id = u.tenant_id
+     AND u.entra_tenant_id = p_entra_tid AND u.entra_object_id = p_entra_oid
+     AND u.status = 'active' AND t.status = 'active'
+     AND u.preferred_language IS DISTINCT FROM p_language
+   RETURNING 1
+ )
+ SELECT count(*)::integer FROM changed;
+$$;
+REVOKE ALL ON FUNCTION update_identity_preferred_language(uuid,uuid,preferred_language) FROM PUBLIC;
 -- SECURITY DEPLOYMENT PREREQUISITE: own this function with a dedicated NOLOGIN
 -- role granted BYPASSRLS and SELECT ONLY on users, tenants, tenant_user_roles.
 -- ALTER FUNCTION risk_management.resolve_identity_tenants(uuid,uuid) OWNER TO risk_identity_definer;
