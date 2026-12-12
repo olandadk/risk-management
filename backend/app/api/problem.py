@@ -18,10 +18,10 @@ logger = logging.getLogger(__name__)
 
 PROBLEM_MEDIA_TYPE = "application/problem+json"
 
-# TODO-CONTRACT: F1-01 – 04-api-spec.yaml definerer ikke et katalog over Problem.code.
-# Koderne for 400-429 er afledt 1:1 af navnene i components.responses (VALIDATION_FAILED er
-# spec'ens eksempel). METHOD_NOT_ALLOWED, INTERNAL_ERROR og SERVICE_UNAVAILABLE har intet
-# kontraktgrundlag og afventer produktejerens beslutning (docs/contract-register.md).
+# Officiel kodekonvention (F1-01, docs/change-requests/CR-2026-12-12-fase1-closure.md):
+# 400-429 afledt 1:1 af navnene i 04 components.responses (VALIDATION_FAILED er spec'ens
+# eksempel); METHOD_NOT_ALLOWED, INTERNAL_ERROR og SERVICE_UNAVAILABLE fastsat ved CR'en.
+# Nye koder kræver en ny CR.
 PROBLEM_CODES: dict[int, str] = {
     400: "BAD_REQUEST",
     401: "UNAUTHORIZED",

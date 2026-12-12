@@ -6,7 +6,7 @@
 
 Statusværdier i dette register: `LØST`, `ÅBEN`, `FORESLÅET` (løsning beskrevet, ikke godkendt), `TODO-CONTRACT` (hul eller modstrid, som kræver change request).
 
-Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
+Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
 
 ---
 
@@ -37,10 +37,10 @@ Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Ejer »Produktejer« bet
 
 | ID | Titel | Status | Ejer | Blokerer | Frist | Beskrivelse og reference |
 |---|---|---|---|---|---|---|
-| `F1-01` | Intet katalog over `Problem.code` i OpenAPI | TODO-CONTRACT | Produktejer | Fase 3 (første forretningsfejl) | Før Fase 3 | `04` `components.schemas.Problem.code` er påkrævet, men kun eksemplet `VALIDATION_FAILED` findes. Midlertidigt: koder afledt af `components.responses`-navnene (`BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `PRECONDITION_FAILED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `VALIDATION_FAILED`, `RATE_LIMITED`) samt tre uden kontraktgrundlag: `METHOD_NOT_ALLOWED`, `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE`. Samlet i `backend/app/api/problem.py` (`PROBLEM_CODES`). Kræver godkendelse eller et fastsat katalog (CR mod `04`). |
-| `F1-02` | `getReadiness` uden response-body; `X-Correlation-ID` ikke refereret | FORESLÅET | Produktejer | Intet | Før Fase 12 | `04` `/health/ready` har `200`/`503` uden `content`; `components.parameters.CorrelationId` bruges ikke af nogen operation og har ingen response-header. Implementeret: 200 uden body, 503 som `Problem`; `X-Correlation-ID` accepteres på alle requests, spejles i svaret og bruges som `Problem.traceId`. Kan formaliseres i `04` ved næste CR. |
-| `F1-03` | Sprog før profilsprog kendes | FORESLÅET | Produktejer | Intet | Før Fase 3 | `05` §7.15 nævner kun profilsprog. Implementeret: engelsk browser → `en`, ellers `da` (`frontend/src/i18n/index.ts`). Erstattes af `MeContext.preferredLanguage` i Fase 3. |
-| `F1-04` | Git-rod er ikke projektmappen | ÅBEN | Tech Lead | CI kører ikke på GitHub, før det er løst | Før første push | `git rev-parse --show-toplevel` = `/Users/home/Desktop`. `.github/workflows/ci.yml` ligger i projektmappen og forudsætter, at den er repository-roden. |
+| `F1-01` | Katalog over `Problem.code` | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Godkendt ved `CR-2026-12-12-fase1-closure`: navneafledte koder fra `components.responses` samt `METHOD_NOT_ALLOWED`, `INTERNAL_ERROR` og `SERVICE_UNAVAILABLE` er officiel konvention. Implementeret i `backend/app/api/problem.py` (`PROBLEM_CODES`). Nye koder kræver ny CR. |
+| `F1-02` | `getReadiness` uden response-body; `X-Correlation-ID` ikke refereret | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Godkendt som implementeret ved `CR-2026-12-12-fase1-closure`: 200 uden body, 503 som `Problem`; `X-Correlation-ID` accepteres, spejles i svaret og bruges som `Problem.traceId`. |
+| `F1-03` | Sprog før profilsprog kendes | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Godkendt som implementeret ved `CR-2026-12-12-fase1-closure`: `da`, med `en` kun ved engelsk browsersprog (`frontend/src/i18n/index.ts`). Fra Fase 3 gælder `MeContext.preferredLanguage`. |
+| `F1-04` | Git-rod er ikke projektmappen | LØST | Tech Lead | Intet | Lukket | Git-roden er flyttet til `risk-management-mvp/` (commit `cdccb3b`); `.github/workflows/ci.yml` ligger nu i repository-roden. Registreret ved `CR-2026-12-12-fase1-closure`. |
 
 ## 3. Gate A-status ved Fase 0-afslutning
 
