@@ -1,0 +1,4416 @@
+openapi: 3.0.3
+info:
+  title: Risk Management MVP API
+  version: 1.2.0-contract-remediation
+  description: Contract-first API for the multi-tenant Risk Management MVP. Python FastAPI; import validation, atomic
+    import confirmation, and PDF/PPTX export run synchronously in the HTTP request. No background worker, message
+    queue, outbox or job polling in MVP. All tenant-bound requests require validated Entra bearer tokens and server-side
+    authorization.
+  contact:
+    name: Risk Management product team
+servers:
+- url: https://api.example.com/api/v1
+  description: Production placeholder; configured per deployment
+- url: http://localhost:8000/api/v1
+  description: Local development
+security:
+- entraBearer: []
+tags:
+- name: Health
+- name: Identity
+- name: Tenants
+- name: Units
+- name: Catalogs
+- name: Matrices
+- name: Risks
+- name: Assessments
+- name: Actions
+- name: Follow-up
+- name: Documents
+- name: Dashboard
+- name: Imports
+- name: Reports
+- name: Audit
+paths:
+  /health/live:
+    get:
+      operationId: getLiveness
+      summary: Liveness probe
+      tags:
+      - Health
+      responses:
+        '200':
+          description: Process is alive
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+      security: []
+  /health/ready:
+    get:
+      operationId: getReadiness
+      summary: Readiness probe
+      tags:
+      - Health
+      responses:
+        '200':
+          description: Dependencies are ready
+        '503':
+          description: A required dependency is unavailable
+      security: []
+  /me:
+    get:
+      operationId: getMe
+      summary: Get authenticated user context
+      tags:
+      - Identity
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeContext'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+      description: Resolve all authorized tenant memberships before tenant selection using verified Entra tid/oid
+        and restricted identity-resolution function. No X-Tenant-ID required.
+  /me/preferences:
+    patch:
+      operationId: updateMyPreferences
+      summary: Update language preference
+      tags:
+      - Identity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserPreferencesUpdate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeContext'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tenants/{tenantId}:
+    get:
+      operationId: getTenant
+      summary: Get tenant configuration
+      tags:
+      - Tenants
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateTenant
+      summary: Update tenant configuration
+      tags:
+      - Tenants
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantUpdate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tenant'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tenants/{tenantId}/members:
+    get:
+      operationId: listTenantMembers
+      summary: List tenant members
+      tags:
+      - Tenants
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/TenantMember'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createTenantMember
+      summary: Add a tenant member
+      tags:
+      - Tenants
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantMemberCreate'
+      responses:
+        '201':
+          description: Member created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantMember'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tenants/{tenantId}/members/{memberId}:
+    patch:
+      operationId: updateTenantMember
+      summary: Update or deactivate tenant membership
+      tags:
+      - Tenants
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/MemberId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TenantMemberUpdate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TenantMember'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /programs:
+    get:
+      operationId: listPrograms
+      summary: List programs
+      tags:
+      - Units
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Program'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createProgram
+      summary: Create a program
+      tags:
+      - Units
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramCreate'
+      responses:
+        '201':
+          description: Program created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /programs/{programId}:
+    get:
+      operationId: getProgram
+      summary: Get a program
+      tags:
+      - Units
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/ProgramId'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateProgram
+      summary: Update a program
+      tags:
+      - Units
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/ProgramId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProgramUpdate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Program'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /projects:
+    get:
+      operationId: listProjects
+      summary: List projects
+      tags:
+      - Units
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Project'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+    post:
+      operationId: createProject
+      summary: Create a project
+      tags:
+      - Units
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectCreate'
+      responses:
+        '201':
+          description: Project created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /projects/{projectId}:
+    get:
+      operationId: getProject
+      summary: Get a project
+      tags:
+      - Units
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateProject
+      summary: Update a project
+      tags:
+      - Units
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/ProjectId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectUpdate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /units/{unitType}/{unitId}/members:
+    get:
+      operationId: listUnitMembers
+      summary: List program or project members
+      tags:
+      - Units
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/UnitMember'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createUnitMember
+      summary: Add a program or project member
+      tags:
+      - Units
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitMemberCreate'
+      responses:
+        '201':
+          description: Member created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitMember'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /units/{unitType}/{unitId}/members/{memberId}:
+    patch:
+      operationId: updateUnitMember
+      summary: Update unit role or active state
+      tags:
+      - Units
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/MemberId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitMemberUpdate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitMember'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tenants/{tenantId}/risk-objectives:
+    get:
+      operationId: listTenantObjectives
+      summary: List tenant risk-objectives
+      tags:
+      - Catalogs
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RiskObjective'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createTenantObjective
+      summary: Create tenant risk-objective
+      tags:
+      - Catalogs
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskObjectiveInput'
+      responses:
+        '201':
+          description: Catalog item created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskObjective'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /units/{unitType}/{unitId}/risk-objectives:
+    get:
+      operationId: listUnitObjectives
+      summary: List inherited and local risk-objectives
+      tags:
+      - Catalogs
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RiskObjective'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createUnitObjective
+      summary: Create local risk-objective
+      tags:
+      - Catalogs
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskObjectiveInput'
+      responses:
+        '201':
+          description: Local catalog item created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskObjective'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risk-objectives/{objectiveId}:
+    patch:
+      operationId: updateObjective
+      summary: Update or deactivate risk-objective
+      tags:
+      - Catalogs
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/ObjectiveId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CatalogUpdate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskObjective'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tenants/{tenantId}/risk-categories:
+    get:
+      operationId: listTenantCategories
+      summary: List tenant risk-categories
+      tags:
+      - Catalogs
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RiskCategory'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createTenantCategory
+      summary: Create tenant risk-categorie
+      tags:
+      - Catalogs
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskCategoryInput'
+      responses:
+        '201':
+          description: Catalog item created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskCategory'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /units/{unitType}/{unitId}/risk-categories:
+    get:
+      operationId: listUnitCategories
+      summary: List inherited and local risk-categories
+      tags:
+      - Catalogs
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RiskCategory'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createUnitCategory
+      summary: Create local risk-categorie
+      tags:
+      - Catalogs
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskCategoryInput'
+      responses:
+        '201':
+          description: Local catalog item created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskCategory'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risk-categories/{categoryId}:
+    patch:
+      operationId: updateCategory
+      summary: Update or deactivate risk-categorie
+      tags:
+      - Catalogs
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/CategoryId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskCategoryUpdate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskCategory'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /tenants/{tenantId}/matrix:
+    get:
+      operationId: getTenantMatrix
+      summary: Get current tenant matrix
+      tags:
+      - Matrices
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatrixVersion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createTenantMatrixVersion
+      summary: Create a tenant matrix version
+      tags:
+      - Matrices
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MatrixVersionCreate'
+      responses:
+        '201':
+          description: Matrix version created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatrixVersion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /units/{unitType}/{unitId}/matrix:
+    get:
+      operationId: getEffectiveUnitMatrix
+      summary: Get effective matrix for unit
+      tags:
+      - Matrices
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatrixVersion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: changeUnitMatrixMode
+      summary: Create local matrix or return to tenant default
+      tags:
+      - Matrices
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UnitMatrixCommand'
+      responses:
+        '201':
+          description: Effective matrix after command
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatrixVersion'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /units/{unitType}/{unitId}/risks:
+    get:
+      operationId: listOwnedRisks
+      summary: List risks owned by a unit
+      tags:
+      - Risks
+      parameters: &id001
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - name: search
+        in: query
+        schema:
+          type: string
+          maxLength: 200
+      - name: status
+        in: query
+        schema:
+          $ref: '#/components/schemas/RiskStatus'
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - riskCode
+          - title
+          - status
+          - residualScore
+          - nextReviewDate
+          - updatedAt
+          default: riskCode
+      - name: direction
+        in: query
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: asc
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RiskSummary'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createRiskDraft
+      summary: Create a risk draft
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskCreate'
+      responses:
+        '201':
+          description: Draft created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /units/{unitType}/{unitId}/linked-risks:
+    get:
+      operationId: listLinkedRisks
+      summary: List risks linked to, but not owned by, a unit
+      tags:
+      - Risks
+      parameters: *id001
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RiskSummary'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /units/{unitType}/{unitId}/trash:
+    get:
+      operationId: listDeletedRisks
+      summary: List soft-deleted risks
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RiskSummary'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /risks/{riskId}:
+    get:
+      operationId: getRisk
+      summary: Get risk details
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      operationId: updateRisk
+      summary: Update common risk fields
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskUpdate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+    delete:
+      operationId: softDeleteRisk
+      summary: Soft-delete a risk
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeleteConfirmation'
+      responses:
+        '204':
+          description: Risk moved to trash
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/activate:
+    post:
+      operationId: activateRisk
+      summary: Activate a complete risk
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/status:
+    post:
+      operationId: changeRiskStatus
+      summary: Change risk status
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskStatusChange'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/close:
+    post:
+      operationId: closeRisk
+      summary: Close a risk
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskClose'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/reopen:
+    post:
+      operationId: reopenRisk
+      summary: Reopen a closed risk
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/restore:
+    post:
+      operationId: restoreRisk
+      summary: Restore a soft-deleted risk
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/transfer:
+    post:
+      operationId: transferRiskOwnership
+      summary: Transfer risk ownership
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IfMatch'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskTransfer'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskDetail'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/links:
+    get:
+      operationId: listRiskUnitLinks
+      summary: List linked units
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/RiskUnitLink'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createRiskUnitLink
+      summary: Link risk to another unit
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiskUnitLinkCreate'
+      responses:
+        '201':
+          description: Link created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RiskUnitLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/links/{linkId}:
+    delete:
+      operationId: deleteRiskUnitLink
+      summary: Remove a linked unit
+      tags:
+      - Risks
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/LinkId'
+      responses:
+        '204':
+          description: Link removed
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /risks/{riskId}/assessments:
+    get:
+      operationId: listRiskAssessments
+      summary: List immutable assessment history
+      tags:
+      - Assessments
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - name: assessmentUnitId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Assessment'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: saveRiskAssessment
+      summary: Save a new immutable assessment version
+      tags:
+      - Assessments
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentCreate'
+      responses:
+        '201':
+          description: Assessment saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assessment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/assessments/current:
+    get:
+      operationId: getCurrentRiskAssessment
+      summary: Get current assessment for a unit
+      tags:
+      - Assessments
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - name: assessmentUnitType
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/UnitType'
+      - name: assessmentUnitId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assessment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /risks/{riskId}/actions:
+    get:
+      operationId: listMitigatingActions
+      summary: List common and authorized local actions
+      tags:
+      - Actions
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/MitigatingAction'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createMitigatingAction
+      summary: Create a mitigating action
+      tags:
+      - Actions
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MitigatingActionInput'
+      responses:
+        '201':
+          description: Action created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MitigatingAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /actions/{actionId}:
+    patch:
+      operationId: updateMitigatingAction
+      summary: Update a mitigating action
+      tags:
+      - Actions
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/ActionId'
+      - $ref: '#/components/parameters/IfMatch'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MitigatingActionUpdate'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MitigatingAction'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/follow-up-entries:
+    get:
+      operationId: listFollowUpEntries
+      summary: List chronological follow-up log
+      tags:
+      - Follow-up
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FollowUpEntry'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createFollowUpEntry
+      summary: Append a follow-up entry
+      tags:
+      - Follow-up
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FollowUpEntryInput'
+      responses:
+        '201':
+          description: Entry created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowUpEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/document-links:
+    get:
+      operationId: listDocumentLinks
+      summary: List external document links
+      tags:
+      - Documents
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DocumentLink'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: createDocumentLink
+      summary: Add an external document link
+      tags:
+      - Documents
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DocumentLinkInput'
+      responses:
+        '201':
+          description: Link created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentLink'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+  /risks/{riskId}/document-links/{documentLinkId}:
+    delete:
+      operationId: deleteDocumentLink
+      summary: Delete a document link
+      tags:
+      - Documents
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/RiskId'
+      - $ref: '#/components/parameters/DocumentLinkId'
+      responses:
+        '204':
+          description: Document link deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /units/{unitType}/{unitId}/dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      summary: Get dashboard aggregations
+      tags:
+      - Dashboard
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - name: riskType
+        in: query
+        schema:
+          $ref: '#/components/schemas/AssessmentType'
+          default: RESIDUAL
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummary'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /units/{unitType}/{unitId}/dashboard/matrix:
+    get:
+      operationId: getDashboardMatrix
+      summary: Get matrix risk markers
+      tags:
+      - Dashboard
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - name: riskType
+        in: query
+        required: true
+        schema:
+          $ref: '#/components/schemas/AssessmentType'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardMatrix'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /imports/template:
+    get:
+      operationId: downloadImportTemplate
+      summary: Download localized Excel import template
+      tags:
+      - Imports
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - name: language
+        in: query
+        schema:
+          $ref: '#/components/schemas/Language'
+      responses:
+        '200':
+          description: Excel workbook
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /units/{unitType}/{unitId}/imports/preview:
+    post:
+      operationId: previewRiskImport
+      summary: Upload and validate an Excel import
+      tags:
+      - Imports
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+              - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedMediaType'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '200':
+          description: Validated import preview returned synchronously
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPreview'
+  /imports/batches/{batchId}:
+    get:
+      operationId: getImportPreview
+      summary: Get import preview
+      tags:
+      - Imports
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/BatchId'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportPreview'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /imports/batches/{batchId}/confirm:
+    post:
+      operationId: confirmRiskImport
+      summary: Confirm an import batch
+      tags:
+      - Imports
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/BatchId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ImportConfirm'
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '200':
+          description: Atomic import completed synchronously
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportResult'
+      description: Synchronous atomic import reads validated tenant-scoped import_staging_rows from the preview
+        batch, not browser-submitted raw rows.
+  /units/{unitType}/{unitId}/reports:
+    post:
+      operationId: createRiskReport
+      summary: Generate and download PDF or PowerPoint synchronously
+      tags:
+      - Reports
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/UnitType'
+      - $ref: '#/components/parameters/UnitId'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportRequest'
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '200':
+          description: Generated report returned in same HTTP response
+          headers:
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.presentationml.presentation:
+              schema:
+                type: string
+                format: binary
+  /tenants/{tenantId}/audit-events:
+    get:
+      operationId: listAuditEvents
+      summary: List tenant audit events
+      tags:
+      - Audit
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - $ref: '#/components/parameters/TenantId'
+      - $ref: '#/components/parameters/Limit'
+      - $ref: '#/components/parameters/Cursor'
+      - name: objectType
+        in: query
+        schema:
+          type: string
+      - name: objectId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        schema:
+          type: string
+          format: date-time
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                - items
+                - meta
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AuditEvent'
+                  meta:
+                    $ref: '#/components/schemas/PageMeta'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      description: Company administrator only. Optional unitId is returned for unit-related audit events; unit administrators
+        have no tenant-wide audit access.
+  /risks/{riskId}/assessment-drafts:
+    get:
+      operationId: getAssessmentDraft
+      summary: Get unit-specific assessment draft
+      tags:
+      - Assessments
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - &id002
+        name: riskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: unitId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentDraft'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: upsertAssessmentDraft
+      summary: Save assessment draft without creating history
+      tags:
+      - Assessments
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - *id002
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssessmentDraft'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentDraftUpsert'
+      description: 'If-Match is required: use current row version for update/delete, or * when creating a draft
+        for the first time (PUT only).'
+    delete:
+      operationId: deleteAssessmentDraft
+      summary: Discard assessment draft
+      tags:
+      - Assessments
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - *id002
+      - name: unitId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      description: 'If-Match is required: use current row version for update/delete, or * when creating a draft
+        for the first time (PUT only).'
+  /tenants/{tenantId}/onboarding/complete:
+    post:
+      operationId: completeTenantOnboarding
+      summary: Mark optional setup guide complete or skipped
+      tags:
+      - Tenants
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OnboardingCompletion'
+  /tenants/{tenantId}/users/{userId}/anonymize:
+    post:
+      operationId: anonymizeTenantUser
+      summary: Admin-only irreversible personal data anonymization
+      tags:
+      - Tenants
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - name: tenantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OperationResult'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnonymizationRequest'
+  /units/{unitType}/{unitId}/dashboard/actions-due:
+    get:
+      operationId: listDashboardActionsDue
+      summary: List upcoming and overdue mitigating actions
+      tags:
+      - Dashboard
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - &id003
+        name: unitType
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/UnitType'
+      - &id004
+        name: unitId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardActionList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /units/{unitType}/{unitId}/dashboard/reviews-due:
+    get:
+      operationId: listDashboardReviewsDue
+      summary: List upcoming and overdue risk reviews
+      tags:
+      - Dashboard
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - *id003
+      - *id004
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardReviewList'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /units/{unitType}/{unitId}/linked-risks/{riskId}/assessment:
+    get:
+      operationId: getLinkedUnitAssessment
+      summary: Get linked unit local assessment or Not Assessed
+      tags:
+      - Assessments
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - *id003
+      - *id004
+      - *id002
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkedUnitAssessment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      operationId: saveLinkedUnitAssessment
+      summary: Create a new immutable linked-unit assessment version
+      tags:
+      - Assessments
+      parameters:
+      - $ref: '#/components/parameters/TenantHeader'
+      - *id003
+      - *id004
+      - *id002
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '201':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LinkedUnitAssessment'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssessmentCreate'
+components:
+  securitySchemes:
+    entraBearer:
+      type: oauth2
+      description: Microsoft Entra ID Authorization Code flow with PKCE. Audience and tenant/issuer validation are
+        deployment-configured.
+      flows:
+        authorizationCode:
+          authorizationUrl: https://login.microsoftonline.com/common/oauth2/v2.0/authorize
+          tokenUrl: https://login.microsoftonline.com/common/oauth2/v2.0/token
+          scopes:
+            api://risk-management/access_as_user: Access Risk Management as the signed-in user
+  parameters:
+    TenantHeader:
+      name: X-Tenant-ID
+      in: header
+      required: true
+      description: Active tenant selected from the authenticated user's memberships. It is a selector only; the
+        server revalidates membership.
+      schema:
+        type: string
+        format: uuid
+    TenantId:
+      name: tenantId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UnitType:
+      name: unitType
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/UnitType'
+    UnitId:
+      name: unitId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    RiskId:
+      name: riskId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ProgramId:
+      name: programId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ProjectId:
+      name: projectId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MemberId:
+      name: memberId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ObjectiveId:
+      name: objectiveId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    CategoryId:
+      name: categoryId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    LinkId:
+      name: linkId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    ActionId:
+      name: actionId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    DocumentLinkId:
+      name: documentLinkId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    BatchId:
+      name: batchId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 200
+        default: 50
+    Cursor:
+      name: cursor
+      in: query
+      schema:
+        type: string
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      description: Current integer resource version, optionally quoted.
+      schema:
+        type: string
+        example: '"3"'
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 100
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      schema:
+        type: string
+        maxLength: 100
+  responses:
+    BadRequest:
+      description: Malformed request
+      content: &id005
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Unauthorized:
+      description: Authentication is required or the token is invalid
+      content: *id005
+    Forbidden:
+      description: Authenticated user lacks the required permission
+      content: *id005
+    NotFound:
+      description: Resource is absent or outside the caller's tenant/scope
+      content: *id005
+    Conflict:
+      description: Business rule or version conflict
+      content: *id005
+    PreconditionFailed:
+      description: If-Match does not match the current version
+      content: *id005
+    PayloadTooLarge:
+      description: Uploaded file exceeds the configured limit
+      content: *id005
+    UnsupportedMediaType:
+      description: Unsupported media type
+      content: *id005
+    ValidationError:
+      description: Request validation failed
+      content: *id005
+    RateLimited:
+      description: Rate limit exceeded
+      content: *id005
+  schemas:
+    PageMeta:
+      type: object
+      required:
+      - limit
+      - hasMore
+      properties:
+        limit:
+          type: integer
+        nextCursor:
+          type: string
+          nullable: true
+        hasMore:
+          type: boolean
+    FieldError:
+      type: object
+      required:
+      - path
+      - message
+      properties:
+        path:
+          type: string
+          example: body.title
+        message:
+          type: string
+        code:
+          type: string
+    Problem:
+      type: object
+      required:
+      - type
+      - title
+      - status
+      - code
+      - traceId
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          type: string
+          example: VALIDATION_FAILED
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/FieldError'
+    Language:
+      type: string
+      enum:
+      - da
+      - en
+    UnitType:
+      type: string
+      enum:
+      - PROGRAM
+      - PROJECT
+    TenantRole:
+      type: string
+      enum:
+      - TENANT_ADMIN
+      - MEMBER
+      description: TENANT_ADMIN maps to tenant_role.tenant_admin; MEMBER maps to tenant_role.member. Unit edit permissions
+        are separately governed by unit_memberships.
+    UnitRole:
+      type: string
+      enum:
+      - UNIT_ADMIN
+      - USER
+    RiskStatus:
+      type: string
+      enum:
+      - DRAFT
+      - OPEN
+      - MITIGATING
+      - ACCEPTED
+      - CLOSED
+    RiskColor:
+      type: string
+      enum:
+      - GREEN
+      - YELLOW
+      - ORANGE
+      - RED
+    AssessmentType:
+      type: string
+      enum:
+      - INHERENT
+      - RESIDUAL
+      - TARGET
+    ActionStatus:
+      type: string
+      enum:
+      - NOT_STARTED
+      - IN_PROGRESS
+      - COMPLETED
+      - CANCELLED
+    ActionScope:
+      type: string
+      enum:
+      - COMMON
+      - LOCAL
+    FollowUpType:
+      type: string
+      enum:
+      - OBSERVATION
+      - DECISION
+      - STATUS_UPDATE
+      - FOLLOW_UP
+      - COMMENT
+    UserSummary:
+      type: object
+      required:
+      - id
+      - displayName
+      - isActive
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+        isActive:
+          type: boolean
+    TenantSummary:
+      type: object
+      required:
+      - id
+      - name
+      - tenantRole
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        entraTenantId:
+          type: string
+          nullable: true
+        tenantRole:
+          $ref: '#/components/schemas/TenantRole'
+        preferredLanguage:
+          $ref: '#/components/schemas/Language'
+    MeContext:
+      type: object
+      required:
+      - user
+      - tenants
+      - preferredLanguage
+      properties:
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        tenants:
+          type: array
+          items:
+            $ref: '#/components/schemas/TenantSummary'
+        preferredLanguage:
+          $ref: '#/components/schemas/Language'
+    UserPreferencesUpdate:
+      type: object
+      required:
+      - preferredLanguage
+      properties:
+        preferredLanguage:
+          $ref: '#/components/schemas/Language'
+    Branding:
+      type: object
+      properties:
+        logoUrl:
+          type: string
+          format: uri
+          nullable: true
+        primaryColor:
+          type: string
+          pattern: ^#[0-9A-Fa-f]{6}$
+          nullable: true
+    Tenant:
+      type: object
+      required:
+      - id
+      - name
+      - isActive
+      - branding
+      - createdAt
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        entraTenantId:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+        branding:
+          $ref: '#/components/schemas/Branding'
+        createdAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          minimum: 1
+    TenantUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        branding:
+          $ref: '#/components/schemas/Branding'
+    TenantMember:
+      type: object
+      required:
+      - id
+      - user
+      - role
+      - isActive
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        role:
+          $ref: '#/components/schemas/TenantRole'
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+    TenantMemberCreate:
+      type: object
+      required:
+      - entraObjectId
+      - displayName
+      - role
+      properties:
+        entraObjectId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          format: email
+          nullable: true
+        role:
+          $ref: '#/components/schemas/TenantRole'
+    TenantMemberUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        role:
+          $ref: '#/components/schemas/TenantRole'
+        isActive:
+          type: boolean
+    UnitRef:
+      type: object
+      required:
+      - id
+      - unitType
+      - code
+      - name
+      properties:
+        id:
+          type: string
+          format: uuid
+        unitType:
+          $ref: '#/components/schemas/UnitType'
+        code:
+          type: string
+        name:
+          type: string
+    Program:
+      allOf:
+      - $ref: '#/components/schemas/UnitRef'
+      - type: object
+        required:
+        - isActive
+        - createdAt
+        - version
+        properties:
+          description:
+            type: string
+            nullable: true
+          isActive:
+            type: boolean
+          createdAt:
+            type: string
+            format: date-time
+          version:
+            type: integer
+    ProgramCreate:
+      type: object
+      required:
+      - code
+      - name
+      - administratorUserId
+      properties:
+        code:
+          type: string
+          pattern: ^[A-Z0-9][A-Z0-9_-]{1,19}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+        administratorUserId:
+          type: string
+          format: uuid
+    ProgramUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+      description: Unit code is immutable after creation and is not part of this update contract.
+    Project:
+      allOf:
+      - $ref: '#/components/schemas/UnitRef'
+      - type: object
+        required:
+        - isActive
+        - createdAt
+        - version
+        properties:
+          description:
+            type: string
+            nullable: true
+          program:
+            allOf:
+            - $ref: '#/components/schemas/UnitRef'
+            nullable: true
+          isActive:
+            type: boolean
+          createdAt:
+            type: string
+            format: date-time
+          version:
+            type: integer
+    ProjectCreate:
+      type: object
+      required:
+      - code
+      - name
+      - administratorUserId
+      properties:
+        code:
+          type: string
+          pattern: ^[A-Z0-9][A-Z0-9_-]{1,19}$
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+        programId:
+          type: string
+          format: uuid
+          nullable: true
+        administratorUserId:
+          type: string
+          format: uuid
+    ProjectUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        programId:
+          type: string
+          format: uuid
+          nullable: true
+        isActive:
+          type: boolean
+      description: Unit code is immutable after creation and is not part of this update contract.
+    UnitMember:
+      type: object
+      required:
+      - id
+      - user
+      - role
+      - isActive
+      properties:
+        id:
+          type: string
+          format: uuid
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        role:
+          $ref: '#/components/schemas/UnitRole'
+        isActive:
+          type: boolean
+    UnitMemberCreate:
+      type: object
+      required:
+      - userId
+      - role
+      properties:
+        userId:
+          type: string
+          format: uuid
+        role:
+          $ref: '#/components/schemas/UnitRole'
+    UnitMemberUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        role:
+          $ref: '#/components/schemas/UnitRole'
+        isActive:
+          type: boolean
+    RiskObjective:
+      type: object
+      required:
+      - id
+      - name
+      - scopeType
+      - isActive
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        scopeType:
+          type: string
+          enum:
+          - TENANT
+          - PROGRAM
+          - PROJECT
+        scopeId:
+          type: string
+          format: uuid
+          nullable: true
+        isActive:
+          type: boolean
+        version:
+          type: integer
+    RiskObjectiveInput:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+    CatalogUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+    CatalogUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+        isActive:
+          type: boolean
+    RiskCategoryUpdate:
+      allOf:
+      - $ref: '#/components/schemas/CatalogUpdate'
+      - type: object
+        properties:
+          parentTenantCategoryId:
+            type: string
+            format: uuid
+            nullable: true
+    RiskCategory:
+      type: object
+      required:
+      - id
+      - name
+      - scopeType
+      - isActive
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+          nullable: true
+        scopeType:
+          type: string
+          enum:
+          - TENANT
+          - PROGRAM
+          - PROJECT
+        scopeId:
+          type: string
+          format: uuid
+          nullable: true
+        parentTenantCategoryId:
+          type: string
+          format: uuid
+          nullable: true
+        isActive:
+          type: boolean
+        version:
+          type: integer
+    RiskCategoryInput:
+      type: object
+      required:
+      - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          nullable: true
+        parentTenantCategoryId:
+          type: string
+          format: uuid
+          nullable: true
+    MatrixLevel:
+      type: object
+      required:
+      - value
+      - labelDa
+      - labelEn
+      properties:
+        value:
+          type: integer
+          minimum: 1
+          maximum: 5
+        labelDa:
+          type: string
+        labelEn:
+          type: string
+        descriptionDa:
+          type: string
+          nullable: true
+        descriptionEn:
+          type: string
+          nullable: true
+    MatrixCell:
+      type: object
+      required:
+      - probability
+      - impact
+      - score
+      - color
+      properties:
+        probability:
+          type: integer
+          minimum: 1
+          maximum: 5
+        impact:
+          type: integer
+          minimum: 1
+          maximum: 5
+        score:
+          type: integer
+          minimum: 1
+          maximum: 25
+          readOnly: true
+        color:
+          $ref: '#/components/schemas/RiskColor'
+    MatrixVersion:
+      type: object
+      required:
+      - id
+      - versionNumber
+      - scope
+      - probabilityLevels
+      - impactLevels
+      - cells
+      - effectiveFrom
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        versionNumber:
+          type: integer
+          minimum: 1
+        scope:
+          type: string
+          enum:
+          - TENANT
+          - LOCAL
+        inheritsTenantDefault:
+          type: boolean
+        probabilityLevels:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/MatrixLevel'
+        impactLevels:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/MatrixLevel'
+        cells:
+          type: array
+          minItems: 25
+          maxItems: 25
+          items:
+            $ref: '#/components/schemas/MatrixCell'
+        effectiveFrom:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          $ref: '#/components/schemas/UserSummary'
+    MatrixVersionCreate:
+      type: object
+      required:
+      - probabilityLevels
+      - impactLevels
+      - cells
+      properties:
+        probabilityLevels:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/MatrixLevel'
+        impactLevels:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/MatrixLevel'
+        cells:
+          type: array
+          minItems: 25
+          maxItems: 25
+          items:
+            $ref: '#/components/schemas/MatrixCell'
+    UnitMatrixCommand:
+      type: object
+      required:
+      - mode
+      properties:
+        mode:
+          type: string
+          enum:
+          - CREATE_LOCAL_COPY
+          - RETURN_TO_TENANT_DEFAULT
+        matrix:
+          allOf:
+          - $ref: '#/components/schemas/MatrixVersionCreate'
+          nullable: true
+    RatingInput:
+      type: object
+      required:
+      - probability
+      - impact
+      - rationale
+      properties:
+        probability:
+          type: integer
+          minimum: 1
+          maximum: 5
+        impact:
+          type: integer
+          minimum: 1
+          maximum: 5
+        rationale:
+          type: string
+          minLength: 1
+    Rating:
+      allOf:
+      - $ref: '#/components/schemas/RatingInput'
+      - type: object
+        required:
+        - score
+        - savedColor
+        - currentColor
+        properties:
+          score:
+            type: integer
+            minimum: 1
+            maximum: 25
+            readOnly: true
+          savedColor:
+            $ref: '#/components/schemas/RiskColor'
+          currentColor:
+            $ref: '#/components/schemas/RiskColor'
+    RiskCreate:
+      type: object
+      required:
+      - title
+      - riskEvent
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        riskEvent:
+          type: string
+          minLength: 1
+        cause:
+          type: string
+          nullable: true
+        consequence:
+          type: string
+          nullable: true
+        objectiveId:
+          type: string
+          format: uuid
+          nullable: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+        ownerUserId:
+          type: string
+          format: uuid
+          nullable: true
+        nextReviewDate:
+          type: string
+          format: date
+          nullable: true
+    RiskUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        riskEvent:
+          type: string
+          minLength: 1
+        cause:
+          type: string
+          nullable: true
+        consequence:
+          type: string
+          nullable: true
+        objectiveId:
+          type: string
+          format: uuid
+          nullable: true
+        categoryId:
+          type: string
+          format: uuid
+          nullable: true
+        ownerUserId:
+          type: string
+          format: uuid
+          nullable: true
+        nextReviewDate:
+          type: string
+          format: date
+          nullable: true
+    RiskSummary:
+      type: object
+      required:
+      - id
+      - riskCode
+      - title
+      - status
+      - ownerUnit
+      - isDraft
+      - createdAt
+      - updatedAt
+      - version
+      properties:
+        id:
+          type: string
+          format: uuid
+        riskCode:
+          type: string
+          example: STEP2-001
+        title:
+          type: string
+        status:
+          $ref: '#/components/schemas/RiskStatus'
+        ownerUnit:
+          $ref: '#/components/schemas/UnitRef'
+        objective:
+          allOf:
+          - $ref: '#/components/schemas/RiskObjective'
+          nullable: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/RiskCategory'
+          nullable: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          nullable: true
+        residual:
+          allOf:
+          - $ref: '#/components/schemas/Rating'
+          nullable: true
+        nextReviewDate:
+          type: string
+          format: date
+          nullable: true
+        isReviewOverdue:
+          type: boolean
+        isDraft:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+        lastAssessedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Derived from v_current_risk_assessments.assessed_at for owning unit; not a physical risks
+            column.
+    RiskDetail:
+      allOf:
+      - $ref: '#/components/schemas/RiskSummary'
+      - type: object
+        required:
+        - riskEvent
+        - linkedUnits
+        - isDeleted
+        properties:
+          riskEvent:
+            type: string
+          cause:
+            type: string
+            nullable: true
+          consequence:
+            type: string
+            nullable: true
+          inherent:
+            allOf:
+            - $ref: '#/components/schemas/Rating'
+            nullable: true
+          target:
+            allOf:
+            - $ref: '#/components/schemas/Rating'
+            nullable: true
+          linkedUnits:
+            type: array
+            items:
+              $ref: '#/components/schemas/RiskUnitLink'
+          closedAt:
+            type: string
+            format: date-time
+            nullable: true
+          closureReason:
+            type: string
+            nullable: true
+          isDeleted:
+            type: boolean
+          deletedAt:
+            type: string
+            format: date-time
+            nullable: true
+    RiskUnitLink:
+      type: object
+      required:
+      - id
+      - unit
+      - createdAt
+      properties:
+        id:
+          type: string
+          format: uuid
+        unit:
+          $ref: '#/components/schemas/UnitRef'
+        createdAt:
+          type: string
+          format: date-time
+    RiskUnitLinkCreate:
+      type: object
+      required:
+      - unitType
+      - unitId
+      properties:
+        unitType:
+          $ref: '#/components/schemas/UnitType'
+        unitId:
+          type: string
+          format: uuid
+    RiskStatusChange:
+      type: object
+      required:
+      - status
+      properties:
+        status:
+          type: string
+          enum:
+          - OPEN
+          - MITIGATING
+          - ACCEPTED
+        reason:
+          type: string
+          nullable: true
+          description: Persisted in risk_status_history via transaction-local app.status_reason for non-closed transitions.
+    RiskClose:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+        closedOn:
+          type: string
+          format: date
+          nullable: true
+    RiskTransfer:
+      type: object
+      required:
+      - newOwnerUnitType
+      - newOwnerUnitId
+      - objectiveId
+      - categoryId
+      properties:
+        newOwnerUnitType:
+          $ref: '#/components/schemas/UnitType'
+        newOwnerUnitId:
+          type: string
+          format: uuid
+        objectiveId:
+          type: string
+          format: uuid
+        categoryId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+          nullable: true
+    AssessmentCreate:
+      type: object
+      required:
+      - assessmentUnitType
+      - assessmentUnitId
+      - inherent
+      - residual
+      properties:
+        assessmentUnitType:
+          $ref: '#/components/schemas/UnitType'
+        assessmentUnitId:
+          type: string
+          format: uuid
+        inherent:
+          $ref: '#/components/schemas/RatingInput'
+        residual:
+          $ref: '#/components/schemas/RatingInput'
+        target:
+          allOf:
+          - $ref: '#/components/schemas/RatingInput'
+          nullable: true
+        targetActionIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    Assessment:
+      type: object
+      required:
+      - id
+      - riskId
+      - assessmentUnit
+      - versionNumber
+      - inherent
+      - residual
+      - matrixVersionId
+      - savedAt
+      - savedBy
+      properties:
+        id:
+          type: string
+          format: uuid
+        riskId:
+          type: string
+          format: uuid
+        assessmentUnit:
+          $ref: '#/components/schemas/UnitRef'
+        versionNumber:
+          type: integer
+          minimum: 1
+        inherent:
+          $ref: '#/components/schemas/Rating'
+        residual:
+          $ref: '#/components/schemas/Rating'
+        target:
+          allOf:
+          - $ref: '#/components/schemas/Rating'
+          nullable: true
+        targetActionIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        matrixVersionId:
+          type: string
+          format: uuid
+        savedAt:
+          type: string
+          format: date-time
+        savedBy:
+          $ref: '#/components/schemas/UserSummary'
+    MitigatingActionInput:
+      type: object
+      required:
+      - description
+      - responsibleUserId
+      - deadline
+      - status
+      - expectedEffect
+      - scope
+      properties:
+        description:
+          type: string
+          minLength: 1
+        responsibleUserId:
+          type: string
+          format: uuid
+        deadline:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/ActionStatus'
+        expectedEffect:
+          type: string
+          minLength: 1
+        scope:
+          $ref: '#/components/schemas/ActionScope'
+        localUnitType:
+          allOf:
+          - $ref: '#/components/schemas/UnitType'
+          nullable: true
+        localUnitId:
+          type: string
+          format: uuid
+          nullable: true
+        relevantUnitIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            format: uuid
+    MitigatingActionUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        description:
+          type: string
+          minLength: 1
+        responsibleUserId:
+          type: string
+          format: uuid
+        deadline:
+          type: string
+          format: date
+        status:
+          $ref: '#/components/schemas/ActionStatus'
+        expectedEffect:
+          type: string
+          minLength: 1
+        relevantUnitIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+    MitigatingAction:
+      allOf:
+      - $ref: '#/components/schemas/MitigatingActionInput'
+      - type: object
+        required:
+        - id
+        - riskId
+        - responsibleUser
+        - createdAt
+        - updatedAt
+        - version
+        properties:
+          id:
+            type: string
+            format: uuid
+          riskId:
+            type: string
+            format: uuid
+          responsibleUser:
+            $ref: '#/components/schemas/UserSummary'
+          createdAt:
+            type: string
+            format: date-time
+          updatedAt:
+            type: string
+            format: date-time
+          version:
+            type: integer
+    FollowUpEntryInput:
+      type: object
+      required:
+      - entryType
+      - text
+      properties:
+        entryType:
+          $ref: '#/components/schemas/FollowUpType'
+        text:
+          type: string
+          minLength: 1
+    FollowUpEntry:
+      allOf:
+      - $ref: '#/components/schemas/FollowUpEntryInput'
+      - type: object
+        required:
+        - id
+        - riskId
+        - createdAt
+        - createdBy
+        properties:
+          id:
+            type: string
+            format: uuid
+          riskId:
+            type: string
+            format: uuid
+          createdAt:
+            type: string
+            format: date-time
+          createdBy:
+            $ref: '#/components/schemas/UserSummary'
+    DocumentLinkInput:
+      type: object
+      required:
+      - title
+      - url
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 300
+        url:
+          type: string
+          format: uri
+        documentType:
+          type: string
+          maxLength: 100
+          nullable: true
+    DocumentLink:
+      allOf:
+      - $ref: '#/components/schemas/DocumentLinkInput'
+      - type: object
+        required:
+        - id
+        - riskId
+        - createdAt
+        - createdBy
+        properties:
+          id:
+            type: string
+            format: uuid
+          riskId:
+            type: string
+            format: uuid
+          createdAt:
+            type: string
+            format: date-time
+          createdBy:
+            $ref: '#/components/schemas/UserSummary'
+    ColorCount:
+      type: object
+      required:
+      - color
+      - count
+      properties:
+        color:
+          $ref: '#/components/schemas/RiskColor'
+        count:
+          type: integer
+          minimum: 0
+    StatusCount:
+      type: object
+      required:
+      - status
+      - count
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+          minimum: 0
+    DashboardSummary:
+      type: object
+      required:
+      - unit
+      - riskType
+      - colorDistribution
+      - riskStatusDistribution
+      - actionStatusDistribution
+      - overdueActions
+      - upcomingActions
+      - overdueReviews
+      - upcomingReviews
+      properties:
+        unit:
+          $ref: '#/components/schemas/UnitRef'
+        riskType:
+          $ref: '#/components/schemas/AssessmentType'
+        colorDistribution:
+          type: array
+          items:
+            $ref: '#/components/schemas/ColorCount'
+        riskStatusDistribution:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusCount'
+        actionStatusDistribution:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusCount'
+        overdueActions:
+          type: integer
+        upcomingActions:
+          type: integer
+        overdueReviews:
+          type: integer
+        upcomingReviews:
+          type: integer
+    MatrixRiskMarker:
+      type: object
+      required:
+      - riskId
+      - riskCode
+      - title
+      - probability
+      - impact
+      - color
+      properties:
+        riskId:
+          type: string
+          format: uuid
+        riskCode:
+          type: string
+        title:
+          type: string
+        probability:
+          type: integer
+          minimum: 1
+          maximum: 5
+        impact:
+          type: integer
+          minimum: 1
+          maximum: 5
+        color:
+          $ref: '#/components/schemas/RiskColor'
+    DashboardMatrix:
+      type: object
+      required:
+      - riskType
+      - matrixVersionId
+      - risks
+      properties:
+        riskType:
+          $ref: '#/components/schemas/AssessmentType'
+        matrixVersionId:
+          type: string
+          format: uuid
+        risks:
+          type: array
+          items:
+            $ref: '#/components/schemas/MatrixRiskMarker'
+    ImportIssue:
+      type: object
+      required:
+      - severity
+      - code
+      - message
+      properties:
+        severity:
+          type: string
+          enum:
+          - WARNING
+          - ERROR
+        sheet:
+          type: string
+          nullable: true
+        row:
+          type: integer
+          nullable: true
+        column:
+          type: string
+          nullable: true
+        code:
+          type: string
+        message:
+          type: string
+    ImportPreviewRow:
+      type: object
+      required:
+      - rowNumber
+      - title
+      - willBeDraft
+      properties:
+        rowNumber:
+          type: integer
+          minimum: 1
+        importReference:
+          type: string
+          nullable: true
+        title:
+          type: string
+        willBeDraft:
+          type: boolean
+        status:
+          $ref: '#/components/schemas/RiskStatus'
+        objectiveName:
+          type: string
+          nullable: true
+        categoryName:
+          type: string
+          nullable: true
+        inherentScore:
+          type: integer
+          nullable: true
+        residualScore:
+          type: integer
+          nullable: true
+        targetScore:
+          type: integer
+          nullable: true
+    ImportPreview:
+      type: object
+      required:
+      - batchId
+      - fileName
+      - contentHash
+      - riskCount
+      - actionCount
+      - draftCount
+      - isDuplicate
+      - canConfirm
+      - issues
+      - rows
+      - expiresAt
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        fileName:
+          type: string
+        contentHash:
+          type: string
+        riskCount:
+          type: integer
+        actionCount:
+          type: integer
+        draftCount:
+          type: integer
+        isDuplicate:
+          type: boolean
+        canConfirm:
+          type: boolean
+        issues:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportIssue'
+        unknownObjectives:
+          type: array
+          items:
+            type: string
+        unknownCategories:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ImportPreviewRow'
+        expiresAt:
+          type: string
+          format: date-time
+          description: Persisted import_batches.expires_at; confirmation rejects expired batches.
+    CatalogResolution:
+      type: object
+      required:
+      - sourceValue
+      - resolution
+      properties:
+        sourceValue:
+          type: string
+        resolution:
+          type: string
+          enum:
+          - MAP_EXISTING
+          - CREATE_LOCAL
+        targetId:
+          type: string
+          format: uuid
+          nullable: true
+    ImportConfirm:
+      type: object
+      required:
+      - acceptDuplicate
+      - objectiveResolutions
+      - categoryResolutions
+      properties:
+        acceptDuplicate:
+          type: boolean
+        objectiveResolutions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogResolution'
+        categoryResolutions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogResolution'
+    ReportRequest:
+      type: object
+      required:
+      - format
+      - language
+      properties:
+        format:
+          type: string
+          enum:
+          - PDF
+          - PPTX
+        language:
+          $ref: '#/components/schemas/Language'
+    AuditEvent:
+      type: object
+      required:
+      - id
+      - action
+      - objectType
+      - objectId
+      - occurredAt
+      - correlationId
+      properties:
+        id:
+          type: string
+          example: "1042"
+        actor:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          nullable: true
+        action:
+          type: string
+        objectType:
+          type: string
+        objectId:
+          type: string
+          format: uuid
+        before:
+          type: object
+          additionalProperties: true
+          nullable: true
+        after:
+          type: object
+          additionalProperties: true
+          nullable: true
+        occurredAt:
+          type: string
+          format: date-time
+        correlationId:
+          type: string
+        unitId:
+          type: string
+          format: uuid
+          nullable: true
+    DeleteConfirmation:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+    ImportResult:
+      type: object
+      required:
+      - batchId
+      - createdRiskCount
+      - createdActionCount
+      - draftCount
+      properties:
+        batchId:
+          type: string
+          format: uuid
+        createdRiskCount:
+          type: integer
+        createdActionCount:
+          type: integer
+        draftCount:
+          type: integer
+    OperationResult:
+      type: object
+      properties:
+        success:
+          type: boolean
+    AssessmentDraft:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - riskId
+      - unitId
+      - matrixVersionId
+      - version
+      - updatedAt
+      - updatedBy
+      properties:
+        id: &id006
+          type: string
+          format: uuid
+        riskId: *id006
+        unitId: *id006
+        matrixVersionId: *id006
+        version:
+          type: integer
+          minimum: 1
+        inherent:
+          allOf:
+          - $ref: '#/components/schemas/PartialRatingInput'
+          nullable: true
+        residual:
+          allOf:
+          - $ref: '#/components/schemas/PartialRatingInput'
+          nullable: true
+        target:
+          allOf:
+          - $ref: '#/components/schemas/PartialRatingInput'
+          nullable: true
+        updatedAt:
+          type: string
+          format: date-time
+        updatedBy:
+          $ref: '#/components/schemas/UserSummary'
+    AssessmentDraftUpsert:
+      type: object
+      additionalProperties: false
+      required:
+      - unitId
+      - matrixVersionId
+      properties:
+        unitId: *id006
+        matrixVersionId: *id006
+        inherent:
+          allOf:
+          - $ref: '#/components/schemas/PartialRatingInput'
+          nullable: true
+        residual:
+          allOf:
+          - $ref: '#/components/schemas/PartialRatingInput'
+          nullable: true
+        target:
+          allOf:
+          - $ref: '#/components/schemas/PartialRatingInput'
+          nullable: true
+    OnboardingCompletion:
+      type: object
+      required:
+      - skipped
+      properties:
+        skipped:
+          type: boolean
+    AnonymizationRequest:
+      type: object
+      required:
+      - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+    DashboardActionList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardActionItem'
+    DashboardReviewList:
+      type: object
+      additionalProperties: false
+      required:
+      - items
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardReviewItem'
+    LinkedUnitAssessment:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - unit
+      properties:
+        status:
+          type: string
+          enum:
+          - NOT_ASSESSED
+          - ASSESSED
+        unit:
+          $ref: '#/components/schemas/UnitRef'
+        assessment:
+          allOf:
+          - $ref: '#/components/schemas/Assessment'
+          nullable: true
+    LinkedAssessmentSave:
+      allOf:
+      - $ref: '#/components/schemas/AssessmentCreate'
+    DashboardActionItem:
+      type: object
+      additionalProperties: false
+      required:
+      - id
+      - riskId
+      - riskCode
+      - description
+      - status
+      - deadline
+      - isOverdue
+      properties:
+        id: *id006
+        riskId: *id006
+        riskCode:
+          type: string
+        description:
+          type: string
+        status:
+          $ref: '#/components/schemas/ActionStatus'
+        deadline: &id007
+          type: string
+          format: date
+        isOverdue:
+          type: boolean
+        responsible:
+          allOf:
+          - $ref: '#/components/schemas/UserSummary'
+          nullable: true
+    DashboardReviewItem:
+      type: object
+      additionalProperties: false
+      required:
+      - riskId
+      - riskCode
+      - title
+      - nextReviewDate
+      - isOverdue
+      properties:
+        riskId: *id006
+        riskCode:
+          type: string
+        title:
+          type: string
+        nextReviewDate: *id007
+        isOverdue:
+          type: boolean
+        lastAssessedAt:
+          type: string
+          format: date-time
+          nullable: true
+    PartialRatingInput:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        probability:
+          type: integer
+          minimum: 1
+          maximum: 5
+        impact:
+          type: integer
+          minimum: 1
+          maximum: 5
+        rationale:
+          type: string
