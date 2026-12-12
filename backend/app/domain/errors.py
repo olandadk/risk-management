@@ -1,0 +1,67 @@
+"""Stabile domænefejl.
+
+Persistence-laget oversætter databasefejl hertil uden SQL-tekst, constraint-navne eller
+værdier i beskeden (06 §7.3). HTTP-mapping til `Problem` sker i API-laget fra Fase 3.
+"""
+
+
+class DomainError(Exception):
+    """Basisklasse. `message` er en neutral, ikke-lækkende tekst."""
+
+    default_message = "Domain error"
+
+    def __init__(self, message: str | None = None) -> None:
+        self.message = message or self.default_message
+        super().__init__(self.message)
+
+
+class NotFoundError(DomainError):
+    default_message = "Resource not found"
+
+
+class PreconditionFailedError(DomainError):
+    """Forventet `row_version` matcher ikke (ADR-0001)."""
+
+    default_message = "Resource version does not match"
+
+
+class ConflictError(DomainError):
+    """Entydighedsbrud (fx enhedskode eller Risk ID findes allerede)."""
+
+    default_message = "Resource conflicts with existing data"
+
+
+class InvalidReferenceError(DomainError):
+    """Fremmednøgle peger på en ikke-eksisterende eller fremmed (anden tenant) række."""
+
+    default_message = "Referenced resource does not exist"
+
+
+class ConstraintViolationError(DomainError):
+    """CHECK/NOT NULL-brud – input opfylder ikke datamodellens invarianter."""
+
+    default_message = "Data violates a model constraint"
+
+
+class ImmutableRecordError(DomainError):
+    """Forsøg på at ændre/slette append-only data (vurderinger, historik, audit)."""
+
+    default_message = "Record is immutable"
+
+
+class BusinessRuleViolationError(DomainError):
+    """En databasetrigger afviste ændringen (fx matrixpublicering, aktivering)."""
+
+    default_message = "Business rule violated"
+
+
+class PersistencePermissionError(DomainError):
+    """Runtime-rollen mangler privilegium eller RLS afviste skrivningen."""
+
+    default_message = "Operation not permitted"
+
+
+class ConcurrencyConflictError(DomainError):
+    """Serialiserings- eller deadlock-fejl; kan forsøges igen."""
+
+    default_message = "Concurrent modification; retry"

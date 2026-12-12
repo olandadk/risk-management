@@ -35,7 +35,7 @@ Følgende filer udgør den godkendte baseline for denne vejledning:
 | Fil | Ansvarsområde | Baseline SHA-256 |
 |---|---|---|
 | `01-requirements.md` | Forretningskrav, scope, acceptscenarier og domæneregler | `83f44be461d3d4010d48ed11968a94a03abbcd70a428705aa4997a16aedf9aff` |
-| `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `4a93a7f098f13b05fdaff179ece2436c25e763d1cb925b3b4ed234835ae68a44` |
+| `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `c4c5f8c3565fccb5d334e8da9613e659e7155b06c38344d09ce70963b97ee997` |
 | `02b-database-roles.sql` | PostgreSQL-rollebootstrap: identity definer/resolver og runtime-rolle | `8824097aa2d74a8ec634ed0678672ce2a8717e028f30dcd431597bf5e05fd030` |
 | `03-architecture.md` | Teknologistak, komponenter, sikkerhed, drift og deployment | `43fae6cd1c7f4651e31bf710e9f30bfb642d92711921af8409f9802e44e240af` |
 | `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `42656940ea043b6fcd1f5b20cde579748fe15441baa1257e7fff697e5a770b54` |
@@ -44,6 +44,8 @@ Følgende filer udgør den godkendte baseline for denne vejledning:
 Den konsoliderede `03-architecture.md` er eneste gældende arkitekturbaseline. De to tidligere versioner er historiske og må ikke bruges til kodegenerering. Referencer og hash er opdateret ved denne revision.
 
 Manifestet er opdateret ved `CR-2026-12-12-fase0-closure`: `02b-database-roles.sql` er optaget, og hashes er genberegnet efter rettelserne i `04-api-spec.yaml`. `06-implementation-guide.md` og `07-consistency-review.md` kan ikke hashe sig selv her og er i stedet låst i `scripts/contract-lock.sha256`.
+
+Hash for `02-database-schema.sql` er genberegnet ved `CR-2026-12-12-fase2-matrix-trigger` (F2-05, Løsning A: `prevent_published_matrix_component_change()`). Rettelsen rulles ud med Alembic-revision `0003`; revision `0001` er uændret og bevarer den tidligere baseline-hash `4a93a7f0…68a44`.
 
 ### 2.2 Kontraktbaseline
 

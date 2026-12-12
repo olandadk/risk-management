@@ -1066,20 +1066,22 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
     row_tenant uuid;
-    row_version uuid;
+    v_row_version uuid;
     version_status matrix_version_status;
 BEGIN
     IF TG_OP = 'DELETE' THEN
         row_tenant := OLD.tenant_id;
-        row_version := OLD.matrix_version_id;
+        v_row_version := OLD.matrix_version_id;
     ELSE
         row_tenant := NEW.tenant_id;
-        row_version := NEW.matrix_version_id;
+        v_row_version := NEW.matrix_version_id;
     END IF;
 
-    SELECT status INTO version_status
-    FROM matrix_versions
-    WHERE tenant_id = row_tenant AND id = row_version;
+    -- CR-2026-12-12-fase2-matrix-trigger (F2-05): variablen hed tidligere row_version og var
+    -- tvetydig med kolonnen matrix_versions.row_version. Kolonner kvalificeres eksplicit.
+    SELECT mv.status INTO version_status
+    FROM matrix_versions mv
+    WHERE mv.tenant_id = row_tenant AND mv.id = v_row_version;
 
     IF version_status = 'published' THEN
         RAISE EXCEPTION 'Components of a published matrix version are immutable';

@@ -42,6 +42,18 @@ Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 20
 | `F1-03` | Sprog før profilsprog kendes | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Godkendt som implementeret ved `CR-2026-12-12-fase1-closure`: `da`, med `en` kun ved engelsk browsersprog (`frontend/src/i18n/index.ts`). Fra Fase 3 gælder `MeContext.preferredLanguage`. |
 | `F1-04` | Git-rod er ikke projektmappen | LØST | Tech Lead | Intet | Lukket | Git-roden er flyttet til `risk-management-mvp/` (commit `cdccb3b`); `.github/workflows/ci.yml` ligger nu i repository-roden. Registreret ved `CR-2026-12-12-fase1-closure`. |
 
+## 2b. Nye fund fra Fase 2
+
+Registreret 2026-12-12 i `docs/change-requests/plan-2.md`.
+
+| ID | Titel | Status | Ejer | Blokerer | Frist | Beskrivelse og reference |
+|---|---|---|---|---|---|---|
+| `F2-01` | Triggerfunktioner afhænger af sessionens `search_path` | FORESLÅET | Produktejer / Tech Lead | Intet (håndteret i kode) | Før Fase 12 | De fleste funktioner i `02` (fx `validate_organizational_unit`, `assign_risk_business_id`, `effective_matrix_version_id`) bruger ukvalificerede tabelnavne uden `SET search_path`; kun `bump_row_version` og `resolve_identity_tenants` pinner den. Runtime-forbindelser sætter derfor `search_path=risk_management,public` (`backend/app/infrastructure/database.py`). Pinning i funktionerne kræver CR. |
+| `F2-02` | Rolle-bootstrap kræver privilegeret migrationsrolle; login-roller ukontraktsatte | ÅBEN | Produktejer / Tech Lead | Produktionsrelease (kobles til `CP-02`) | Før Fase 12 | `02b` køres som Alembic-revision `0002` og kræver `CREATEROLE` + ret til at tildele `BYPASSRLS` (managed PostgreSQL kan begrænse dette). LOGIN-roller med medlemskab af `risk_app`/`risk_identity_resolver` er deploy-konfiguration; tests opretter midlertidige. |
+| `F2-03` | RLS »mulig senere forstærkning« (01 §26) vs. FORCE RLS i SQL | ÅBEN | Produktejer / Tech Lead | Som `CP-02` | Før Fase 12 | Uændret `CP-02`. Fase 2 har kørt RLS fail-closed/cross-tenant-tests med runtime-rollen (bestået). |
+| `F2-04` | `tenants`: `UNIQUE (id)` falder sammen med primærnøglen | LØST (observation) | Tech Lead | Intet | Lukket | PostgreSQL opretter kun én constraint (PK med navnet `uq_tenant_id_pair`). ORM spejler dette. Ingen funktionel betydning. |
+| `F2-05` | Tvetydig variabel `row_version` i `prevent_published_matrix_component_change()` | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Godkendt ved `CR-2026-12-12-fase2-matrix-trigger` (Løsning A): variablen hedder nu `v_row_version`, og kolonnerne er kvalificeret. `02-database-schema.sql` og hash i 06 §2.1 opdateret; rettelsen rulles ud med Alembic-revision `0003` (`CREATE OR REPLACE FUNCTION`) til både nye og eksisterende databaser. Matrixcelle- og labelskrivning med runtime-rollen er dækket af almindelige tests. |
+
 ## 3. Gate A-status ved Fase 0-afslutning
 
 Se afslutningsrapporten i `docs/change-requests/plan-Fase 0.md` og output fra `scripts/verify-contracts.sh`.
