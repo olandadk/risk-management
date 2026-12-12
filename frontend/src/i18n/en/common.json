@@ -96,7 +96,13 @@
     "tenant": "Company",
     "selectUnit": "Programmes and projects",
     "adminUnits": "Manage programmes and projects",
-    "adminUsers": "Users and roles"
+    "adminUsers": "Users and roles",
+    "unitObjectives": "Risk Objectives",
+    "unitCategories": "Risk categories",
+    "unitMatrix": "Risk matrix",
+    "adminObjectives": "Shared Risk Objectives",
+    "adminCategories": "Shared risk categories",
+    "adminMatrix": "Default risk matrix"
   },
   "form": {
     "required": "required",
@@ -238,5 +244,128 @@
       "unitCreate": "The user is already a member of the unit.",
       "unitUpdate": "The change cannot be made: the unit's primary administrator cannot be removed or downgraded."
     }
+  },
+  "catalog": {
+    "objectives": {
+      "tenantTitle": "Shared Risk Objectives",
+      "unitTitle": "Risk Objectives",
+      "help": "Objectives describe which goals a risk affects. Values in use can be deactivated but not deleted.",
+      "create": "Create Risk Objective",
+      "empty": "No Risk Objectives yet",
+      "emptyBody": "Create the first value so it can be selected on risks."
+    },
+    "categories": {
+      "tenantTitle": "Shared risk categories",
+      "unitTitle": "Risk categories",
+      "help": "Every risk has exactly one category. Categories in use can be deactivated but not deleted.",
+      "create": "Create risk category",
+      "empty": "No risk categories yet",
+      "emptyBody": "Create the first category so it can be selected on risks."
+    },
+    "listTitle_one": "{{count}} value",
+    "listTitle_other": "{{count}} values",
+    "field": {
+      "name": "Name",
+      "description": "Description",
+      "scope": "Scope",
+      "parent": "Parent shared category",
+      "parentHelp": "Optional. Only active shared categories can be selected.",
+      "noParent": "No parent category"
+    },
+    "scope": {
+      "tenant": "Shared",
+      "local": "Local"
+    },
+    "createAction": "Create",
+    "created": "“{{name}}” was created.",
+    "editTitle": "Edit “{{name}}”",
+    "editFor": "Edit {{name}}",
+    "deactivate": "Deactivate",
+    "activate": "Activate",
+    "deactivateFor": "Deactivate {{name}}",
+    "activateFor": "Activate {{name}}",
+    "deactivateTitle": "Deactivate value",
+    "activateTitle": "Activate value",
+    "deactivateBody": "“{{name}}” can no longer be selected on new risks. Existing risks keep the value with an Inactive badge.",
+    "activateBody": "“{{name}}” can be selected on new risks again.",
+    "deactivated": "“{{name}}” was deactivated.",
+    "activated": "“{{name}}” was activated.",
+    "conflict": {
+      "name": "A value with this name already exists in the same scope."
+    }
+  },
+  "matrix": {
+    "axis": {
+      "probability": "Probability",
+      "impact": "Impact"
+    },
+    "zone": {
+      "GREEN": "Green",
+      "YELLOW": "Yellow",
+      "ORANGE": "Orange",
+      "RED": "Red"
+    },
+    "legend": "Colour zones",
+    "score": "Score",
+    "cellColor": "Colour zone for Probability {{probability}}, Impact {{impact}}",
+    "level": "Level {{value}}",
+    "version": "Version {{number}}",
+    "publishedBy": "Published {{date}} by {{name}}",
+    "scope": {
+      "TENANT": "Tenant default",
+      "LOCAL": "Local matrix"
+    },
+    "current": "Current matrix",
+    "edit": "Edit matrix",
+    "field": {
+      "labelDa": "Label (Danish)",
+      "labelEn": "Label (English)",
+      "descriptionDa": "Description (Danish)",
+      "descriptionEn": "Description (English)"
+    },
+    "tenant": {
+      "title": "Default risk matrix",
+      "help": "The default matrix applies to all programmes and projects without a local matrix."
+    },
+    "unit": {
+      "title": "Risk matrix",
+      "help": "The matrix that applies to {{unit}}.",
+      "inherits": "Inherits tenant default",
+      "local": "Uses local matrix",
+      "inheritsHelp": "The unit uses the organisation's default matrix. Changes to the default apply immediately.",
+      "localHelp": "The unit uses its own matrix. Changes to the default do not affect this matrix.",
+      "createCopy": "Create local copy",
+      "createCopyBody": "A complete copy of the current default matrix will be created as the local matrix for {{unit}}.",
+      "copyDone": "The local matrix was created.",
+      "returnToDefault": "Return to tenant default",
+      "returnBody": "{{unit}} will then use the organisation's default matrix. Local versions are kept in the history.",
+      "returnDone": "The unit now uses the tenant default."
+    },
+    "editor": {
+      "colors": "Colour zone per cell",
+      "colorsHelp": "Choose the colour zone for each of the 25 cells. The score is shown for information only.",
+      "probabilityLevels": "Probability levels (1–5)",
+      "impactLevels": "Impact levels (1–5)",
+      "levelsHelp": "Labels are required in both languages.",
+      "review": "Review changes",
+      "summary": "{{cells}} cells and {{levels}} levels have changed.",
+      "cellChange": "{{probability}} × {{impact}}: {{before}} → {{after}}",
+      "blankLabels": "Fill in all Danish and English labels before publishing."
+    },
+    "publish": {
+      "action": "Publish new version",
+      "title": "Publish new matrix version",
+      "confirm": "Publish",
+      "newVersion": "The change creates a new matrix version.",
+      "recalculated": "Current colours on risks are recalculated using the new version.",
+      "valuesUnchanged": "Probability and Impact on risks are not changed.",
+      "historyKept": "Historical assessments keep their original matrix version and colour.",
+      "done": "The new matrix version was published."
+    },
+    "conflict": {
+      "copy": "The unit already has a local matrix.",
+      "return": "The unit already inherits the tenant default."
+    },
+    "published": "Published {{date}}"
   }
 }

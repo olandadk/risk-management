@@ -7,48 +7,27 @@ exit-kriterier), CR-2026-12-12-fase4-organization (F4-01, F4-03, F4-05, F4-07), 
 
 import asyncio
 import uuid
-from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
 import pytest
 from openapi_schema_validator import OAS30Validator
-from pydantic import SecretStr
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.api.v1.router import API_PREFIX
-from app.core.config import Settings
 from app.infrastructure.db.models import AuditEvent, OrganizationalUnit, Tenant, User
 from app.infrastructure.db.tenant_session import tenant_transaction
-from app.main import create_app
-from tests.integration.conftest import MigratedDatabase
 from tests.integration.factories import SeededTenant, create_tenant
-from tests.tokens import bearer, make_validator
+from tests.tokens import bearer
 
 pytestmark = [pytest.mark.integration, pytest.mark.anyio]
 
 Factory = async_sessionmaker[AsyncSession]
 SPEC_URI = "urn:risk:openapi"
 V = API_PREFIX
-
-
-@pytest.fixture
-async def api(test_database: MigratedDatabase) -> AsyncIterator[httpx.AsyncClient]:
-    app = create_app(
-        Settings(
-            database_url=SecretStr(test_database.app_url),
-            identity_resolver_database_url=SecretStr(test_database.resolver_url),
-        )
-    )
-    app.state.token_validator = make_validator()
-    transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
-        yield client
-    await app.state.tenant_service._contexts._session_factory.kw["bind"].dispose()
-    await app.state.identity_service._engine.dispose()
 
 
 def _validate(spec: dict[str, Any], path: str, method: str, response: httpx.Response) -> None:

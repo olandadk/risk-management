@@ -17,6 +17,13 @@ export const queryKeys = {
   units: (tenantId: string) => ['tenant', tenantId, 'units'] as const,
   tenantMembers: (tenantId: string) => ['tenant', tenantId, 'members'] as const,
   unitMembers: (tenantId: string, unitId: string) => ['tenant', tenantId, 'unit', unitId, 'members'] as const,
+  /** Kataloger (F5-06): `scope` er 'tenant' eller enhedens ID. */
+  catalogRoot: (tenantId: string) => ['tenant', tenantId, 'catalog'] as const,
+  catalog: (tenantId: string, kind: string, scope: string) => ['tenant', tenantId, 'catalog', kind, scope] as const,
+  /** Alle matrixopslag deler præfiks, så publicering invaliderer arvende enheder (MAT-012). */
+  matrixRoot: (tenantId: string) => ['tenant', tenantId, 'matrix'] as const,
+  tenantMatrix: (tenantId: string) => ['tenant', tenantId, 'matrix', 'tenant'] as const,
+  unitMatrix: (tenantId: string, unitId: string) => ['tenant', tenantId, 'matrix', 'unit', unitId] as const,
 };
 
 export interface Session {

@@ -6,6 +6,8 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { RequireSession, RequireTenant } from '../features/auth/RequireSession';
 import { SelectTenantPage } from '../features/tenants/SelectTenantPage';
 import { RequireTenantAdmin } from '../features/auth/RequireTenantAdmin';
+import { TenantCatalogPage, UnitCatalogPage } from '../features/catalogs/CatalogPage';
+import { TenantMatrixPage, UnitMatrixPage } from '../features/matrix/MatrixPages';
 import { TenantMembersPage } from '../features/members/TenantMembersPage';
 import { UnitMembersPage } from '../features/members/UnitMembersPage';
 import { SelectUnitPage } from '../features/units/SelectUnitPage';
@@ -43,6 +45,9 @@ export const routes: RouteObject[] = [
                     children: [
                       { path: 'dashboard', element: <UnitHomePage /> },
                       { path: 'settings/members', element: <UnitMembersPage /> },
+                      { path: 'settings/objectives', element: <UnitCatalogPage kind="objectives" /> },
+                      { path: 'settings/categories', element: <UnitCatalogPage kind="categories" /> },
+                      { path: 'settings/matrix', element: <UnitMatrixPage /> },
                     ],
                   },
                   {
@@ -51,6 +56,8 @@ export const routes: RouteObject[] = [
                     children: [
                       { path: 'units', element: <UnitsAdminPage /> },
                       { path: 'users', element: <TenantMembersPage /> },
+                      { path: 'catalogs/:type', element: <TenantCatalogPage /> },
+                      { path: 'matrix', element: <TenantMatrixPage /> },
                     ],
                   },
                 ],

@@ -4,7 +4,8 @@
   og må aldrig redigeres (06 §7.3).
 - docs/02-database-schema.sql (nuværende manifest-hash) = 0001 med funktionen fra 0003
   (CR-2026-12-12-fase2-matrix-trigger) og identitetsblokken fra 0004
-  (CR-2026-12-12-fase3-identity). Enhver anden afvigelse kræver en ny migration.
+  (CR-2026-12-12-fase3-identity) samt effective_matrix_version_id fra 0005
+  (CR-2026-12-12-fase5-catalogs-matrix, F5-13). Enhver anden afvigelse kræver en ny migration.
 - docs/02b-database-roles.sql = 0002 med grantblokken fra 0004 indsat før COMMIT.
 """
 
@@ -29,9 +30,11 @@ REVISIONS = [
     "20261212_0002_database_roles",
     "20261212_0003_fix_matrix_component_trigger",
     "20261212_0004_identity_profile_resolution",
+    "20261212_0005_fix_effective_matrix_version",
 ]
 BASELINE_02_SHA256 = "4a93a7f098f13b05fdaff179ece2436c25e763d1cb925b3b4ed234835ae68a44"
 FIXED_FUNCTION = "prevent_published_matrix_component_change"
+EFFECTIVE_FUNCTION = "effective_matrix_version_id"
 IDENTITY_START = "CREATE FUNCTION resolve_identity_tenants("
 OLD_IDENTITY_END = "REVOKE ALL ON FUNCTION resolve_identity_tenants(uuid,uuid) FROM PUBLIC;\n"
 NEW_IDENTITY_END = (
@@ -82,7 +85,7 @@ def test_roles_contract_is_0002_plus_revision_0004_grants() -> None:
     assert grants.rstrip("\n") in load_frozen_sql(rev4.SQL_FILE, rev4.SQL_SHA256)
 
 
-def test_contract_02_equals_baseline_plus_revisions_0003_and_0004() -> None:
+def test_contract_02_equals_baseline_plus_revisions_0003_to_0005() -> None:
     contract = (DOCS / "02-database-schema.sql").read_text(encoding="utf-8")
     assert sha256_hex(contract.encode()) == _manifest_hashes()["02-database-schema.sql"]
     baseline = (SQL_DIR / _load_revision(REVISIONS[0]).SQL_FILE).read_text(encoding="utf-8")
@@ -91,8 +94,21 @@ def test_contract_02_equals_baseline_plus_revisions_0003_and_0004() -> None:
     old = extract_function(baseline, FIXED_FUNCTION)
     new_identity = _block(contract, IDENTITY_START, NEW_IDENTITY_END)
     old_identity = _block(baseline, IDENTITY_START, OLD_IDENTITY_END)
-    # Kun matrixfunktionen (0003) og identitetsblokken (0004) afviger fra baseline.
-    assert baseline.replace(old, fixed).replace(old_identity, new_identity) == contract
+    effective = extract_function(contract, EFFECTIVE_FUNCTION)
+    old_effective = extract_function(baseline, EFFECTIVE_FUNCTION)
+    # Kun matrixfunktionen (0003), identitetsblokken (0004) og effektiv matrix (0005) afviger.
+    assert (
+        baseline.replace(old, fixed)
+        .replace(old_identity, new_identity)
+        .replace(old_effective, effective)
+        == contract
+    )
+
+    rev5 = _load_revision(REVISIONS[4])
+    body5 = load_frozen_sql(rev5.SQL_FILE, rev5.SQL_SHA256)
+    assert as_create_or_replace(effective, "risk_management") in body5
+    assert "(mc.unit_id IS NOT NULL) DESC" in effective
+    assert "(mc.unit_id = p_unit) DESC" in old_effective
 
     rev3 = _load_revision(REVISIONS[2])
     body = load_frozen_sql(rev3.SQL_FILE, rev3.SQL_SHA256)
@@ -110,7 +126,13 @@ def test_contract_02_equals_baseline_plus_revisions_0003_and_0004() -> None:
 
 def test_revision_chain_is_linear() -> None:
     chain = [(m.revision, m.down_revision) for m in map(_load_revision, REVISIONS)]
-    assert chain == [("0001", None), ("0002", "0001"), ("0003", "0002"), ("0004", "0003")]
+    assert chain == [
+        ("0001", None),
+        ("0002", "0001"),
+        ("0003", "0002"),
+        ("0004", "0003"),
+        ("0005", "0004"),
+    ]
 
 
 def test_no_worker_queue_or_job_tables_in_schema() -> None:

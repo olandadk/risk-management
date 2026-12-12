@@ -40,6 +40,10 @@ class Permission(StrEnum):
     TENANT_MEMBERS_READ = "tenant-members:read"
     TENANT_MEMBERS_MANAGE = "tenant-members:manage"
     UNITS_MANAGE = "units:manage"
+    # CR-2026-12-12-fase5-catalogs-matrix (F5-04); 05 §3.3, MAT-016.
+    TENANT_CATALOGS_READ = "tenant-catalogs:read"
+    TENANT_CATALOGS_MANAGE = "tenant-catalogs:manage"
+    TENANT_MATRIX_MANAGE = "tenant-matrix:manage"
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,8 +72,8 @@ class Principal:
 
 def is_allowed(principal: Principal, permission: Permission) -> bool:
     match permission:
-        case Permission.TENANT_READ:
-            # Alle aktive medlemmer af den valgte tenant (F3-04).
+        case Permission.TENANT_READ | Permission.TENANT_CATALOGS_READ:
+            # Alle aktive medlemmer af den valgte tenant (F3-04; F5-04: OBJ-003, CAT-002, MAT-011).
             return True
         case Permission.TENANT_UPDATE:
             # Virksomhedsopsætning er kun for virksomhedsadministrator (01 §5.3, 05 §3.1).
@@ -77,8 +81,13 @@ def is_allowed(principal: Principal, permission: Permission) -> bool:
         case Permission.TENANT_MEMBERS_READ:
             # F4-05: tenantadmin og enhedsadministratorer (tilføj tenantbruger, UX-018).
             return principal.is_tenant_admin or principal.is_any_unit_admin
-        case Permission.TENANT_MEMBERS_MANAGE | Permission.UNITS_MANAGE:
-            # ORG-012, IAM-003, 05 §3.3: kun virksomhedsadministrator.
+        case (
+            Permission.TENANT_MEMBERS_MANAGE
+            | Permission.UNITS_MANAGE
+            | Permission.TENANT_CATALOGS_MANAGE
+            | Permission.TENANT_MATRIX_MANAGE
+        ):
+            # ORG-012, IAM-003, CAT-001, MAT-016, 05 §3.3: kun virksomhedsadministrator.
             return principal.is_tenant_admin
 
 
@@ -107,4 +116,14 @@ def can_manage_unit_members(principal: Principal, unit_id: uuid.UUID) -> bool:
 
 def require_unit_members_manage(principal: Principal, unit_id: uuid.UUID) -> None:
     if not can_manage_unit_members(principal, unit_id):
+        raise AccessDeniedError()
+
+
+def can_manage_unit_configuration(principal: Principal, unit_id: uuid.UUID) -> bool:
+    """05 §3.3 »Redigér lokale kataloger« og »Opret/redigér lokal matrix« (F5-04, MAT-016)."""
+    return can_manage_unit_members(principal, unit_id)
+
+
+def require_unit_configuration_manage(principal: Principal, unit_id: uuid.UUID) -> None:
+    if not can_manage_unit_configuration(principal, unit_id):
         raise AccessDeniedError()

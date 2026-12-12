@@ -14,15 +14,20 @@ from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
+import httpx
 import psycopg
 import pytest
 from alembic import command
 from alembic.config import Config
 from psycopg import sql
+from pydantic import SecretStr
 from sqlalchemy.engine import URL, make_url
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
+from app.core.config import Settings
 from app.infrastructure.database import create_engine, create_session_factory
+from app.main import create_app
+from tests.tokens import make_validator
 
 ADMIN_URL = os.environ.get("RISK_TEST_DATABASE_URL")
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -131,3 +136,19 @@ async def resolver_engine(test_database: MigratedDatabase) -> AsyncIterator[Asyn
 @pytest.fixture
 def session_factory(app_engine: AsyncEngine) -> async_sessionmaker[AsyncSession]:
     return create_session_factory(app_engine)
+
+
+@pytest.fixture
+async def api(test_database: MigratedDatabase) -> AsyncIterator[httpx.AsyncClient]:
+    app = create_app(
+        Settings(
+            database_url=SecretStr(test_database.app_url),
+            identity_resolver_database_url=SecretStr(test_database.resolver_url),
+        )
+    )
+    app.state.token_validator = make_validator()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        yield client
+    await app.state.tenant_service._contexts._session_factory.kw["bind"].dispose()
+    await app.state.identity_service._engine.dispose()

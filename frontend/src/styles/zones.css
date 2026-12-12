@@ -1,0 +1,35 @@
+/*
+ * Præsentation af risikozoner (05 §11.3; CR-2026-12-12-fase5-catalogs-matrix F5-12).
+ *
+ * Den forretningsmæssige klassifikation kommer altid fra API'et (`MatrixCell.color`, MAT-007).
+ * Denne fil mapper kun API-værdien til et tilgængeligt visuelt design; den indeholder ingen
+ * talintervaller for P×I. Tekstfarverne giver mindst 4,5:1 kontrast (WCAG 2.2 AA), og hver zone
+ * vises desuden med tekstlabel og symbol, så farve aldrig er eneste signal.
+ */
+
+.zone {
+  --zone-bg: #eef2f6;
+  --zone-text: #102a43;
+  background: var(--zone-bg);
+  color: var(--zone-text);
+}
+
+.zone--GREEN {
+  --zone-bg: #22c55e;
+  --zone-text: #0b2a17;
+}
+
+.zone--YELLOW {
+  --zone-bg: #facc15;
+  --zone-text: #3a2c00;
+}
+
+.zone--ORANGE {
+  --zone-bg: #f97316;
+  --zone-text: #2b1300;
+}
+
+.zone--RED {
+  --zone-bg: #dc2626;
+  --zone-text: #ffffff;
+}

@@ -210,3 +210,122 @@ class UnitMemberUpdateIn(BaseModel):
 
     role: UnitRoleOut = Field(default=None, alias="role")  # type: ignore[arg-type]
     is_active: bool = Field(default=None, alias="isActive")  # type: ignore[assignment]
+
+
+# --------------------------------------------------------------------------- Fase 5
+# 04 RiskObjective*, RiskCategory*, CatalogUpdate, MatrixLevel, MatrixCell, MatrixVersion*,
+# UnitMatrixCommand.
+
+CatalogScopeOut = Literal["TENANT", "PROGRAM", "PROJECT"]
+CatalogName = Annotated[str, StringConstraints(min_length=1, max_length=200)]
+RiskColorIO = Literal["GREEN", "YELLOW", "ORANGE", "RED"]
+Level = Annotated[int, Field(ge=1, le=5)]
+
+
+class RiskObjectiveOut(_Out):
+    id: uuid.UUID
+    name: str
+    description: str | None
+    scope_type: CatalogScopeOut
+    scope_id: uuid.UUID | None
+    is_active: bool
+    version: int
+
+
+class RiskCategoryOut(RiskObjectiveOut):
+    parent_tenant_category_id: uuid.UUID | None
+
+
+class RiskObjectiveListOut(_Out):
+    items: list[RiskObjectiveOut]
+    meta: PageMetaOut
+
+
+class RiskCategoryListOut(_Out):
+    items: list[RiskCategoryOut]
+    meta: PageMetaOut
+
+
+class RiskObjectiveIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    name: CatalogName = Field(alias="name")
+    description: str | None = Field(default=None, alias="description")
+
+
+class RiskCategoryIn(RiskObjectiveIn):
+    parent_tenant_category_id: uuid.UUID | None = Field(
+        default=None, alias="parentTenantCategoryId"
+    )
+
+
+class CatalogUpdateIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    # Ikke nullable i 04: eksplicit null afvises af typen (422).
+    name: CatalogName = Field(default=None, alias="name")  # type: ignore[assignment]
+    description: str | None = Field(default=None, alias="description")
+    is_active: bool = Field(default=None, alias="isActive")  # type: ignore[assignment]
+
+
+class RiskCategoryUpdateIn(CatalogUpdateIn):
+    parent_tenant_category_id: uuid.UUID | None = Field(
+        default=None, alias="parentTenantCategoryId"
+    )
+
+
+class MatrixLevelIO(_Out):
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore")
+
+    value: Level
+    label_da: str
+    label_en: str
+    description_da: str | None = None
+    description_en: str | None = None
+
+
+class MatrixCellIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    probability: Level = Field(alias="probability")
+    impact: Level = Field(alias="impact")
+    # `score` er readOnly i 04 og ignoreres i requests (F5-09).
+    color: RiskColorIO = Field(alias="color")
+
+
+class MatrixCellOut(_Out):
+    probability: int
+    impact: int
+    score: int
+    color: RiskColorIO
+
+
+class MatrixVersionCreateIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    probability_levels: list[MatrixLevelIO] = Field(
+        alias="probabilityLevels", min_length=5, max_length=5
+    )
+    impact_levels: list[MatrixLevelIO] = Field(alias="impactLevels", min_length=5, max_length=5)
+    cells: list[MatrixCellIn] = Field(alias="cells", min_length=25, max_length=25)
+
+
+class MatrixVersionOut(_Out):
+    id: uuid.UUID
+    version_number: int
+    scope: Literal["TENANT", "LOCAL"]
+    # Kun på enhedsmatrix (F5-09); udelades på tenantmatrix.
+    inherits_tenant_default: bool | None = None
+    probability_levels: list[MatrixLevelIO]
+    impact_levels: list[MatrixLevelIO]
+    cells: list[MatrixCellOut]
+    effective_from: datetime
+    created_at: datetime
+    created_by: UserSummaryOut
+
+
+class UnitMatrixCommandIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    mode: Literal["CREATE_LOCAL_COPY", "RETURN_TO_TENANT_DEFAULT"] = Field(alias="mode")
+    matrix: MatrixVersionCreateIn | None = Field(default=None, alias="matrix")

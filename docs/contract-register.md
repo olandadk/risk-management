@@ -6,7 +6,7 @@
 
 Statusværdier i dette register: `LØST`, `ÅBEN`, `FORESLÅET` (løsning beskrevet, ikke godkendt), `TODO-CONTRACT` (hul eller modstrid, som kræver change request).
 
-Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
+Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
 
 ---
 
@@ -86,6 +86,26 @@ Registreret 2026-12-12 i `docs/change-requests/plan-fase-4.md`; beslutninger i `
 | `F4-10` | Genaktivering af inaktivt enhedsmedlemskab | LØST (fortolkning) | Tech Lead | Intet | Lukket | `createUnitMember` → 409; genaktivering via `updateUnitMember`. |
 | `F4-11` | Kode-pattern 04 strengere end 02 | LØST (observation) | Tech Lead | Intet | Lukket | API-validering er delmængde af databasens. |
 | `F4-12` | `Project.program` bruger `nullable: true` sammen med `allOf` (UnitRef); strenge OAS 3.0-validatorer afviser `null` | LØST (fortolkning) | Tech Lead | Intet | Lukket | `null` er tilladt (intentionen med `nullable`). Kontrakttesten oversætter `nullable`+`allOf` til `anyOf[…, null]`. Samme mønster giver Redocly-advarslen `no-illogical-composition-keywords` (uændret antal advarsler). |
+
+## 2e. Nye fund fra Fase 5
+
+Registreret 2026-12-12 i `docs/change-requests/plan-fase-5.md`; beslutninger i `docs/change-requests/CR-2026-12-12-fase5-catalogs-matrix.md`.
+
+| ID | Titel | Status | Ejer | Blokerer | Frist | Beskrivelse og reference |
+|---|---|---|---|---|---|---|
+| `F5-01` | Ingen operation instantierer tenantens standardmatrix og -kataloger fra produktskabelonen | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Lazy instantiering ved første Fase 5-kald uden tenantkonfiguration: matrix v1 + skabelonens kategorier/objectives, advisory lock, audit `tenant_template.instantiated`. |
+| `F5-02` | Skabelonens katalognavne er tosprogede; `risk_categories.name` er ét felt | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Navne på opretterens profilsprog (`users.preferred_language`); skabelonkoden gemmes i `code`. |
+| `F5-03` | `UnitMatrixCommand`-semantik for gentagne/ugyldige kommandoer | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Kopi uden matrix på lokal enhed → 409; med matrix → ny lokal version; retur ved arvende enhed → 409. |
+| `F5-04` | Læse-/skriveadgang til kataloger og matrix uspecificeret i 04 | LØST (fortolkning) | Tech Lead | Intet | Lukket | Læsning: alle medlemmer (enhed: synlig enhed, ellers 404). Skrivning: tenantscope TENANT_ADMIN; enhedsscope TENANT_ADMIN eller enhedens UNIT_ADMIN (ellers 403). |
+| `F5-05` | PATCH på katalogelement uden scope i path | LØST (fortolkning) | Tech Lead | Intet | Lukket | Elementets eget scope afgør adgang; lokalt element i usynlig enhed → 404. |
+| `F5-06` | Indhold og sortering af enhedslister | LØST (fortolkning) | Tech Lead | Intet | Lukket | Fælles + lokale, aktive og inaktive; sorteret scope, normaliseret navn, id. |
+| `F5-07` | Regler for `parentTenantCategoryId` | LØST (fortolkning) | Tech Lead | Intet | Lukket | Kun lokale kategorier; forælder skal være aktiv tenantkategori; ellers 422. |
+| `F5-08` | Konflikter og sletning i kataloger | LØST (fortolkning) | Tech Lead | Intet | Lukket | Dubletnavn i samme scope → 409; ingen sletning, kun deaktivering. |
+| `F5-09` | Validering og felter i `MatrixVersionCreate`/`MatrixVersion` | LØST (fortolkning) | Tech Lead | Intet | Lukket | Niveau 1–5 og 25 unikke celler (ellers 422); `score` readOnly/ignoreret; `versionNumber` = `version_no`; `effectiveFrom` = `published_at`. |
+| `F5-10` | Exit-kriteriet om uændret historisk vurderingsfarve | LØST (fortolkning) | Tech Lead | Intet | Lukket | Testet på DB-niveau; vurderings-API'et hører til Fase 6. |
+| `F5-11` | UX-022 opsætningsguide og `completeTenantOnboarding` er ikke allokeret til en fase | LØST (allokeret) | Produktejer | Intet | Lukket 2026-12-12 | Produktejer har placeret opsætningsguiden (UX-022) og `completeTenantOnboarding` i Fase 11 (UX-komplettering, lokalisering og tilgængelighed), jf. 06 §6. Fase 5 leverer de genbrugelige editorer; guideflow, menupunkt og operation implementeres ikke i Fase 5. |
+| `F5-12` | `tokens.test.ts` forbyder zonefarver; 05 §11.3 kræver zonepræsentation | LØST (fortolkning) | Tech Lead | Intet | Lukket | Dedikeret `src/styles/zones.css`, nøglet på API-zonen; ingen scoreintervaller (testet). |
+| `F5-13` | `effective_matrix_version_id()` valgte altid tenantmatricen frem for enhedens lokale matrix (NULL sorterer først ved DESC) | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Rettet i 02 (hash i 06 §2.1) og rullet ud med Alembic `0005`; påvirkede også `validate_assessment_scope`. |
 
 ## 3. Gate A-status ved Fase 0-afslutning
 

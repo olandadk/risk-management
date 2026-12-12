@@ -4,8 +4,10 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from app.application.catalogs import CatalogService
 from app.application.health import ReadinessService
 from app.application.identity import IdentityService
+from app.application.matrix import MatrixService
 from app.application.members import TenantMemberService
 from app.application.tenants import TenantService
 from app.application.unit_members import UnitMemberService
@@ -48,9 +50,30 @@ def get_unit_member_service(request: Request) -> UnitMemberService:
     return service
 
 
+def get_objective_service(request: Request) -> CatalogService:
+    service = request.app.state.objective_service
+    assert isinstance(service, CatalogService)  # noqa: S101
+    return service
+
+
+def get_category_service(request: Request) -> CatalogService:
+    service = request.app.state.category_service
+    assert isinstance(service, CatalogService)  # noqa: S101
+    return service
+
+
+def get_matrix_service(request: Request) -> MatrixService:
+    service = request.app.state.matrix_service
+    assert isinstance(service, MatrixService)  # noqa: S101
+    return service
+
+
 ReadinessServiceDep = Annotated[ReadinessService, Depends(get_readiness_service)]
 IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]
 TenantServiceDep = Annotated[TenantService, Depends(get_tenant_service)]
 TenantMemberServiceDep = Annotated[TenantMemberService, Depends(get_tenant_member_service)]
 UnitServiceDep = Annotated[UnitService, Depends(get_unit_service)]
 UnitMemberServiceDep = Annotated[UnitMemberService, Depends(get_unit_member_service)]
+ObjectiveServiceDep = Annotated[CatalogService, Depends(get_objective_service)]
+CategoryServiceDep = Annotated[CatalogService, Depends(get_category_service)]
+MatrixServiceDep = Annotated[MatrixService, Depends(get_matrix_service)]

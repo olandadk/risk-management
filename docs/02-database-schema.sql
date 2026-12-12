@@ -1321,7 +1321,9 @@ AS $$
     WHERE mc.tenant_id = p_tenant
       AND mc.is_active
       AND (mc.unit_id = p_unit OR mc.unit_id IS NULL)
-    ORDER BY (mc.unit_id = p_unit) DESC, mv.version_no DESC
+    -- CR-2026-12-12-fase5-catalogs-matrix (F5-13): (mc.unit_id = p_unit) er NULL for
+    -- tenantkonfigurationen og sorteres først ved DESC; den lokale konfiguration vinder nu.
+    ORDER BY (mc.unit_id IS NOT NULL) DESC, mv.version_no DESC
     LIMIT 1
 $$;
 

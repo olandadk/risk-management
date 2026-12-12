@@ -83,8 +83,29 @@ PHASE4_OPERATIONS = {
 }
 
 
-def test_implemented_operations_are_exactly_phase_1_to_4() -> None:
-    assert set(_implemented_operations().values()) == PHASE3_OPERATIONS | PHASE4_OPERATIONS
+PHASE5_OPERATIONS = {
+    "listTenantObjectives",
+    "createTenantObjective",
+    "listUnitObjectives",
+    "createUnitObjective",
+    "updateObjective",
+    "listTenantCategories",
+    "createTenantCategory",
+    "listUnitCategories",
+    "createUnitCategory",
+    "updateCategory",
+    "getTenantMatrix",
+    "createTenantMatrixVersion",
+    "getEffectiveUnitMatrix",
+    "changeUnitMatrixMode",
+}
+
+
+def test_implemented_operations_are_exactly_phase_1_to_5() -> None:
+    assert (
+        set(_implemented_operations().values())
+        == PHASE3_OPERATIONS | PHASE4_OPERATIONS | PHASE5_OPERATIONS
+    )
 
 
 @pytest.mark.parametrize("schema", ["TenantMember", "UnitMember"])
@@ -95,11 +116,11 @@ def test_member_schemas_expose_required_version(openapi_spec: dict[str, Any], sc
     assert member["properties"]["version"]["type"] == "integer"
 
 
-def test_phase4_mutations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
+def test_phase4_and_5_mutations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
     """POST kræver Idempotency-Key og PATCH If-Match (06 »Kontraktremediering«, ADR-0001)."""
     for path, item in openapi_spec["paths"].items():
         for method, operation in item.items():
-            if operation.get("operationId") not in PHASE4_OPERATIONS:
+            if operation.get("operationId") not in PHASE4_OPERATIONS | PHASE5_OPERATIONS:
                 continue
             refs = {p.get("$ref", "").rsplit("/", 1)[-1] for p in operation["parameters"]}
             assert "TenantHeader" in refs, path
@@ -176,6 +197,36 @@ PROTECTED = [
         f"/units/PROJECT/{_ID}/members/{_ID}",
         "patch",
         {"headers": _PATCH, "json": {"role": "USER"}},
+    ),
+    *[
+        entry
+        for kind in ("risk-objectives", "risk-categories")
+        for entry in (
+            ("GET", f"/tenants/{_TENANT}/{kind}", "get", {"headers": _TH}),
+            (
+                "POST",
+                f"/tenants/{_TENANT}/{kind}",
+                "post",
+                {"headers": _POST, "json": {"name": "x"}},
+            ),
+            ("GET", f"/units/PROJECT/{_ID}/{kind}", "get", {"headers": _TH}),
+            (
+                "POST",
+                f"/units/PROJECT/{_ID}/{kind}",
+                "post",
+                {"headers": _POST, "json": {"name": "x"}},
+            ),
+            ("PATCH", f"/{kind}/{_ID}", "patch", {"headers": _PATCH, "json": {"name": "x"}}),
+        )
+    ],
+    ("GET", f"/tenants/{_TENANT}/matrix", "get", {"headers": _TH}),
+    ("POST", f"/tenants/{_TENANT}/matrix", "post", {"headers": _POST, "json": {}}),
+    ("GET", f"/units/PROGRAM/{_ID}/matrix", "get", {"headers": _TH}),
+    (
+        "POST",
+        f"/units/PROGRAM/{_ID}/matrix",
+        "post",
+        {"headers": _POST, "json": {"mode": "RETURN_TO_TENANT_DEFAULT"}},
     ),
 ]
 

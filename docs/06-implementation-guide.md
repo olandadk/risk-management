@@ -35,7 +35,7 @@ Følgende filer udgør den godkendte baseline for denne vejledning:
 | Fil | Ansvarsområde | Baseline SHA-256 |
 |---|---|---|
 | `01-requirements.md` | Forretningskrav, scope, acceptscenarier og domæneregler | `83f44be461d3d4010d48ed11968a94a03abbcd70a428705aa4997a16aedf9aff` |
-| `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `85853baf5a9ef5ad7c7b6eca968f17b6d0c0c95b987dfaab29d93acbfa825fb8` |
+| `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `254a232e73a86bf8e09965f32bc96aecfc9efb9db054987852d85d0c9ed99888` |
 | `02b-database-roles.sql` | PostgreSQL-rollebootstrap: identity definer/resolver og runtime-rolle | `ebcfb24af4c47fd1bfac8e404cd713a7db8f379b00c5a7e63eb9d9a1e5dfa1ed` |
 | `03-architecture.md` | Teknologistak, komponenter, sikkerhed, drift og deployment | `43fae6cd1c7f4651e31bf710e9f30bfb642d92711921af8409f9802e44e240af` |
 | `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `13ca470dfaa606dab9869bda58d56b8645237fee2198fa45fffbd03661bfb173` |
@@ -52,6 +52,8 @@ Hashes for `02-database-schema.sql`, `02b-database-roles.sql` og `04-api-spec.ya
 Hash for `04-api-spec.yaml` er genberegnet igen ved tillæg til `CR-2026-12-12-fase3-identity` (F3-05: `403` på `updateMyPreferences`).
 
 Hash for `04-api-spec.yaml` er genberegnet ved `CR-2026-12-12-fase4-organization` (F4-01: påkrævet `version` på `TenantMember` og `UnitMember`). Ingen SQL- eller migrationsændring. Samme CR allokerer `anonymizeTenantUser` til Fase 12 (F4-06).
+
+Hash for `02-database-schema.sql` er genberegnet ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-13: `effective_matrix_version_id()` prioriterer en aktiv lokal matrixkonfiguration før tenantstandarden). Rettelsen rulles ud med Alembic-revision `0005`; revision `0001`–`0004` er uændrede. Samme CR allokerer opsætningsguiden (`UX-022`) og `completeTenantOnboarding` til Fase 11 (F5-11).
 
 ### 2.2 Kontraktbaseline
 
@@ -435,6 +437,7 @@ Udviklingen udføres som kontrollerede vertikale snit. Hver fase skal levere dat
 - Tastaturnavigation og WCAG 2.2 AA for centrale flows.
 - Responsivt layout og matrix, som kan forstås uden farve alene.
 - Cache-invalidation i overensstemmelse med UX-specifikationen.
+- Tenantens opsætningsguide (`UX-022`, route `/onboarding`, menupunkt »Opsætningsguide« i 05 §4.3) inkl. `completeTenantOnboarding`. Guiden genbruger Fase 5's katalog- og matrixeditorer (F5-11, `CR-2026-12-12-fase5-catalogs-matrix`).
 
 **Exit-kriterier:** Ingen hardkodede labels i komponenter; brugerindtastet tekst oversættes ikke; alle centrale flows kan gennemføres med tastatur.
 

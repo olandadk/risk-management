@@ -96,7 +96,13 @@
     "tenant": "Virksomhed",
     "selectUnit": "Programmer og projekter",
     "adminUnits": "Administrér programmer og projekter",
-    "adminUsers": "Brugere og roller"
+    "adminUsers": "Brugere og roller",
+    "unitObjectives": "Risk Objectives",
+    "unitCategories": "Risikokategorier",
+    "unitMatrix": "Risikomatrice",
+    "adminObjectives": "Fælles Risk Objectives",
+    "adminCategories": "Fælles risikokategorier",
+    "adminMatrix": "Standardrisikomatrice"
   },
   "form": {
     "required": "obligatorisk",
@@ -238,5 +244,128 @@
       "unitCreate": "Brugeren er allerede medlem af enheden.",
       "unitUpdate": "Ændringen kan ikke gennemføres: enhedens primære administrator kan ikke fjernes eller nedgraderes."
     }
+  },
+  "catalog": {
+    "objectives": {
+      "tenantTitle": "Fælles Risk Objectives",
+      "unitTitle": "Risk Objectives",
+      "help": "Objectives beskriver, hvilke mål en risiko påvirker. Anvendte værdier kan deaktiveres, men ikke slettes.",
+      "create": "Opret Risk Objective",
+      "empty": "Ingen Risk Objectives endnu",
+      "emptyBody": "Opret den første værdi, så den kan vælges på risici."
+    },
+    "categories": {
+      "tenantTitle": "Fælles risikokategorier",
+      "unitTitle": "Risikokategorier",
+      "help": "Hver risiko har præcis én kategori. Anvendte kategorier kan deaktiveres, men ikke slettes.",
+      "create": "Opret risikokategori",
+      "empty": "Ingen risikokategorier endnu",
+      "emptyBody": "Opret den første kategori, så den kan vælges på risici."
+    },
+    "listTitle_one": "{{count}} værdi",
+    "listTitle_other": "{{count}} værdier",
+    "field": {
+      "name": "Navn",
+      "description": "Beskrivelse",
+      "scope": "Omfang",
+      "parent": "Overordnet fælles kategori",
+      "parentHelp": "Valgfrit. Kun aktive fælles kategorier kan vælges.",
+      "noParent": "Ingen overordnet kategori"
+    },
+    "scope": {
+      "tenant": "Fælles",
+      "local": "Lokal"
+    },
+    "createAction": "Opret",
+    "created": "»{{name}}« er oprettet.",
+    "editTitle": "Redigér »{{name}}«",
+    "editFor": "Redigér {{name}}",
+    "deactivate": "Deaktivér",
+    "activate": "Aktivér",
+    "deactivateFor": "Deaktivér {{name}}",
+    "activateFor": "Aktivér {{name}}",
+    "deactivateTitle": "Deaktivér værdi",
+    "activateTitle": "Aktivér værdi",
+    "deactivateBody": "»{{name}}« kan ikke længere vælges på nye risici. Eksisterende risici beholder værdien med mærket Inaktiv.",
+    "activateBody": "»{{name}}« kan igen vælges på nye risici.",
+    "deactivated": "»{{name}}« er deaktiveret.",
+    "activated": "»{{name}}« er aktiveret.",
+    "conflict": {
+      "name": "Der findes allerede en værdi med dette navn i samme omfang."
+    }
+  },
+  "matrix": {
+    "axis": {
+      "probability": "Sandsynlighed (Probability)",
+      "impact": "Konsekvens (Impact)"
+    },
+    "zone": {
+      "GREEN": "Grøn",
+      "YELLOW": "Gul",
+      "ORANGE": "Orange",
+      "RED": "Rød"
+    },
+    "legend": "Farvezoner",
+    "score": "Score",
+    "cellColor": "Farvezone for Probability {{probability}}, Impact {{impact}}",
+    "level": "Niveau {{value}}",
+    "version": "Version {{number}}",
+    "publishedBy": "Publiceret {{date}} af {{name}}",
+    "scope": {
+      "TENANT": "Tenantstandard",
+      "LOCAL": "Lokal matrix"
+    },
+    "current": "Gældende matrix",
+    "edit": "Redigér matrix",
+    "field": {
+      "labelDa": "Label (dansk)",
+      "labelEn": "Label (engelsk)",
+      "descriptionDa": "Beskrivelse (dansk)",
+      "descriptionEn": "Beskrivelse (engelsk)"
+    },
+    "tenant": {
+      "title": "Standardrisikomatrice",
+      "help": "Standardmatricen gælder for alle programmer og projekter, der ikke har en lokal matrix."
+    },
+    "unit": {
+      "title": "Risikomatrice",
+      "help": "Matricen, der gælder for {{unit}}.",
+      "inherits": "Arver tenantstandard",
+      "local": "Bruger lokal matrix",
+      "inheritsHelp": "Enheden bruger virksomhedens standardmatrix. Ændringer i standarden gælder straks.",
+      "localHelp": "Enheden bruger sin egen matrix. Ændringer i standarden påvirker ikke denne matrix.",
+      "createCopy": "Opret lokal kopi",
+      "createCopyBody": "Der oprettes en komplet kopi af den gældende standardmatrix som lokal matrix for {{unit}}.",
+      "copyDone": "Den lokale matrix er oprettet.",
+      "returnToDefault": "Vend tilbage til tenantstandard",
+      "returnBody": "{{unit}} bruger herefter virksomhedens standardmatrix. Lokale versioner bevares i historikken.",
+      "returnDone": "Enheden bruger nu tenantstandarden."
+    },
+    "editor": {
+      "colors": "Farvezone pr. celle",
+      "colorsHelp": "Vælg farvezone for hver af de 25 celler. Score vises kun som information.",
+      "probabilityLevels": "Probability-niveauer (1–5)",
+      "impactLevels": "Impact-niveauer (1–5)",
+      "levelsHelp": "Labels er obligatoriske på begge sprog.",
+      "review": "Gennemse ændringer",
+      "summary": "{{cells}} celler og {{levels}} niveauer er ændret.",
+      "cellChange": "{{probability}} × {{impact}}: {{before}} → {{after}}",
+      "blankLabels": "Udfyld alle labels på dansk og engelsk før publicering."
+    },
+    "publish": {
+      "action": "Publicér ny version",
+      "title": "Publicér ny matrixversion",
+      "confirm": "Publicér",
+      "newVersion": "Ændringen opretter en ny matrixversion.",
+      "recalculated": "Aktuelle farver på risici genberegnes efter den nye version.",
+      "valuesUnchanged": "Probability og Impact på risici ændres ikke.",
+      "historyKept": "Historiske vurderinger beholder deres oprindelige matrixversion og farve.",
+      "done": "Den nye matrixversion er publiceret."
+    },
+    "conflict": {
+      "copy": "Enheden har allerede en lokal matrix.",
+      "return": "Enheden arver allerede tenantstandarden."
+    },
+    "published": "Publiceret {{date}}"
   }
 }
