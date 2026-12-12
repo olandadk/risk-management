@@ -1,0 +1,53 @@
+{
+  "app": {
+    "productName": "Risk Management"
+  },
+  "shell": {
+    "skipToContent": "Spring til indhold",
+    "language": {
+      "label": "Sprog",
+      "da": "Dansk",
+      "en": "English"
+    }
+  },
+  "start": {
+    "title": "Risk Management",
+    "noContext": {
+      "title": "Ingen virksomhed valgt",
+      "body": "Vælg virksomhed og program eller projekt for at fortsætte."
+    }
+  },
+  "state": {
+    "loading": "Indlæser …",
+    "error": {
+      "title": "Noget gik galt",
+      "body": "Handlingen kunne ikke gennemføres. Prøv igen, eller kontakt support og oplys referencen.",
+      "reference": "Reference: {{traceId}}",
+      "retry": "Prøv igen"
+    },
+    "forbidden": {
+      "title": "Ingen adgang",
+      "body": "Du har ikke adgang til denne side.",
+      "back": "Gå til forsiden"
+    },
+    "notFound": {
+      "title": "Siden blev ikke fundet",
+      "body": "Siden findes ikke, eller du har ikke adgang til den.",
+      "back": "Gå til forsiden"
+    }
+  },
+  "problem": {
+    "badRequest": "Forespørgslen kunne ikke behandles.",
+    "unauthorized": "Din session er udløbet. Log ind igen.",
+    "forbidden": "Du har ikke adgang til at udføre denne handling.",
+    "notFound": "Det, du leder efter, findes ikke, eller du har ikke adgang til det.",
+    "conflict": "Handlingen er i konflikt med den aktuelle tilstand.",
+    "preconditionFailed": "En anden har ændret data i mellemtiden. Hent den nyeste version, og prøv igen.",
+    "payloadTooLarge": "Filen er for stor.",
+    "unsupportedMediaType": "Filtypen understøttes ikke.",
+    "validation": "Ret de markerede felter, og prøv igen.",
+    "rateLimited": "Der er sendt for mange forespørgsler. Vent lidt, og prøv igen.",
+    "server": "Tjenesten er midlertidigt utilgængelig. Prøv igen senere.",
+    "network": "Der er ingen forbindelse til serveren. Kontrollér netværket, og prøv igen."
+  }
+}

@@ -1,0 +1,10 @@
+"""Samlet v1-router. Base path `/api/v1` jf. 04 servers og 06 §3.5."""
+
+from fastapi import APIRouter
+
+from app.api.v1 import health
+
+API_PREFIX = "/api/v1"
+
+api_router = APIRouter(prefix=API_PREFIX)
+api_router.include_router(health.router)

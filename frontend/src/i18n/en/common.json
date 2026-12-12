@@ -1,0 +1,53 @@
+{
+  "app": {
+    "productName": "Risk Management"
+  },
+  "shell": {
+    "skipToContent": "Skip to content",
+    "language": {
+      "label": "Language",
+      "da": "Dansk",
+      "en": "English"
+    }
+  },
+  "start": {
+    "title": "Risk Management",
+    "noContext": {
+      "title": "No company selected",
+      "body": "Select a company and a programme or project to continue."
+    }
+  },
+  "state": {
+    "loading": "Loading …",
+    "error": {
+      "title": "Something went wrong",
+      "body": "The action could not be completed. Try again, or contact support and quote the reference.",
+      "reference": "Reference: {{traceId}}",
+      "retry": "Try again"
+    },
+    "forbidden": {
+      "title": "Access denied",
+      "body": "You do not have access to this page.",
+      "back": "Go to start page"
+    },
+    "notFound": {
+      "title": "Page not found",
+      "body": "The page does not exist, or you do not have access to it.",
+      "back": "Go to start page"
+    }
+  },
+  "problem": {
+    "badRequest": "The request could not be processed.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "forbidden": "You are not allowed to perform this action.",
+    "notFound": "What you are looking for does not exist, or you do not have access to it.",
+    "conflict": "The action conflicts with the current state.",
+    "preconditionFailed": "Someone else has changed the data in the meantime. Load the latest version and try again.",
+    "payloadTooLarge": "The file is too large.",
+    "unsupportedMediaType": "The file type is not supported.",
+    "validation": "Correct the highlighted fields and try again.",
+    "rateLimited": "Too many requests have been sent. Wait a moment and try again.",
+    "server": "The service is temporarily unavailable. Please try again later.",
+    "network": "There is no connection to the server. Check your network and try again."
+  }
+}

@@ -33,6 +33,15 @@ Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Ejer »Produktejer« bet
 | `F0-07` | Rolle-formulering i `CLAUDE.md` vs. OpenAPI | LØST | Produktejer | Intet | Lukket | `CLAUDE.md` §2 nævner nu `TENANT_ADMIN`/`MEMBER` (tenant) og `UNIT_ADMIN`/`USER` (enhed). |
 | `F0-08` | Redocly-lint: `nullable` uden `type`-søster (20 fejl) | LØST | Produktejer | Intet | Lukket | 19 felter fik `type: object`; `MitigatingActionInput.localUnitType` (F0-08b) fik `type: string`, da `UnitType` er en string-enum. Begge ved `CR-2026-12-12-fase0-closure` (tillæg). |
 
+## 2a. Nye fund fra Fase 1
+
+| ID | Titel | Status | Ejer | Blokerer | Frist | Beskrivelse og reference |
+|---|---|---|---|---|---|---|
+| `F1-01` | Intet katalog over `Problem.code` i OpenAPI | TODO-CONTRACT | Produktejer | Fase 3 (første forretningsfejl) | Før Fase 3 | `04` `components.schemas.Problem.code` er påkrævet, men kun eksemplet `VALIDATION_FAILED` findes. Midlertidigt: koder afledt af `components.responses`-navnene (`BAD_REQUEST`, `UNAUTHORIZED`, `FORBIDDEN`, `NOT_FOUND`, `CONFLICT`, `PRECONDITION_FAILED`, `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `VALIDATION_FAILED`, `RATE_LIMITED`) samt tre uden kontraktgrundlag: `METHOD_NOT_ALLOWED`, `INTERNAL_ERROR`, `SERVICE_UNAVAILABLE`. Samlet i `backend/app/api/problem.py` (`PROBLEM_CODES`). Kræver godkendelse eller et fastsat katalog (CR mod `04`). |
+| `F1-02` | `getReadiness` uden response-body; `X-Correlation-ID` ikke refereret | FORESLÅET | Produktejer | Intet | Før Fase 12 | `04` `/health/ready` har `200`/`503` uden `content`; `components.parameters.CorrelationId` bruges ikke af nogen operation og har ingen response-header. Implementeret: 200 uden body, 503 som `Problem`; `X-Correlation-ID` accepteres på alle requests, spejles i svaret og bruges som `Problem.traceId`. Kan formaliseres i `04` ved næste CR. |
+| `F1-03` | Sprog før profilsprog kendes | FORESLÅET | Produktejer | Intet | Før Fase 3 | `05` §7.15 nævner kun profilsprog. Implementeret: engelsk browser → `en`, ellers `da` (`frontend/src/i18n/index.ts`). Erstattes af `MeContext.preferredLanguage` i Fase 3. |
+| `F1-04` | Git-rod er ikke projektmappen | ÅBEN | Tech Lead | CI kører ikke på GitHub, før det er løst | Før første push | `git rev-parse --show-toplevel` = `/Users/home/Desktop`. `.github/workflows/ci.yml` ligger i projektmappen og forudsætter, at den er repository-roden. |
+
 ## 3. Gate A-status ved Fase 0-afslutning
 
 Se afslutningsrapporten i `docs/change-requests/plan-Fase 0.md` og output fra `scripts/verify-contracts.sh`.
