@@ -6,7 +6,7 @@
 
 Statusværdier i dette register: `LØST`, `ÅBEN`, `FORESLÅET` (løsning beskrevet, ikke godkendt), `TODO-CONTRACT` (hul eller modstrid, som kræver change request).
 
-Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
+Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
 
 ---
 
@@ -67,6 +67,25 @@ Registreret 2026-12-12 i `docs/change-requests/plan-Fase 3.md`; beslutninger i `
 | `F3-05` | `updateMyPreferences` deklarerede ikke `403` | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Tillæg til `CR-2026-12-12-fase3-identity`: `'403': Forbidden` tilføjet på `updateMyPreferences` i 04 (`NO_ACTIVE_PROFILE`, som `getMe`); hash opdateret i 06 §2.1 og lockfilen. TODO-CONTRACT-markering fjernet. |
 | `F3-06` | `getTenant` deklarerer ikke `422` | LØST (accepteret standardadfærd) | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Noteret som standard FastAPI/OpenAPI-validering: manglende/ugyldigt `X-Tenant-ID` eller ikke-UUID `tenantId` giver `422` som Problem. Velformet, men fremmed tenant giver `404`. Ingen spec-ændring. |
 | `F3-07` | Mangler CSP for Entra og eksternt tenantlogo | ÅBEN | Tech Lead | Produktionsrelease | Fase 12 | Ingen CSP er konfigureret endnu (03 »Security and operations«). En kommende CSP skal tillade `connect-src` til Entra-login og `img-src` for tenantens https-logo-URL. |
+
+## 2d. Nye fund fra Fase 4
+
+Registreret 2026-12-12 i `docs/change-requests/plan-fase-4.md`; beslutninger i `docs/change-requests/CR-2026-12-12-fase4-organization.md`.
+
+| ID | Titel | Status | Ejer | Blokerer | Frist | Beskrivelse og reference |
+|---|---|---|---|---|---|---|
+| `F4-01` | `TenantMember`/`UnitMember` uden `version`, men PATCH kræver `If-Match` | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Påkrævet `version` tilføjet i 04 (= `users.row_version` hhv. `unit_memberships.row_version`); hash opdateret i 06 §2.1. |
+| `F4-02` | `memberId` uden modsvarende kolonne | LØST (fortolkning) | Tech Lead | Intet | Lukket | `id` = `users.id` for tenant- og enhedsmedlemmer; én rollerække pr. tenantmedlem. |
+| `F4-03` | `users.entra_tenant_id` NOT NULL, ikke i `TenantMemberCreate` | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | `tenants.entra_directory_id`, ellers administratorens eget Entra tenant-ID. |
+| `F4-04` | UX-017 »administrator«/»medlemsantal« og UX-003 »rolle i enheden« findes ikke i `Program`/`Project` | LØST (accepteret MVP-adfærd) | Produktejer | Intet (udeladt i UI) | Lukket 2026-12-12 | Produktejer accepterer, at kolonnerne/rollen udelades uden ændring af 04. Backend håndhæver autorisationen med 403; UI viser 403 neutralt. |
+| `F4-05` | Læseadgang til enheder og medlemslister uspecificeret | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Medlemsbaseret læseadgang (CR pkt. 3). |
+| `F4-06` | `anonymizeTenantUser` ikke allokeret til en fase | LØST (allokeret) | Produktejer | Intet | Lukket 2026-12-12 | Produktejer har placeret `anonymizeTenantUser` i Fase 12 (sikkerhed, GDPR og drift), jf. 06 §6. Ikke implementeret i Fase 4. |
+| `F4-07` | Tab af administratoradgang | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | 409 ved sidste aktive `TENANT_ADMIN` og ved primær enhedsadministrator. |
+| `F4-08` | Idempotency-replay-semantik ikke beskrevet | LØST (fortolkning) | Tech Lead | Intet | Lukket | Samme hash → gemt svar; anden hash → 409; udløbne nøgler ignoreres; advisory lock. |
+| `F4-09` | Deaktivering uden begrundelse vs. `user_anonymization_events.reason` | LØST (observation) | Tech Lead | Intet | Lukket | Kun `audit_events`. |
+| `F4-10` | Genaktivering af inaktivt enhedsmedlemskab | LØST (fortolkning) | Tech Lead | Intet | Lukket | `createUnitMember` → 409; genaktivering via `updateUnitMember`. |
+| `F4-11` | Kode-pattern 04 strengere end 02 | LØST (observation) | Tech Lead | Intet | Lukket | API-validering er delmængde af databasens. |
+| `F4-12` | `Project.program` bruger `nullable: true` sammen med `allOf` (UnitRef); strenge OAS 3.0-validatorer afviser `null` | LØST (fortolkning) | Tech Lead | Intet | Lukket | `null` er tilladt (intentionen med `nullable`). Kontrakttesten oversætter `nullable`+`allOf` til `anyOf[…, null]`. Samme mønster giver Redocly-advarslen `no-illogical-composition-keywords` (uændret antal advarsler). |
 
 ## 3. Gate A-status ved Fase 0-afslutning
 

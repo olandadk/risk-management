@@ -65,10 +65,48 @@ PHASE3_OPERATIONS = {
     "getTenant",
     "updateTenant",
 }
+PHASE4_OPERATIONS = {
+    "listTenantMembers",
+    "createTenantMember",
+    "updateTenantMember",
+    "listPrograms",
+    "createProgram",
+    "getProgram",
+    "updateProgram",
+    "listProjects",
+    "createProject",
+    "getProject",
+    "updateProject",
+    "listUnitMembers",
+    "createUnitMember",
+    "updateUnitMember",
+}
 
 
-def test_implemented_operations_are_exactly_phase_1_to_3() -> None:
-    assert set(_implemented_operations().values()) == PHASE3_OPERATIONS
+def test_implemented_operations_are_exactly_phase_1_to_4() -> None:
+    assert set(_implemented_operations().values()) == PHASE3_OPERATIONS | PHASE4_OPERATIONS
+
+
+@pytest.mark.parametrize("schema", ["TenantMember", "UnitMember"])
+def test_member_schemas_expose_required_version(openapi_spec: dict[str, Any], schema: str) -> None:
+    """CR-2026-12-12-fase4-organization (F4-01): version til If-Match."""
+    member = openapi_spec["components"]["schemas"][schema]
+    assert "version" in member["required"]
+    assert member["properties"]["version"]["type"] == "integer"
+
+
+def test_phase4_mutations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
+    """POST kræver Idempotency-Key og PATCH If-Match (06 »Kontraktremediering«, ADR-0001)."""
+    for path, item in openapi_spec["paths"].items():
+        for method, operation in item.items():
+            if operation.get("operationId") not in PHASE4_OPERATIONS:
+                continue
+            refs = {p.get("$ref", "").rsplit("/", 1)[-1] for p in operation["parameters"]}
+            assert "TenantHeader" in refs, path
+            if method == "post":
+                assert "IdempotencyKey" in refs, path
+            if method == "patch":
+                assert "IfMatch" in refs, path
 
 
 @pytest.mark.parametrize(("path", "method"), [("/me", "get"), ("/me/preferences", "patch")])
@@ -81,6 +119,10 @@ def test_identity_operations_declare_403_for_no_active_profile(
 
 
 _TENANT = "00000000-0000-4000-8000-000000000001"
+_ID = "00000000-0000-4000-8000-000000000002"
+_TH = {"X-Tenant-ID": _TENANT}
+_POST = {**_TH, "Idempotency-Key": "key-12345678"}
+_PATCH = {**_TH, "If-Match": "1"}
 PROTECTED = [
     ("GET", "/me", "get", {}),
     ("PATCH", "/me/preferences", "patch", {"json": {"preferredLanguage": "en"}}),
@@ -91,7 +133,63 @@ PROTECTED = [
         "patch",
         {"headers": {"X-Tenant-ID": _TENANT, "If-Match": "1"}, "json": {"name": "x"}},
     ),
+    ("GET", f"/tenants/{_TENANT}/members", "get", {"headers": _TH}),
+    (
+        "POST",
+        f"/tenants/{_TENANT}/members",
+        "post",
+        {"headers": _POST, "json": {"entraObjectId": _ID, "displayName": "x", "role": "MEMBER"}},
+    ),
+    (
+        "PATCH",
+        f"/tenants/{_TENANT}/members/{_ID}",
+        "patch",
+        {"headers": _PATCH, "json": {"isActive": False}},
+    ),
+    ("GET", "/programs", "get", {"headers": _TH}),
+    (
+        "POST",
+        "/programs",
+        "post",
+        {"headers": _POST, "json": {"code": "AB", "name": "x", "administratorUserId": _ID}},
+    ),
+    ("GET", f"/programs/{_ID}", "get", {"headers": _TH}),
+    ("PATCH", f"/programs/{_ID}", "patch", {"headers": _PATCH, "json": {"name": "x"}}),
+    ("GET", "/projects", "get", {"headers": _TH}),
+    (
+        "POST",
+        "/projects",
+        "post",
+        {"headers": _POST, "json": {"code": "AB", "name": "x", "administratorUserId": _ID}},
+    ),
+    ("GET", f"/projects/{_ID}", "get", {"headers": _TH}),
+    ("PATCH", f"/projects/{_ID}", "patch", {"headers": _PATCH, "json": {"name": "x"}}),
+    ("GET", f"/units/PROJECT/{_ID}/members", "get", {"headers": _TH}),
+    (
+        "POST",
+        f"/units/PROJECT/{_ID}/members",
+        "post",
+        {"headers": _POST, "json": {"userId": _ID, "role": "USER"}},
+    ),
+    (
+        "PATCH",
+        f"/units/PROJECT/{_ID}/members/{_ID}",
+        "patch",
+        {"headers": _PATCH, "json": {"role": "USER"}},
+    ),
 ]
+
+
+def _spec_path(path: str, spec: dict[str, Any]) -> str:
+    """Konkret sti → path-template i 04."""
+    parts = path.strip("/").split("/")
+    for template in spec["paths"]:
+        tparts = template.strip("/").split("/")
+        if len(tparts) == len(parts) and all(
+            t.startswith("{") or t == p for t, p in zip(tparts, parts, strict=True)
+        ):
+            return template
+    raise AssertionError(path)
 
 
 @pytest.mark.parametrize(("method", "path", "spec_method", "kwargs"), PROTECTED)
@@ -111,7 +209,7 @@ def test_protected_operations_return_declared_401_problem(
     response = client.request(
         method, f"{API_PREFIX}{path}", headers=headers, json=kwargs.get("json")
     )
-    spec_path = "/tenants/{tenantId}" if path.startswith("/tenants/") else path
+    spec_path = _spec_path(path, openapi_spec)
     assert "401" in openapi_spec["paths"][spec_path][spec_method]["responses"]
     assert response.status_code == 401
     assert response.headers["WWW-Authenticate"] == "Bearer"

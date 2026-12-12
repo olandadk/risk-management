@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter
 
-from app.api.v1 import health, identity, tenants
+from app.api.v1 import health, identity, members, tenants, unit_members, units
 
 API_PREFIX = "/api/v1"
 
@@ -10,3 +10,6 @@ api_router = APIRouter(prefix=API_PREFIX)
 api_router.include_router(health.router)
 api_router.include_router(identity.router)
 api_router.include_router(tenants.router)
+api_router.include_router(members.router)
+api_router.include_router(units.router)
+api_router.include_router(unit_members.router)

@@ -13,6 +13,10 @@ export const queryKeys = {
   me: ['me'] as const,
   tenantRoot: ['tenant'] as const,
   tenantConfig: (tenantId: string) => ['tenant', tenantId, 'config'] as const,
+  /** Programmer og projekter, kalderen har adgang til (F4-05). */
+  units: (tenantId: string) => ['tenant', tenantId, 'units'] as const,
+  tenantMembers: (tenantId: string) => ['tenant', tenantId, 'members'] as const,
+  unitMembers: (tenantId: string, unitId: string) => ['tenant', tenantId, 'unit', unitId, 'members'] as const,
 };
 
 export interface Session {
@@ -26,6 +30,12 @@ export interface Session {
   selectTenant(tenantId: string): void;
   /** Ryd tenantvalg og tenantcache (»Skift virksomhed«). */
   clearTenant(): void;
+  /**
+   * Aktiv enhed (UX-003, UX-A01) – kun en selector/hint. Adgang valideres af API'et ved hvert
+   * kald; ID'et nulstilles ved tenantskift.
+   */
+  activeUnitId: string | null;
+  setActiveUnit(unitId: string | null): void;
   setLanguage(language: Language): Promise<void>;
   languagePending: boolean;
   logout(): Promise<void>;

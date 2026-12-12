@@ -87,3 +87,9 @@ class RequestValidationFailedError(DomainError):
     def __init__(self, path: str, message: str) -> None:
         super().__init__(message)
         self.path = path
+
+
+class IdempotencyKeyReusedError(ConflictError):
+    """Samme `Idempotency-Key` er brugt til en anden request (F4-08) → 409."""
+
+    default_message = "Idempotency-Key was already used for a different request"

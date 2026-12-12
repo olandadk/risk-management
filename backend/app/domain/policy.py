@@ -36,6 +36,10 @@ class Permission(StrEnum):
     # CR-2026-12-12-fase3-identity pkt. 4 (F3-04).
     TENANT_READ = "tenant:read"
     TENANT_UPDATE = "tenant:update"
+    # CR-2026-12-12-fase4-organization pkt. 3 (F4-05); 01 §5.3, 05 §3.3.
+    TENANT_MEMBERS_READ = "tenant-members:read"
+    TENANT_MEMBERS_MANAGE = "tenant-members:manage"
+    UNITS_MANAGE = "units:manage"
 
 
 @dataclass(frozen=True, slots=True)
@@ -57,6 +61,10 @@ class Principal:
     def unit_role(self, unit_id: uuid.UUID) -> UnitRoleName | None:
         return self.unit_roles.get(unit_id)
 
+    @property
+    def is_any_unit_admin(self) -> bool:
+        return UnitRoleName.UNIT_ADMIN in self.unit_roles.values()
+
 
 def is_allowed(principal: Principal, permission: Permission) -> bool:
     match permission:
@@ -66,8 +74,37 @@ def is_allowed(principal: Principal, permission: Permission) -> bool:
         case Permission.TENANT_UPDATE:
             # Virksomhedsopsætning er kun for virksomhedsadministrator (01 §5.3, 05 §3.1).
             return principal.is_tenant_admin
+        case Permission.TENANT_MEMBERS_READ:
+            # F4-05: tenantadmin og enhedsadministratorer (tilføj tenantbruger, UX-018).
+            return principal.is_tenant_admin or principal.is_any_unit_admin
+        case Permission.TENANT_MEMBERS_MANAGE | Permission.UNITS_MANAGE:
+            # ORG-012, IAM-003, 05 §3.3: kun virksomhedsadministrator.
+            return principal.is_tenant_admin
 
 
 def require(principal: Principal, permission: Permission) -> None:
     if not is_allowed(principal, permission):
+        raise AccessDeniedError()
+
+
+# --------------------------------------------------------------------------- enheder (Fase 4)
+
+
+def can_see_unit(principal: Principal, unit_id: uuid.UUID, *, unit_is_active: bool) -> bool:
+    """F4-05: tenantadmin ser alle enheder; andre kun aktive enheder med aktivt medlemskab.
+
+    En usynlig enhed behandles som ikke-eksisterende (404, UX-A03).
+    """
+    if principal.is_tenant_admin:
+        return True
+    return unit_is_active and principal.unit_role(unit_id) is not None
+
+
+def can_manage_unit_members(principal: Principal, unit_id: uuid.UUID) -> bool:
+    """05 §3.3 »Administrér enhedsmedlemmer«: tenantadmin eller enhedens aktive UNIT_ADMIN."""
+    return principal.is_tenant_admin or principal.unit_role(unit_id) is UnitRoleName.UNIT_ADMIN
+
+
+def require_unit_members_manage(principal: Principal, unit_id: uuid.UUID) -> None:
+    if not can_manage_unit_members(principal, unit_id):
         raise AccessDeniedError()

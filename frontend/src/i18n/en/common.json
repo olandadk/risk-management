@@ -15,6 +15,11 @@
       "menu": "User menu",
       "switchTenant": "Switch company",
       "logout": "Sign out"
+    },
+    "breadcrumb": "Breadcrumb",
+    "unit": {
+      "choose": "Choose programme or project",
+      "switch": "Switch"
     }
   },
   "state": {
@@ -72,12 +77,166 @@
     "role": {
       "TENANT_ADMIN": "Company administrator",
       "MEMBER": "Member"
+    }
+  },
+  "common": {
+    "actions": "Actions",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "save": "Save",
+    "saved": "The change has been saved.",
+    "status": "Status",
+    "active": "Active",
+    "inactive": "Inactive"
+  },
+  "nav": {
+    "label": "Main navigation",
+    "dashboard": "Overview",
+    "unitMembers": "Members",
+    "tenant": "Company",
+    "selectUnit": "Programmes and projects",
+    "adminUnits": "Manage programmes and projects",
+    "adminUsers": "Users and roles"
+  },
+  "form": {
+    "required": "required",
+    "errorSummary": "The form contains errors. Correct the highlighted fields.",
+    "choosePerson": "Choose person",
+    "validation": {
+      "required": "This field is required.",
+      "tooLong": "The text is too long.",
+      "code": "The code must be 2–20 characters: capital letters, digits, hyphen or underscore.",
+      "uuid": "Enter a valid Entra object ID (GUID).",
+      "email": "Enter a valid email address."
+    }
+  },
+  "concurrency": {
+    "message": "Someone else changed the data after you opened the form. Your changes have not been saved.",
+    "unsaved": "Your unsaved text – copy it before reloading:",
+    "reload": "Reload latest version"
+  },
+  "unit": {
+    "type": {
+      "PROGRAM": "Programme",
+      "PROJECT": "Project"
+    },
+    "role": {
+      "UNIT_ADMIN": "Unit administrator",
+      "USER": "User"
+    },
+    "field": {
+      "type": "Type",
+      "name": "Name",
+      "code": "Code",
+      "codeHelp": "Used in the Risk ID and cannot be changed after creation.",
+      "codeLocked": "The code cannot be changed.",
+      "description": "Description",
+      "program": "Programme",
+      "programHelp": "Optional: link the project to a programme.",
+      "noProgram": "No programme",
+      "firstAdmin": "First administrator",
+      "active": "Active"
+    },
+    "select": {
+      "title": "Choose programme or project",
+      "help": "Choose the unit you want to work in.",
+      "search": "Search by name or code",
+      "programs": "Programmes",
+      "projects": "Projects",
+      "create": "Create programme or project",
+      "empty": {
+        "title": "You do not have access to a programme or project",
+        "body": "Contact your administrator to be added."
+      },
+      "emptyAdmin": {
+        "title": "There are no programmes or projects yet",
+        "body": "Create the first programme or project to get started."
+      },
+      "noResults": {
+        "title": "No results",
+        "body": "No programmes or projects match the search.",
+        "clear": "Clear search"
+      }
     },
     "home": {
-      "noUnit": {
-        "title": "No programme or project selected",
-        "body": "Select a programme or project to work with risks."
-      }
+      "title": "The overview is coming later",
+      "body": "The risk overview for this unit will be available in a later version."
+    },
+    "admin": {
+      "title": "Programmes and projects",
+      "help": "Create and maintain the company's programmes and projects.",
+      "listTitle": "Units ({{count}})"
+    },
+    "create": {
+      "title": "Create programme or project",
+      "submit": "Create"
+    },
+    "created": "{{name}} has been created.",
+    "edit": {
+      "title": "Edit {{name}}",
+      "action": "Edit {{name}}"
+    },
+    "conflict": {
+      "code": "The code is already used in the company. Choose another code."
+    }
+  },
+  "members": {
+    "search": "Search by name or email",
+    "noResults": "No users match the search.",
+    "field": {
+      "name": "Name",
+      "role": "Role",
+      "access": "Access",
+      "user": "User",
+      "displayName": "Display name",
+      "email": "Email",
+      "entraObjectId": "Entra object ID",
+      "entraObjectIdHelp": "The user's object ID (GUID) from Microsoft Entra ID."
+    },
+    "changeRole": "Change role",
+    "changeRoleFor": "Change role for {{name}}",
+    "deactivate": "Deactivate",
+    "deactivateFor": "Deactivate {{name}}",
+    "deactivateTitle": "Deactivate user",
+    "deactivateBody": "{{name}} will lose access to {{tenant}}. History is kept.",
+    "reactivate": "Reactivate",
+    "reactivateFor": "Reactivate {{name}}",
+    "reactivateTitle": "Reactivate user",
+    "reactivateBody": "{{name}} will regain access to {{tenant}}.",
+    "deactivated": "Deactivated",
+    "profileDeactivated": "Profile deactivated",
+    "hasAccess": "Has access",
+    "accessRemoved": "Access removed",
+    "removeAccess": "Remove access",
+    "removeAccessFor": "Remove access for {{name}}",
+    "removeAccessTitle": "Remove access",
+    "removeAccessBody": "{{name}} will lose access to {{unit}}. History is kept.",
+    "restoreAccess": "Restore access",
+    "restoreAccessFor": "Restore access for {{name}}",
+    "restoreAccessTitle": "Restore access",
+    "restoreAccessBody": "{{name}} will regain access to {{unit}}.",
+    "tenant": {
+      "title": "Users and roles",
+      "help": "Manage the company's users and their company role.",
+      "listTitle": "Users ({{count}})",
+      "add": "Add user",
+      "addHelp": "The user must exist in your Microsoft Entra ID.",
+      "addSubmit": "Add",
+      "added": "{{name}} has been added."
+    },
+    "unit": {
+      "title": "Members",
+      "help": "Members and roles in {{unit}}.",
+      "listTitle": "Members ({{count}})",
+      "add": "Add member",
+      "addSubmit": "Add",
+      "added": "{{name}} has been added to {{unit}}."
+    },
+    "conflict": {
+      "tenantCreate": "The user already exists in the company.",
+      "tenantUpdate": "The change cannot be made: the company must have at least one active company administrator.",
+      "unitCreate": "The user is already a member of the unit.",
+      "unitUpdate": "The change cannot be made: the unit's primary administrator cannot be removed or downgraded."
     }
   }
 }

@@ -10,8 +10,11 @@ from app.api.problem import UnhandledErrorMiddleware, install_problem_handlers
 from app.api.v1.router import api_router
 from app.application.health import ReadinessService
 from app.application.identity import IdentityService
+from app.application.members import TenantMemberService
 from app.application.tenant_context import TenantContextFactory
 from app.application.tenants import TenantService
+from app.application.unit_members import UnitMemberService
+from app.application.units import UnitService
 from app.core.config import Settings, get_settings
 from app.core.correlation import CorrelationIdMiddleware
 from app.core.logging import configure_logging
@@ -68,9 +71,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     app.state.token_validator = build_token_validator(settings)
     app.state.identity_service = IdentityService(resolver_engine)
-    app.state.tenant_service = TenantService(
-        TenantContextFactory(create_session_factory(engine) if engine is not None else None)
-    )
+    contexts = TenantContextFactory(create_session_factory(engine) if engine is not None else None)
+    app.state.tenant_service = TenantService(contexts)
+    app.state.tenant_member_service = TenantMemberService(contexts)
+    app.state.unit_service = UnitService(contexts)
+    app.state.unit_member_service = UnitMemberService(contexts)
     install_problem_handlers(app)
     # Sidst tilføjet = yderst: korrelation omslutter fejlhåndtering.
     app.add_middleware(UnhandledErrorMiddleware)

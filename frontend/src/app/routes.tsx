@@ -5,7 +5,14 @@ import { AuthCallbackPage } from '../features/auth/AuthCallbackPage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RequireSession, RequireTenant } from '../features/auth/RequireSession';
 import { SelectTenantPage } from '../features/tenants/SelectTenantPage';
-import { TenantHomePage } from '../features/tenants/TenantHomePage';
+import { RequireTenantAdmin } from '../features/auth/RequireTenantAdmin';
+import { TenantMembersPage } from '../features/members/TenantMembersPage';
+import { UnitMembersPage } from '../features/members/UnitMembersPage';
+import { SelectUnitPage } from '../features/units/SelectUnitPage';
+import { StartRedirect } from '../features/units/StartRedirect';
+import { UnitHomePage } from '../features/units/UnitHomePage';
+import { UnitLayout } from '../features/units/UnitLayout';
+import { UnitsAdminPage } from '../features/units/UnitsAdminPage';
 import { RouteError } from './RouteError';
 
 /**
@@ -25,7 +32,29 @@ export const routes: RouteObject[] = [
             element: <RequireSession />,
             children: [
               { path: 'select-tenant', element: <SelectTenantPage /> },
-              { element: <RequireTenant />, children: [{ index: true, element: <TenantHomePage /> }] },
+              {
+                element: <RequireTenant />,
+                children: [
+                  { index: true, element: <StartRedirect /> },
+                  { path: 'select-unit', element: <SelectUnitPage /> },
+                  {
+                    path: 'u/:unitId',
+                    element: <UnitLayout />,
+                    children: [
+                      { path: 'dashboard', element: <UnitHomePage /> },
+                      { path: 'settings/members', element: <UnitMembersPage /> },
+                    ],
+                  },
+                  {
+                    path: 'admin',
+                    element: <RequireTenantAdmin />,
+                    children: [
+                      { path: 'units', element: <UnitsAdminPage /> },
+                      { path: 'users', element: <TenantMembersPage /> },
+                    ],
+                  },
+                ],
+              },
             ],
           },
           { path: '*', element: <NotFoundState /> },

@@ -2925,6 +2925,7 @@ components:
       - role
       - isActive
       - createdAt
+      - version
       properties:
         id:
           type: string
@@ -2938,6 +2939,9 @@ components:
         createdAt:
           type: string
           format: date-time
+        version:
+          type: integer
+          description: Current resource version for If-Match on updateTenantMember (CR-2026-12-12-fase4-organization).
     TenantMemberCreate:
       type: object
       required:
@@ -3106,6 +3110,7 @@ components:
       - user
       - role
       - isActive
+      - version
       properties:
         id:
           type: string
@@ -3116,6 +3121,9 @@ components:
           $ref: '#/components/schemas/UnitRole'
         isActive:
           type: boolean
+        version:
+          type: integer
+          description: Current resource version for If-Match on updateUnitMember (CR-2026-12-12-fase4-organization).
     UnitMemberCreate:
       type: object
       required:

@@ -20,10 +20,16 @@ const twoTenants = me({
   ],
 });
 
+const emptyPage = () => json({ items: [], meta: { limit: 200, hasMore: false, nextCursor: null } });
+
 const tenantHandlers = {
   [`GET /tenants/${TENANT_A}`]: () => json(tenant(TENANT_A, 'Alpha A/S')),
   [`GET /tenants/${TENANT_B}`]: () => json(tenant(TENANT_B, 'Beta ApS')),
+  'GET /programs': emptyPage,
+  'GET /projects': emptyPage,
 };
+
+const UNIT_SELECT = 'Vælg program eller projekt';
 
 beforeEach(() => sessionStorage.clear());
 
@@ -47,11 +53,11 @@ describe('UX-001 login og callback', () => {
     expect(screen.queryByRole('button', { name: 'Log ind med Microsoft' })).not.toBeInTheDocument();
   });
 
-  it('callback sender en logget ind bruger videre til kontekstvalg', async () => {
+  it('callback sender en logget ind bruger videre til enhedsvalg', async () => {
     const { services } = makeServices(new FakeAuthService(), { 'GET /me': () => json(me()), ...tenantHandlers });
     const { router } = renderRoute('/auth/callback', { services });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Alpha A/S' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
+    expect(await screen.findByRole('heading', { level: 1, name: UNIT_SELECT })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/select-unit');
   });
 
   it('ingen aktiv profil viser kontakt-administrator uden ny login-løkke', async () => {
@@ -77,8 +83,8 @@ describe('UX-002 tenantvalg og app-shell', () => {
       ...tenantHandlers,
     });
     renderRoute('/', { services });
-    expect(await screen.findByRole('heading', { level: 1, name: 'Alpha A/S' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Intet program eller projekt valgt' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: UNIT_SELECT })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Der er endnu ingen programmer eller projekter' })).toBeInTheDocument();
     const banner = document.querySelector<HTMLElement>('header.topbar');
     if (!banner) throw new Error('topbar mangler');
     expect(within(banner).getByText('Alpha A/S')).toBeInTheDocument();
@@ -88,15 +94,15 @@ describe('UX-002 tenantvalg og app-shell', () => {
     expect(tenantRequest?.headers.get('Authorization')).toBe('Bearer fake-access-token');
   });
 
-  it('flere profiler kræver tenantvalg med rolle; valget åbner tenantens startside', async () => {
+  it('flere profiler kræver tenantvalg med rolle; valget åbner enhedsvalg', async () => {
     const { services } = makeServices(new FakeAuthService(), { 'GET /me': () => json(twoTenants), ...tenantHandlers });
     const { router } = renderRoute('/', { services });
     expect(await screen.findByRole('heading', { name: 'Vælg virksomhed' })).toBeInTheDocument();
     const list = screen.getByRole('list', { name: 'Virksomheder' });
     expect(within(list).getByRole('button', { name: /Alpha A\/S.*Virksomhedsadministrator/ })).toBeInTheDocument();
     await userEvent.click(within(list).getByRole('button', { name: /Beta ApS.*Medlem/ }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Beta ApS' })).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/');
+    expect(await screen.findByRole('heading', { level: 1, name: UNIT_SELECT })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/select-unit');
   });
 
   it('browserens tenant-hint er ikke autoritativt for ukendte tenants', async () => {
@@ -114,7 +120,7 @@ describe('UX-002 tenantvalg og app-shell', () => {
     const { services } = makeServices(new FakeAuthService(), { 'GET /me': () => json(twoTenants), ...tenantHandlers });
     const { queryClient } = renderRoute('/select-tenant', { services });
     await userEvent.click(await screen.findByRole('button', { name: /Alpha A\/S/ }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Alpha A/S' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: UNIT_SELECT })).toBeInTheDocument();
     expect(queryClient.getQueryData(['tenant', TENANT_A, 'config'])).toBeDefined();
 
     await userEvent.click(screen.getByText('Ada Admin'));
@@ -128,7 +134,7 @@ describe('UX-002 tenantvalg og app-shell', () => {
     const auth = new FakeAuthService();
     const { services } = makeServices(auth, { 'GET /me': () => json(me()), ...tenantHandlers });
     const { queryClient } = renderRoute('/', { services });
-    await screen.findByRole('heading', { level: 1, name: 'Alpha A/S' });
+    await screen.findByRole('heading', { level: 1, name: UNIT_SELECT });
     await userEvent.click(screen.getByText('Ada Admin'));
     await userEvent.click(screen.getByRole('button', { name: 'Log ud' }));
     expect(auth.logout).toHaveBeenCalledOnce();
@@ -144,7 +150,7 @@ describe('sprog i brugerprofilen (I18N-003)', () => {
       ...tenantHandlers,
     });
     renderRoute('/', { services });
-    expect(await screen.findByRole('heading', { name: 'No programme or project selected' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'There are no programmes or projects yet' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('en');
   });
 
@@ -155,13 +161,13 @@ describe('sprog i brugerprofilen (I18N-003)', () => {
       ...tenantHandlers,
     });
     renderRoute('/', { services });
-    await screen.findByRole('heading', { level: 1, name: 'Alpha A/S' });
+    await screen.findByRole('heading', { level: 1, name: UNIT_SELECT });
     await userEvent.click(screen.getByRole('button', { name: 'English' }));
     await waitFor(() => expect(requests.some((r) => r.method === 'PATCH')).toBe(true));
     const patch = requests.find((r) => r.method === 'PATCH');
     expect(await patch?.json()).toEqual({ preferredLanguage: 'en' });
     expect(patch?.headers.has('If-Match')).toBe(false);
-    expect(await screen.findByRole('heading', { name: 'No programme or project selected' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'There are no programmes or projects yet' })).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('en');
   });
 
@@ -172,7 +178,7 @@ describe('sprog i brugerprofilen (I18N-003)', () => {
       ...tenantHandlers,
     });
     renderRoute('/', { services });
-    await screen.findByRole('heading', { level: 1, name: 'Alpha A/S' });
+    await screen.findByRole('heading', { level: 1, name: UNIT_SELECT });
     await userEvent.click(screen.getByRole('button', { name: 'English' }));
     expect(await screen.findByText('Sprogvalget kunne ikke gemmes i din profil.')).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('da');

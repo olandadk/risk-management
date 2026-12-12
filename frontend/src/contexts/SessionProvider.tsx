@@ -10,21 +10,23 @@ import { ME_STALE_TIME, queryKeys, SessionContext, type Session } from './sessio
  * bruges kun, hvis `getMe` stadig returnerer tenanten, og backend validerer hvert kald.
  */
 const TENANT_HINT_KEY = 'risk.activeTenantId';
+/** Senest valgte enhed (UX-001 pkt. 5 »senest gyldige enhed«); aldrig autoritativ. */
+const UNIT_HINT_KEY = 'risk.activeUnitId';
 
-function readHint(): string | null {
+function readHint(key: string = TENANT_HINT_KEY): string | null {
   try {
-    return sessionStorage.getItem(TENANT_HINT_KEY);
+    return sessionStorage.getItem(key);
   } catch {
     return null;
   }
 }
 
-function writeHint(tenantId: string | null): void {
+function writeHint(value: string | null, key: string = TENANT_HINT_KEY): void {
   try {
-    if (tenantId) sessionStorage.setItem(TENANT_HINT_KEY, tenantId);
-    else sessionStorage.removeItem(TENANT_HINT_KEY);
+    if (value) sessionStorage.setItem(key, value);
+    else sessionStorage.removeItem(key);
   } catch {
-    // Storage utilgængelig: tenantvalg gælder kun i hukommelsen.
+    // Storage utilgængelig: valget gælder kun i hukommelsen.
   }
 }
 
@@ -33,7 +35,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { i18n } = useTranslation();
   const isAuthenticated = auth.isAuthenticated();
-  const [selectedTenantId, setSelectedTenantId] = useState<string | null>(readHint);
+  const [selectedTenantId, setSelectedTenantId] = useState<string | null>(() => readHint());
+  const [activeUnitId, setActiveUnitId] = useState<string | null>(() => readHint(UNIT_HINT_KEY));
 
   const meQuery = useQuery({
     queryKey: queryKeys.me,
@@ -59,9 +62,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return tenants.length === 1 ? (tenants[0] ?? null) : null;
   }, [me, selectedTenantId]);
 
+  const setActiveUnit = useCallback((unitId: string | null) => {
+    setActiveUnitId(unitId);
+    writeHint(unitId, UNIT_HINT_KEY);
+  }, []);
+
   const dropTenantCache = useCallback(() => {
     queryClient.removeQueries({ queryKey: queryKeys.tenantRoot });
-  }, [queryClient]);
+    setActiveUnit(null); // enheden tilhører den forrige tenant (UX-A02)
+  }, [queryClient, setActiveUnit]);
 
   const selectTenant = useCallback(
     (tenantId: string) => {
@@ -104,8 +113,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     queryClient.clear(); // 05 §15: ryd tenantfølsom cache ved logout
     setSelectedTenantId(null);
     writeHint(null);
+    setActiveUnit(null);
     await auth.logout();
-  }, [auth, queryClient]);
+  }, [auth, queryClient, setActiveUnit]);
 
   const session: Session = {
     isAuthenticated,
@@ -116,6 +126,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     activeTenant,
     selectTenant,
     clearTenant,
+    activeUnitId,
+    setActiveUnit,
     setLanguage,
     languagePending: languageMutation.isPending,
     logout,

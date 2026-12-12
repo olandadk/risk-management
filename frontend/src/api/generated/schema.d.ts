@@ -1067,6 +1067,8 @@ export interface components {
             isActive: boolean;
             /** Format: date-time */
             createdAt: string;
+            /** @description Current resource version for If-Match on updateTenantMember (CR-2026-12-12-fase4-organization). */
+            version: number;
         };
         TenantMemberCreate: {
             /** Format: uuid */
@@ -1138,6 +1140,8 @@ export interface components {
             user: components["schemas"]["UserSummary"];
             role: components["schemas"]["UnitRole"];
             isActive: boolean;
+            /** @description Current resource version for If-Match on updateUnitMember (CR-2026-12-12-fase4-organization). */
+            version: number;
         };
         UnitMemberCreate: {
             /** Format: uuid */

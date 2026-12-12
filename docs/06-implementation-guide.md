@@ -38,7 +38,7 @@ Følgende filer udgør den godkendte baseline for denne vejledning:
 | `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `85853baf5a9ef5ad7c7b6eca968f17b6d0c0c95b987dfaab29d93acbfa825fb8` |
 | `02b-database-roles.sql` | PostgreSQL-rollebootstrap: identity definer/resolver og runtime-rolle | `ebcfb24af4c47fd1bfac8e404cd713a7db8f379b00c5a7e63eb9d9a1e5dfa1ed` |
 | `03-architecture.md` | Teknologistak, komponenter, sikkerhed, drift og deployment | `43fae6cd1c7f4651e31bf710e9f30bfb642d92711921af8409f9802e44e240af` |
-| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `2f7dc8528d4396942e0c0ce4586d2f5661fdd5e5645491cf00d66078722fb30d` |
+| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `13ca470dfaa606dab9869bda58d56b8645237fee2198fa45fffbd03661bfb173` |
 | `05-ux-spec.md` | Informationsarkitektur, skærme, interaktioner, brugerflows og UX-accept | `6c5dc878c46b02b396bce056232c1b86678db75865a0a288b56c917b2ce3498f` |
 
 Den konsoliderede `03-architecture.md` er eneste gældende arkitekturbaseline. De to tidligere versioner er historiske og må ikke bruges til kodegenerering. Referencer og hash er opdateret ved denne revision.
@@ -50,6 +50,8 @@ Hash for `02-database-schema.sql` er genberegnet ved `CR-2026-12-12-fase2-matrix
 Hashes for `02-database-schema.sql`, `02b-database-roles.sql` og `04-api-spec.yaml` er genberegnet ved `CR-2026-12-12-fase3-identity` (F3-01–F3-04: udvidet `resolve_identity_tenants`, ny `update_identity_preferred_language`, `403` på `getMe`). Rettelsen rulles ud med Alembic-revision `0004`; revision `0001`–`0003` er uændrede.
 
 Hash for `04-api-spec.yaml` er genberegnet igen ved tillæg til `CR-2026-12-12-fase3-identity` (F3-05: `403` på `updateMyPreferences`).
+
+Hash for `04-api-spec.yaml` er genberegnet ved `CR-2026-12-12-fase4-organization` (F4-01: påkrævet `version` på `TenantMember` og `UnitMember`). Ingen SQL- eller migrationsændring. Samme CR allokerer `anonymizeTenantUser` til Fase 12 (F4-06).
 
 ### 2.2 Kontraktbaseline
 
@@ -448,6 +450,7 @@ Udviklingen udføres som kontrollerede vertikale snit. Hver fase skal levere dat
 - Bicep til separate dev-, test- og prodmiljøer.
 - Load tests med op til de aftalte kapaciteter.
 - Afklaring og gennemførelse af `CP-02`.
+- GDPR-anonymisering af tenantbruger (`anonymizeTenantUser`, UX-018) inkl. `user_anonymization_events` og audit (F4-06, `CR-2026-12-12-fase4-organization`).
 
 **Exit-kriterier:** Dashboard p95 ≤ 3 sekunder; register p95 ≤ 2 sekunder; åbning/gemning p95 ≤ 2 sekunder ved realistiske data. Samme image digest kan promoveres til SaaS og dedikeret installation via konfiguration.
 

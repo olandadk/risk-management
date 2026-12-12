@@ -15,6 +15,11 @@
       "menu": "Brugermenu",
       "switchTenant": "Skift virksomhed",
       "logout": "Log ud"
+    },
+    "breadcrumb": "Brødkrumme",
+    "unit": {
+      "choose": "Vælg program eller projekt",
+      "switch": "Skift"
     }
   },
   "state": {
@@ -72,12 +77,166 @@
     "role": {
       "TENANT_ADMIN": "Virksomhedsadministrator",
       "MEMBER": "Medlem"
+    }
+  },
+  "common": {
+    "actions": "Handlinger",
+    "cancel": "Annullér",
+    "edit": "Redigér",
+    "save": "Gem",
+    "saved": "Ændringen er gemt.",
+    "status": "Status",
+    "active": "Aktiv",
+    "inactive": "Inaktiv"
+  },
+  "nav": {
+    "label": "Hovednavigation",
+    "dashboard": "Overblik",
+    "unitMembers": "Medlemmer",
+    "tenant": "Virksomhed",
+    "selectUnit": "Programmer og projekter",
+    "adminUnits": "Administrér programmer og projekter",
+    "adminUsers": "Brugere og roller"
+  },
+  "form": {
+    "required": "obligatorisk",
+    "errorSummary": "Formularen indeholder fejl. Ret de markerede felter.",
+    "choosePerson": "Vælg person",
+    "validation": {
+      "required": "Feltet skal udfyldes.",
+      "tooLong": "Teksten er for lang.",
+      "code": "Koden skal være 2–20 tegn: store bogstaver, tal, bindestreg eller understregning.",
+      "uuid": "Angiv et gyldigt Entra objekt-ID (GUID).",
+      "email": "Angiv en gyldig e-mailadresse."
+    }
+  },
+  "concurrency": {
+    "message": "En anden har ændret data, siden du åbnede formularen. Dine ændringer er ikke gemt.",
+    "unsaved": "Din ikke-gemte tekst – kopiér den, før du genindlæser:",
+    "reload": "Genindlæs seneste version"
+  },
+  "unit": {
+    "type": {
+      "PROGRAM": "Program",
+      "PROJECT": "Projekt"
+    },
+    "role": {
+      "UNIT_ADMIN": "Enhedsadministrator",
+      "USER": "Bruger"
+    },
+    "field": {
+      "type": "Type",
+      "name": "Navn",
+      "code": "Kode",
+      "codeHelp": "Bruges i Risk ID og kan ikke ændres efter oprettelse.",
+      "codeLocked": "Koden kan ikke ændres.",
+      "description": "Beskrivelse",
+      "program": "Program",
+      "programHelp": "Valgfrit: tilknyt projektet et program.",
+      "noProgram": "Intet program",
+      "firstAdmin": "Første administrator",
+      "active": "Aktiv"
+    },
+    "select": {
+      "title": "Vælg program eller projekt",
+      "help": "Vælg den enhed, du vil arbejde med.",
+      "search": "Søg på navn eller kode",
+      "programs": "Programmer",
+      "projects": "Projekter",
+      "create": "Opret program eller projekt",
+      "empty": {
+        "title": "Du har ikke adgang til et program eller projekt",
+        "body": "Kontakt din administrator for at blive tilføjet."
+      },
+      "emptyAdmin": {
+        "title": "Der er endnu ingen programmer eller projekter",
+        "body": "Opret det første program eller projekt for at komme i gang."
+      },
+      "noResults": {
+        "title": "Ingen resultater",
+        "body": "Ingen programmer eller projekter matcher søgningen.",
+        "clear": "Ryd søgning"
+      }
     },
     "home": {
-      "noUnit": {
-        "title": "Intet program eller projekt valgt",
-        "body": "Vælg et program eller projekt for at arbejde med risici."
-      }
+      "title": "Overblikket kommer senere",
+      "body": "Risikooverblikket for enheden bliver tilgængeligt i en senere version."
+    },
+    "admin": {
+      "title": "Programmer og projekter",
+      "help": "Opret og vedligehold virksomhedens programmer og projekter.",
+      "listTitle": "Enheder ({{count}})"
+    },
+    "create": {
+      "title": "Opret program eller projekt",
+      "submit": "Opret"
+    },
+    "created": "{{name}} er oprettet.",
+    "edit": {
+      "title": "Redigér {{name}}",
+      "action": "Redigér {{name}}"
+    },
+    "conflict": {
+      "code": "Koden er allerede i brug i virksomheden. Vælg en anden kode."
+    }
+  },
+  "members": {
+    "search": "Søg på navn eller e-mail",
+    "noResults": "Ingen brugere matcher søgningen.",
+    "field": {
+      "name": "Navn",
+      "role": "Rolle",
+      "access": "Adgang",
+      "user": "Bruger",
+      "displayName": "Visningsnavn",
+      "email": "E-mail",
+      "entraObjectId": "Entra objekt-ID",
+      "entraObjectIdHelp": "Brugerens objekt-ID (GUID) fra Microsoft Entra ID."
+    },
+    "changeRole": "Skift rolle",
+    "changeRoleFor": "Skift rolle for {{name}}",
+    "deactivate": "Deaktivér",
+    "deactivateFor": "Deaktivér {{name}}",
+    "deactivateTitle": "Deaktivér bruger",
+    "deactivateBody": "{{name}} mister adgang til {{tenant}}. Historik bevares.",
+    "reactivate": "Genaktivér",
+    "reactivateFor": "Genaktivér {{name}}",
+    "reactivateTitle": "Genaktivér bruger",
+    "reactivateBody": "{{name}} får igen adgang til {{tenant}}.",
+    "deactivated": "Deaktiveret",
+    "profileDeactivated": "Profil deaktiveret",
+    "hasAccess": "Har adgang",
+    "accessRemoved": "Adgang fjernet",
+    "removeAccess": "Fjern adgang",
+    "removeAccessFor": "Fjern adgang for {{name}}",
+    "removeAccessTitle": "Fjern adgang",
+    "removeAccessBody": "{{name}} mister adgang til {{unit}}. Historik bevares.",
+    "restoreAccess": "Giv adgang igen",
+    "restoreAccessFor": "Giv {{name}} adgang igen",
+    "restoreAccessTitle": "Giv adgang igen",
+    "restoreAccessBody": "{{name}} får igen adgang til {{unit}}.",
+    "tenant": {
+      "title": "Brugere og roller",
+      "help": "Administrér virksomhedens brugere og deres virksomhedsrolle.",
+      "listTitle": "Brugere ({{count}})",
+      "add": "Tilføj bruger",
+      "addHelp": "Brugeren skal findes i jeres Microsoft Entra ID.",
+      "addSubmit": "Tilføj",
+      "added": "{{name}} er tilføjet."
+    },
+    "unit": {
+      "title": "Medlemmer",
+      "help": "Medlemmer og roller i {{unit}}.",
+      "listTitle": "Medlemmer ({{count}})",
+      "add": "Tilføj medlem",
+      "addSubmit": "Tilføj",
+      "added": "{{name}} er tilføjet til {{unit}}."
+    },
+    "conflict": {
+      "tenantCreate": "Brugeren findes allerede i virksomheden.",
+      "tenantUpdate": "Ændringen kan ikke gennemføres: virksomheden skal have mindst én aktiv virksomhedsadministrator.",
+      "unitCreate": "Brugeren er allerede medlem af enheden.",
+      "unitUpdate": "Ændringen kan ikke gennemføres: enhedens primære administrator kan ikke fjernes eller nedgraderes."
     }
   }
 }
