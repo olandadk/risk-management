@@ -2272,6 +2272,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
       requestBody:
         required: true
         content:
@@ -2308,6 +2310,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '412':
+          $ref: '#/components/responses/PreconditionFailed'
       description: 'If-Match is required: use current row version for update/delete, or * when creating a draft
         for the first time (PUT only).'
   /tenants/{tenantId}/onboarding/complete:
@@ -3036,6 +3040,7 @@ components:
             type: string
             nullable: true
           program:
+            type: object
             allOf:
             - $ref: '#/components/schemas/UnitRef'
             nullable: true
@@ -3165,19 +3170,6 @@ components:
         description:
           type: string
           nullable: true
-    CatalogUpdate:
-      type: object
-      minProperties: 1
-      properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 200
-        description:
-          type: string
-          nullable: true
-        isActive:
-          type: boolean
     CatalogUpdate:
       type: object
       minProperties: 1
@@ -3382,6 +3374,7 @@ components:
           - CREATE_LOCAL_COPY
           - RETURN_TO_TENANT_DEFAULT
         matrix:
+          type: object
           allOf:
           - $ref: '#/components/schemas/MatrixVersionCreate'
           nullable: true
@@ -3515,18 +3508,22 @@ components:
         ownerUnit:
           $ref: '#/components/schemas/UnitRef'
         objective:
+          type: object
           allOf:
           - $ref: '#/components/schemas/RiskObjective'
           nullable: true
         category:
+          type: object
           allOf:
           - $ref: '#/components/schemas/RiskCategory'
           nullable: true
         owner:
+          type: object
           allOf:
           - $ref: '#/components/schemas/UserSummary'
           nullable: true
         residual:
+          type: object
           allOf:
           - $ref: '#/components/schemas/Rating'
           nullable: true
@@ -3570,10 +3567,12 @@ components:
             type: string
             nullable: true
           inherent:
+            type: object
             allOf:
             - $ref: '#/components/schemas/Rating'
             nullable: true
           target:
+            type: object
             allOf:
             - $ref: '#/components/schemas/Rating'
             nullable: true
@@ -3687,6 +3686,7 @@ components:
         residual:
           $ref: '#/components/schemas/RatingInput'
         target:
+          type: object
           allOf:
           - $ref: '#/components/schemas/RatingInput'
           nullable: true
@@ -3725,6 +3725,7 @@ components:
         residual:
           $ref: '#/components/schemas/Rating'
         target:
+          type: object
           allOf:
           - $ref: '#/components/schemas/Rating'
           nullable: true
@@ -3768,6 +3769,7 @@ components:
         scope:
           $ref: '#/components/schemas/ActionScope'
         localUnitType:
+          type: string
           allOf:
           - $ref: '#/components/schemas/UnitType'
           nullable: true
@@ -4176,6 +4178,7 @@ components:
           type: string
           example: "1042"
         actor:
+          type: object
           allOf:
           - $ref: '#/components/schemas/UserSummary'
           nullable: true
@@ -4255,14 +4258,17 @@ components:
           type: integer
           minimum: 1
         inherent:
+          type: object
           allOf:
           - $ref: '#/components/schemas/PartialRatingInput'
           nullable: true
         residual:
+          type: object
           allOf:
           - $ref: '#/components/schemas/PartialRatingInput'
           nullable: true
         target:
+          type: object
           allOf:
           - $ref: '#/components/schemas/PartialRatingInput'
           nullable: true
@@ -4281,14 +4287,17 @@ components:
         unitId: *id006
         matrixVersionId: *id006
         inherent:
+          type: object
           allOf:
           - $ref: '#/components/schemas/PartialRatingInput'
           nullable: true
         residual:
+          type: object
           allOf:
           - $ref: '#/components/schemas/PartialRatingInput'
           nullable: true
         target:
+          type: object
           allOf:
           - $ref: '#/components/schemas/PartialRatingInput'
           nullable: true
@@ -4342,6 +4351,7 @@ components:
         unit:
           $ref: '#/components/schemas/UnitRef'
         assessment:
+          type: object
           allOf:
           - $ref: '#/components/schemas/Assessment'
           nullable: true
@@ -4374,6 +4384,7 @@ components:
         isOverdue:
           type: boolean
         responsible:
+          type: object
           allOf:
           - $ref: '#/components/schemas/UserSummary'
           nullable: true

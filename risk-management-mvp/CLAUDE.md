@@ -18,7 +18,7 @@ Dette projekt er kontraktstyret. Ved enhver tvivl eller konflikt har dokumentern
 - **Tenantless bootstrap:** `GET /me` bruger udelukkende den begrænsede `risk_identity_resolver`-rolle til at kalde `resolve_identity_tenants(tid, oid)`.
 - **Domæneinvarianter:**
   - Programmer og projekter ligger i én fælles tabel (`organizational_units`).
-  - Roller er kun `TENANT_ADMIN`, `UNIT_ADMIN` og `USER` (ingen Viewer-rolle, ingen selvregistrering).
+  - Roller er kun tenant-rollerne `TENANT_ADMIN` og `MEMBER` samt enhedsrollerne `UNIT_ADMIN` og `USER` (ingen Viewer-rolle, ingen selvregistrering).
   - Gemte risikovurderinger (`risk_assessments`) og publicerede matricer (`matrix_versions`) er 100% immutable (append-only).
   - Farvezoner slås altid op i den gældende 5×5-matrixcelle – aldrig hårdkodede scoreintervaller.
   - Afslutning af en mitigerende handling ændrer aldrig automatisk Residual eller Target Risk.
@@ -29,7 +29,7 @@ Dette projekt er kontraktstyret. Ved enhver tvivl eller konflikt har dokumentern
 - `backend/app/application/`: Use cases, transaktionsstyring, `If-Match` (`row_version`) CAS-tjek, `Idempotency-Key` håndtering og auditlogning i samme transaktion.
 - `backend/app/domain/`: Rene domæneregler og validering.
 - `backend/app/infrastructure/`: SQLAlchemy-modeller, repositories (skal altid modtage valideret `tenant_id`), Excel-parser (`openpyxl`), PDF-generator (Jinja2 + Chromium) og PPTX-generator (`python-pptx`).
-- `frontend/src/api/generated/`: Auto-genereret TypeScript-klient fra `docs/04-api-spec.yaml` (må aldrig håndredigeres). Klienten skal automatisk sende `Idempotency-Key` (UUID v4) på muterende `POST`-kald og `If-Match` på `PATCH`/`PUT`/`DELETE`.
+- `frontend/src/api/generated/`: Auto-genereret TypeScript-klient fra `docs/04-api-spec.yaml` (må aldrig håndredigeres). Klienten skal automatisk sende `Idempotency-Key` (UUID v4) på muterende `POST`-kald og `If-Match` på alle `PATCH`/`PUT`/`DELETE`-endpoints, der definerer `If-Match` i `04-api-spec.yaml`. Undtaget (ingen `If-Match` i kontrakten): `updateMyPreferences`, `deleteRiskUnitLink` og `deleteDocumentLink`.
 
 ## 4. Visuelle referenceeksempler (`docs/ui-reference/`)
 - Brug filer i `docs/ui-reference/` udelukkende til visuelt hierarki, spacing, kortdesign, 5×5-matrixlayout og PDF/PPTX-sidestruktur.

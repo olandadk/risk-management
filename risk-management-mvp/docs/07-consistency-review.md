@@ -2,7 +2,7 @@
 
 **Dato:** 3. december 2026  
 **Baseline:** Seks specifikationsfiler i samme ZIP.  
-**Vurdering:** **NOT READY FOR IMPLEMENTATION**. Statisk kontraktrevision gennemført; databaseeksekvering og runtime-sikkerhed er ikke valideret.
+**Vurdering:** **READY FOR IMPLEMENTATION** (produktejerbeslutning 2026-12-12, `CR-2026-12-12-fase0-closure`). Statisk kontraktrevision gennemført. Databaseeksekvering og runtime-sikkerhed er endnu ikke valideret og er flyttet til fasernes kvalitetsporte (se nedenfor).
 
 ## Fundstatus
 
@@ -42,3 +42,29 @@
 6. Afprøv OpenAPI med en fuld validator/linter og test faktisk Pydantic-DTO-generering. YAML-parsing alene er ikke nok.
 
 **Samlet konklusion: NOT READY FOR IMPLEMENTATION**, indtil sikkerhedskritiske runtime-tests og de åbne kontraktpunkter er lukket.
+
+## Lukning af Fase 0 – 2026-12-12 (`CR-2026-12-12-fase0-closure`)
+
+Produktejer har lukket alle åbne Fase 0-kontraktpunkter:
+
+| Punkt | Beslutning |
+|---|---|
+| `CP-02` | Ejer: Produktejer / Tech Lead. Frist: før Fase 12 (Release og drift). |
+| `CP-03` | `ADR-0001` (optimistisk samtidighed) godkendt. |
+| `CP-04` | Udgået; historisk løst i revisionen 2026-12-03. |
+| `F0-01` | Dubleret `CatalogUpdate` fjernet fra `04-api-spec.yaml`. |
+| `F0-02` / `F0-03` | Kontroltal opdateret til 78 OpenAPI-operationer og 189 krav-ID'er. |
+| `F0-04` | `412` tilføjet på `upsertAssessmentDraft` og `deleteAssessmentDraft`; `CLAUDE.md` §3 præciseret. |
+| `F0-05` | `02b-database-roles.sql` optaget i kildemanifestet; afvigende rodkopi slettet. |
+| `F0-07` | `CLAUDE.md` §2 nævner tenant-rollen `MEMBER`. |
+
+**Samlet konklusion: READY FOR IMPLEMENTATION.** Følgende runtime-stopkriterier er **ikke udført**, men flyttet til de faser, hvor koden findes, og blokerer stadig de pågældende faser:
+
+| Stopkriterie ovenfor | Flyttet til |
+|---|---|
+| 1. SQL på ren PostgreSQL 15+ inkl. triggers og matrix-seed (F-015) | Fase 2, Gate B |
+| 2. `risk_identity_definer`/`risk_identity_resolver` og `GET /me`-tests (F-001) | Fase 2 (roller) og Fase 3 (`getMe`) |
+| 3. RLS fail-closed og cross-tenant-tests | Fase 2/3, Gate B og E; endelig lukning af `CP-02` før Fase 12 |
+| 4. CAS, idempotency replay, import expiry og rollback (F-003, F-006, F-011) | Fase 3+ (CAS jf. `ADR-0001`), Fase 9 (import) |
+| 5. Audit `outcome` (F-013) | Skal afklares før Fase 8 (auditvisning) |
+| 6. Fuld OpenAPI-lint og DTO-generering | Lint: Fase 0/CI (`scripts/verify-contracts.sh`); DTO-generering: Fase 1 |

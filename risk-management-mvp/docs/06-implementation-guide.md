@@ -36,17 +36,20 @@ Følgende filer udgør den godkendte baseline for denne vejledning:
 |---|---|---|
 | `01-requirements.md` | Forretningskrav, scope, acceptscenarier og domæneregler | `83f44be461d3d4010d48ed11968a94a03abbcd70a428705aa4997a16aedf9aff` |
 | `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `4a93a7f098f13b05fdaff179ece2436c25e763d1cb925b3b4ed234835ae68a44` |
+| `02b-database-roles.sql` | PostgreSQL-rollebootstrap: identity definer/resolver og runtime-rolle | `8824097aa2d74a8ec634ed0678672ce2a8717e028f30dcd431597bf5e05fd030` |
 | `03-architecture.md` | Teknologistak, komponenter, sikkerhed, drift og deployment | `43fae6cd1c7f4651e31bf710e9f30bfb642d92711921af8409f9802e44e240af` |
-| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `3F252A65890570FDCECBA2F1F5B2AE5F395386CAA73111AA7DD92D80CE837C28` |
-| `05-ux-spec.md` | Informationsarkitektur, skærme, interaktioner, brugerflows og UX-accept | `6C5DC878C46B02B396BCE056232C1B86678DB75865A0A288B56C917B2CE3498F` |
+| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `42656940ea043b6fcd1f5b20cde579748fe15441baa1257e7fff697e5a770b54` |
+| `05-ux-spec.md` | Informationsarkitektur, skærme, interaktioner, brugerflows og UX-accept | `6c5dc878c46b02b396bce056232c1b86678db75865a0a288b56c917b2ce3498f` |
 
 Den konsoliderede `03-architecture.md` er eneste gældende arkitekturbaseline. De to tidligere versioner er historiske og må ikke bruges til kodegenerering. Referencer og hash er opdateret ved denne revision.
+
+Manifestet er opdateret ved `CR-2026-12-12-fase0-closure`: `02b-database-roles.sql` er optaget, og hashes er genberegnet efter rettelserne i `04-api-spec.yaml`. `06-implementation-guide.md` og `07-consistency-review.md` kan ikke hashe sig selv her og er i stedet låst i `scripts/contract-lock.sha256`.
 
 ### 2.2 Kontraktbaseline
 
 Baseline indeholder mindst:
 
-- 183 entydige krav-ID'er;
+- 189 entydige krav-ID'er (inkl. `SYNC-*` og `DCR-*` fra kontraktrevisionen 2026-12-03, jf. `CR-2026-12-12-fase0-closure`);
 - 24 UX-skærme (`UX-001`–`UX-024`) og 40 UX-acceptkriterier (`UX-A01`–`UX-A40`).
 
 Tallene er kontrolpunkter, ikke et mål i sig selv. En ændring i dem skal kunne forklares af en godkendt ændringsanmodning.
@@ -155,9 +158,9 @@ Disse punkter er fundet i baseline. De må ikke »løses« af kodegeneratoren ud
 | ID | Observation | Implementeringsregel |
 |---|---|---|
 | `CP-01` | LØST: Arkitekturens afsnit 10.1 er rettet til den fælles `organizational_units`-tabel. | SQL og kravets databasekontrakt gælder: brug én `organizational_units`-tabel. Konflikten er rettet i den konsoliderede arkitektur. Opret ikke `programs`- eller `projects`-tabeller. |
-| `CP-02` | Arkitekturen angiver PostgreSQL RLS som defense-in-depth, mens SQL-baselinen nu indeholder RLS-policies og `ENABLE/FORCE ROW LEVEL SECURITY`; kravspecifikationen beskriver RLS som en mulig senere forstærkning. | RLS er nu eksplicit tilføjet i SQL v2. Verificér databaseprivilegier, SECURITY DEFINER-funktioner, view-adgang og negative cross-tenant-tests i PostgreSQL før produktion. |
+| `CP-02` | Arkitekturen angiver PostgreSQL RLS som defense-in-depth, mens SQL-baselinen nu indeholder RLS-policies og `ENABLE/FORCE ROW LEVEL SECURITY`; kravspecifikationen beskriver RLS som en mulig senere forstærkning. | RLS er nu eksplicit tilføjet i SQL v2. Verificér databaseprivilegier, SECURITY DEFINER-funktioner, view-adgang og negative cross-tenant-tests i PostgreSQL før produktion. Ejer: Produktejer / Tech Lead. Frist: før Fase 12 (Release og drift). |
 | `CP-03` | OpenAPI bruger `If-Match` og eksponerer `version` på mutérbare ressourcer, men SQL v2 har `row_version` på mutable tenant-entiteter og BEFORE UPDATE-triggers. | SQL v2 giver monoton `row_version`; API skal lave atomisk CAS-opdatering med `WHERE row_version = expected`, kontrollere affected rows og følge OpenAPI-fejlkontrakten. Test samtidige opdateringer. |
-
+| `CP-04` | UDGÅET: Historisk løst i kontraktrevisionen 2026-12-03; ID'et genbruges ikke. | Ingen implementeringsregel. Lukket ved `CR-2026-12-12-fase0-closure`. |
 | `CP-05` | Arkitekturfilnavnet er nu normaliseret; `operationId`-navne er fortsat kontraktstyrede. | Bevar dem uændret i kodegenerationen. Omdøbning er en særskilt kontraktændring, ikke refaktorering i en featurefase. |
 
 ---
@@ -750,7 +753,7 @@ Risk Management MVP er først implementeret, når:
 
 - alle relevante krav-ID'er og `UX-A01`–`UX-A40` er sporbare til kode og automatiserede tests;
 - alle aftalte `UX-001`–`UX-024`-skærme er implementeret mod den typed OpenAPI-klient;
-- alle 72 OpenAPI-operationer enten er implementeret eller eksplicit markeret uden for en godkendt delleverance;
+- alle 78 OpenAPI-operationer enten er implementeret eller eksplicit markeret uden for en godkendt delleverance;
 - databasen kan etableres reproducerbart fra tom PostgreSQL 15+ via Alembic;
 - der ikke er utilsigtet drift fra den godkendte SQL-, OpenAPI- eller arkitekturbaseline;
 - cross-tenant-, autorisations- og immutability-tests består;
