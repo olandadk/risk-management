@@ -389,6 +389,9 @@ class RiskSummaryOut(_Out):
     updated_at: datetime
     version: int
     last_assessed_at: datetime | None
+    # F6-11 (UX-016): null, medmindre risikoen er soft-deletet.
+    deleted_at: datetime | None
+    deleted_by: UserSummaryOut | None
 
 
 class RiskDetailOut(RiskSummaryOut):
@@ -401,7 +404,6 @@ class RiskDetailOut(RiskSummaryOut):
     closed_at: datetime | None
     closure_reason: str | None
     is_deleted: bool
-    deleted_at: datetime | None
 
 
 class RiskSummaryListOut(_Out):

@@ -533,7 +533,9 @@
       "empty": "Papirkurven er tom",
       "emptyBody": "Der er ingen slettede risici i denne enhed.",
       "listTitle": "Slettede risici",
-      "previousStatus": "Tidligere status"
+      "previousStatus": "Tidligere status",
+      "deletedBy": "Slettet af",
+      "deletedAt": "Slettet tidspunkt"
     }
   },
   "assessment": {

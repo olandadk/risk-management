@@ -8,17 +8,17 @@ import { useSession } from '../../contexts/session';
 import type { UnitOutletContext } from '../units/UnitLayout';
 import { useDeletedRisks, type RiskDetail, type RiskSummary } from './api';
 import { RestoreDialog } from './RiskDialogs';
+import { useFormatDate } from './helpers';
 import { StatusBadge } from './RiskBadges';
 
 /**
- * `/u/:unitId/trash` (UX-016, DEL-001–DEL-004). Ingen permanent sletning i MVP.
- *
- * TODO-CONTRACT (CR-2026-12-12-fase6-risks F6-11): UX-016 kræver »slettet af« og »slettet
- * tidspunkt«, men `RiskSummary` (listDeletedRisks) har hverken deletedAt eller deletedBy.
- * Kolonnerne udelades, til kontrakten er afklaret.
+ * `/u/:unitId/trash` (UX-016, DEL-001–DEL-004): Risk ID, titel, tidligere status, slettet af,
+ * slettet tidspunkt og ansvarlig enhed. »Slettet af/tidspunkt« kommer fra `RiskSummary.deletedBy`
+ * og `deletedAt` (CR-2026-12-12-fase6-risks F6-11). Ingen permanent sletning i MVP.
  */
 export function TrashPage() {
   const { t } = useTranslation();
+  const formatDate = useFormatDate();
   const { activeTenant } = useSession();
   const { unit } = useOutletContext<UnitOutletContext>();
   const [params, setParams] = useSearchParams();
@@ -57,6 +57,8 @@ export function TrashPage() {
                   <th scope="col">{t('risk.column.riskCode')}</th>
                   <th scope="col">{t('risk.column.title')}</th>
                   <th scope="col">{t('risk.trash.previousStatus')}</th>
+                  <th scope="col">{t('risk.trash.deletedBy')}</th>
+                  <th scope="col">{t('risk.trash.deletedAt')}</th>
                   <th scope="col">{t('risk.field.ownerUnit')}</th>
                   <th scope="col">
                     <span className="visually-hidden">{t('common.actions')}</span>
@@ -73,6 +75,8 @@ export function TrashPage() {
                     <td>
                       <StatusBadge status={risk.status} />
                     </td>
+                    <td>{risk.deletedBy?.displayName ?? '–'}</td>
+                    <td>{formatDate(risk.deletedAt, true)}</td>
                     <td>{risk.ownerUnit.name}</td>
                     <td>
                       <div className="table__actions">

@@ -533,7 +533,9 @@
       "empty": "The trash is empty",
       "emptyBody": "There are no deleted risks in this unit.",
       "listTitle": "Deleted risks",
-      "previousStatus": "Previous status"
+      "previousStatus": "Previous status",
+      "deletedBy": "Deleted by",
+      "deletedAt": "Deleted at"
     }
   },
   "assessment": {

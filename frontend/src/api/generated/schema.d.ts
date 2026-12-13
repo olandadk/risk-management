@@ -1300,6 +1300,13 @@ export interface components {
              * @description Derived from v_current_risk_assessments.assessed_at for owning unit; not a physical risks column.
              */
             lastAssessedAt?: string | null;
+            /**
+             * Format: date-time
+             * @description risks.deleted_at. Null unless the risk is soft-deleted; populated by listDeletedRisks and getRisk for a deleted risk (UX-016, CR-2026-12-12-fase6-risks F6-11).
+             */
+            deletedAt?: string | null;
+            /** @description User from risks.deleted_by. Null unless the risk is soft-deleted (UX-016, CR-2026-12-12-fase6-risks F6-11). */
+            deletedBy?: components["schemas"]["UserSummary"] | null;
         };
         RiskDetail: components["schemas"]["RiskSummary"] & {
             riskEvent: string;
@@ -1312,8 +1319,6 @@ export interface components {
             closedAt?: string | null;
             closureReason?: string | null;
             isDeleted: boolean;
-            /** Format: date-time */
-            deletedAt?: string | null;
         };
         RiskUnitLink: {
             /** Format: uuid */

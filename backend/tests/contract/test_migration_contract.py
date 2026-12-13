@@ -4,8 +4,9 @@
   og må aldrig redigeres (06 §7.3).
 - docs/02-database-schema.sql (nuværende manifest-hash) = 0001 med funktionen fra 0003
   (CR-2026-12-12-fase2-matrix-trigger) og identitetsblokken fra 0004
-  (CR-2026-12-12-fase3-identity) samt effective_matrix_version_id fra 0005
-  (CR-2026-12-12-fase5-catalogs-matrix, F5-13). Enhver anden afvigelse kræver en ny migration.
+  (CR-2026-12-12-fase3-identity), effective_matrix_version_id fra 0005
+  (CR-2026-12-12-fase5-catalogs-matrix, F5-13) og v_effective_matrix_versions fra 0006
+  (CR-2026-12-12-fase6-risks, F6-10). Enhver anden afvigelse kræver en ny migration.
 - docs/02b-database-roles.sql = 0002 med grantblokken fra 0004 indsat før COMMIT.
 """
 
@@ -17,7 +18,9 @@ from types import ModuleType
 from app.infrastructure.db.migration_sql import (
     SQL_DIR,
     as_create_or_replace,
+    as_create_or_replace_view,
     extract_function,
+    extract_view,
     load_frozen_sql,
     sha256_hex,
 )
@@ -31,10 +34,12 @@ REVISIONS = [
     "20261212_0003_fix_matrix_component_trigger",
     "20261212_0004_identity_profile_resolution",
     "20261212_0005_fix_effective_matrix_version",
+    "20261213_0006_fix_effective_matrix_view",
 ]
 BASELINE_02_SHA256 = "4a93a7f098f13b05fdaff179ece2436c25e763d1cb925b3b4ed234835ae68a44"
 FIXED_FUNCTION = "prevent_published_matrix_component_change"
 EFFECTIVE_FUNCTION = "effective_matrix_version_id"
+EFFECTIVE_VIEW = "v_effective_matrix_versions"
 IDENTITY_START = "CREATE FUNCTION resolve_identity_tenants("
 OLD_IDENTITY_END = "REVOKE ALL ON FUNCTION resolve_identity_tenants(uuid,uuid) FROM PUBLIC;\n"
 NEW_IDENTITY_END = (
@@ -85,7 +90,7 @@ def test_roles_contract_is_0002_plus_revision_0004_grants() -> None:
     assert grants.rstrip("\n") in load_frozen_sql(rev4.SQL_FILE, rev4.SQL_SHA256)
 
 
-def test_contract_02_equals_baseline_plus_revisions_0003_to_0005() -> None:
+def test_contract_02_equals_baseline_plus_revisions_0003_to_0006() -> None:
     contract = (DOCS / "02-database-schema.sql").read_text(encoding="utf-8")
     assert sha256_hex(contract.encode()) == _manifest_hashes()["02-database-schema.sql"]
     baseline = (SQL_DIR / _load_revision(REVISIONS[0]).SQL_FILE).read_text(encoding="utf-8")
@@ -96,13 +101,25 @@ def test_contract_02_equals_baseline_plus_revisions_0003_to_0005() -> None:
     old_identity = _block(baseline, IDENTITY_START, OLD_IDENTITY_END)
     effective = extract_function(contract, EFFECTIVE_FUNCTION)
     old_effective = extract_function(baseline, EFFECTIVE_FUNCTION)
-    # Kun matrixfunktionen (0003), identitetsblokken (0004) og effektiv matrix (0005) afviger.
+    view = extract_view(contract, EFFECTIVE_VIEW)
+    old_view = extract_view(baseline, EFFECTIVE_VIEW)
+    # Kun matrixfunktionen (0003), identitetsblokken (0004), effektiv matrix (0005) og
+    # viewet over effektiv matrix (0006) afviger.
     assert (
         baseline.replace(old, fixed)
         .replace(old_identity, new_identity)
         .replace(old_effective, effective)
+        .replace(old_view, view)
         == contract
     )
+
+    rev6 = _load_revision(REVISIONS[5])
+    body6 = load_frozen_sql(rev6.SQL_FILE, rev6.SQL_SHA256)
+    assert as_create_or_replace_view(view, "risk_management") in body6
+    assert f"ALTER VIEW risk_management.{EFFECTIVE_VIEW} SET (security_invoker = true);" in body6
+    assert "(mc.unit_id IS NOT NULL) DESC" in view
+    assert "(mc.unit_id IS NOT NULL) AS is_local" in view
+    assert "(mc.unit_id = u.id) DESC" in old_view
 
     rev5 = _load_revision(REVISIONS[4])
     body5 = load_frozen_sql(rev5.SQL_FILE, rev5.SQL_SHA256)
@@ -132,6 +149,7 @@ def test_revision_chain_is_linear() -> None:
         ("0003", "0002"),
         ("0004", "0003"),
         ("0005", "0004"),
+        ("0006", "0005"),
     ]
 
 

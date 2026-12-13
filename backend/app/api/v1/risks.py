@@ -125,6 +125,8 @@ def _summary_fields(risk: RiskRecord, today: date) -> dict[str, Any]:
         "updated_at": risk.updated_at,
         "version": risk.version,
         "last_assessed_at": risk.current.assessed_at if risk.current else None,
+        "deleted_at": risk.deleted_at,
+        "deleted_by": user_out(risk.deleted_by) if risk.deleted_by else None,
     }
 
 
@@ -149,7 +151,6 @@ def to_detail_out(risk: RiskRecord, today: date | None = None) -> RiskDetailOut:
         closed_at=risk.closed_at,
         closure_reason=risk.closure_reason,
         is_deleted=risk.is_deleted,
-        deleted_at=risk.deleted_at,
     )
 
 

@@ -227,3 +227,49 @@ Status- og genåbn-dialogerne er implementeret og bruger samme livscyklus-hook s
 Fasen har ingen migration. Rollback sker ved at revertere fasens commit; kør `scripts/verify-contracts.sh` bagefter.
 
 Data skrevet af Fase 6 er gyldige under samme skema og kræver ingen oprydning: risici, statushistorik, vurderinger, kladder, `audit_events` og `idempotency_keys`. Uden Fase 6-koden er dataene blot utilgængelige via API'et. Gemte vurderinger er uforanderlige og må ikke slettes manuelt.
+
+## 8. Tillæg: produktejerens godkendelse af F6-10 og F6-11 – 2026-12-13
+
+Produktejeren har godkendt F6-10 og F6-11 før fast-forward til `main` (`CR-2026-12-12-fase6-risks` har status Godkendt).
+
+### 8.1 Ændrede filer
+- **Kontrakt:**
+  - `docs/02-database-schema.sql` (`v_effective_matrix_versions`);
+  - `docs/04-api-spec.yaml` (`RiskSummary.deletedAt`/`deletedBy`; `deletedAt` er flyttet fra `RiskDetail`, som arver feltet);
+  - `docs/06-implementation-guide.md` (§2.1: hashes for 02/04 + provenans);
+  - `scripts/contract-lock.sha256` (06);
+  - `docs/contract-register.md` (F6-10/F6-11 LØST);
+  - CR'en.
+- **Backend:**
+  - nye: `backend/migrations/versions/20261213_0006_fix_effective_matrix_view.py` og `backend/migrations/sql/0006_fix_effective_matrix_view.sql`;
+  - `backend/app/infrastructure/db/migration_sql.py` (`extract_view`, `as_create_or_replace_view`);
+  - `backend/app/infrastructure/db/repositories/risks.py` (joiner `deleted_by`-brugeren);
+  - `backend/app/api/v1/{schemas,risks}.py`;
+  - tests: `backend/tests/contract/test_migration_contract.py`, `backend/tests/integration/{test_migration_baseline,test_phase6_api}.py`.
+- **Frontend:** `frontend/src/api/generated/schema.d.ts` (regenereret med `api:generate`, ikke håndredigeret), `TrashPage.tsx` (kolonnerne »Slettet af« og »Slettet tidspunkt«), i18n da/en, `test/riskFixtures.ts` og `risks.test.tsx`.
+
+### 8.2 Migration og kontrakt
+- Alembic `0006` (`down_revision 0005`) kører `CREATE OR REPLACE VIEW` fra en frosset SQL-fil med SHA-256-kontrol og sætter `security_invoker = true` igen.
+  - Kolonnenavne og -typer er uændrede, så `v_current_risk_assessment_values` består.
+  - Downgrade gendanner baseline-viewet fra `0001`.
+- Kontrakttesten bekræfter, at 02 = baseline + 0003–0006.
+- 04 er ændret under CR'en; den genererede klient er regenereret, og `api:check` er OK.
+- **Afvigelse:** 04 har ingen `includeDeleted`-parameter, og ingen er opfundet. Felterne leveres af `listDeletedRisks` og `getRisk`.
+
+### 8.3 Testresultater
+| Gate | Resultat |
+|---|---|
+| Gate A (`verify-contracts.sh`) | BESTÅET med de nye hashes for 02, 04 og 06 |
+| Redocly lint | Gyldig; 25 advarsler = baseline |
+| `alembic upgrade head` på tom database | OK (0001 → 0006) |
+| ruff / black / mypy | OK / OK / ingen fejl |
+| `pytest backend/tests` med PostgreSQL 16 | 587 passed (+1: 0005 → 0006 → 0005-roundtrip). F6-10-testen bekræfter nu, at viewet vælger den lokale matrix og `is_local = true`. Papirkurvstesten kontrollerer `deletedAt`/`deletedBy` og null efter gendannelse |
+| Frontend lint / test / build / api:check | OK / 119 passed / OK (chunk-advarsel uændret) / OK |
+
+### 8.4 Åbne punkter
+Ingen åbne `TODO-CONTRACT` fra Fase 6.
+
+### 8.5 Rollback
+1. Kør først `alembic -c backend/alembic.ini downgrade 0005`. Det gendanner det tidligere view; ingen data ændres.
+2. Revert derefter rettelsescommit'en. Revert genskaber 02/04/06/lock-hashes konsistent.
+3. Kør `scripts/verify-contracts.sh` bagefter.

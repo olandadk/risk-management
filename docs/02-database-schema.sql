@@ -1761,7 +1761,7 @@ CROSS JOIN LATERAL (
     SELECT
         mv.id AS matrix_version_id,
         mc.id AS configuration_id,
-        (mc.unit_id = u.id) AS is_local
+        (mc.unit_id IS NOT NULL) AS is_local
     FROM matrix_configurations mc
     JOIN matrix_versions mv
       ON mv.tenant_id = mc.tenant_id
@@ -1770,7 +1770,9 @@ CROSS JOIN LATERAL (
     WHERE mc.tenant_id = u.tenant_id
       AND mc.is_active
       AND (mc.unit_id = u.id OR mc.unit_id IS NULL)
-    ORDER BY (mc.unit_id = u.id) DESC, mv.version_no DESC
+    -- CR-2026-12-12-fase6-risks (F6-10): samme NULL-sortering som F5-13; den lokale
+    -- konfiguration vinder nu over tenantstandarden, og is_local er aldrig NULL.
+    ORDER BY (mc.unit_id IS NOT NULL) DESC, mv.version_no DESC
     LIMIT 1
 ) effective;
 

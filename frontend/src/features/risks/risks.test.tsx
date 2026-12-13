@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { FakeAuthService, json, makeServices, problem } from '../../test/fakes';
 import { renderRoute } from '../../test/render';
 import {
+  ADA,
   baseHandlers,
   CAT_ID,
   colorOf,
@@ -278,7 +279,14 @@ describe('UX-016 papirkurv og flow 8.6', () => {
   });
 
   it('lister slettede risici med tidligere status og gendanner med link til risikoen', async () => {
-    const deleted = risk({ status: 'MITIGATING', isDraft: false, version: 9, isDeleted: true });
+    const deleted = risk({
+      status: 'MITIGATING',
+      isDraft: false,
+      version: 9,
+      isDeleted: true,
+      deletedAt: '2026-12-12T14:30:00Z',
+      deletedBy: { id: ADA, displayName: 'Ada Admin', email: null, isActive: true },
+    });
     const { services, requests } = setup({
       [`GET /units/PROJECT/${PROJECT_ID}/trash`]: () => page([deleted]),
       [`POST /risks/${RISK_ID}/restore`]: () => json({ ...deleted, isDeleted: false, version: 10 }),
@@ -286,6 +294,12 @@ describe('UX-016 papirkurv og flow 8.6', () => {
     renderRoute(`/u/${PROJECT_ID}/trash`, { services });
     const table = await screen.findByRole('table');
     expect(within(table).getByText('Mitigating')).toBeInTheDocument();
+    // F6-11 (UX-016): slettet af og slettet tidspunkt.
+    expect(within(table).getByRole('columnheader', { name: 'Slettet af' })).toBeInTheDocument();
+    expect(within(table).getByRole('columnheader', { name: 'Slettet tidspunkt' })).toBeInTheDocument();
+    const row = within(table).getAllByRole('row')[1] as HTMLElement;
+    expect(row).toHaveTextContent('Ada Admin');
+    expect(row).toHaveTextContent('2026');
     const user = userEvent.setup();
     await user.click(within(table).getByRole('button', { name: 'Gendan' }));
     const dialog = await screen.findByRole('dialog');

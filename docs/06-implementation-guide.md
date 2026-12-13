@@ -35,10 +35,10 @@ Følgende filer udgør den godkendte baseline for denne vejledning:
 | Fil | Ansvarsområde | Baseline SHA-256 |
 |---|---|---|
 | `01-requirements.md` | Forretningskrav, scope, acceptscenarier og domæneregler | `83f44be461d3d4010d48ed11968a94a03abbcd70a428705aa4997a16aedf9aff` |
-| `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `254a232e73a86bf8e09965f32bc96aecfc9efb9db054987852d85d0c9ed99888` |
+| `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `3a6806bda06da689896f6a66f6a1bc0cb217472604dc7119378bfa75646280a6` |
 | `02b-database-roles.sql` | PostgreSQL-rollebootstrap: identity definer/resolver og runtime-rolle | `ebcfb24af4c47fd1bfac8e404cd713a7db8f379b00c5a7e63eb9d9a1e5dfa1ed` |
 | `03-architecture.md` | Teknologistak, komponenter, sikkerhed, drift og deployment | `43fae6cd1c7f4651e31bf710e9f30bfb642d92711921af8409f9802e44e240af` |
-| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `13ca470dfaa606dab9869bda58d56b8645237fee2198fa45fffbd03661bfb173` |
+| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `fd7c0481e416a6e68818c73d8bbecbc0116e3998365e64b46706816d088880f6` |
 | `05-ux-spec.md` | Informationsarkitektur, skærme, interaktioner, brugerflows og UX-accept | `6c5dc878c46b02b396bce056232c1b86678db75865a0a288b56c917b2ce3498f` |
 
 Den konsoliderede `03-architecture.md` er eneste gældende arkitekturbaseline. De to tidligere versioner er historiske og må ikke bruges til kodegenerering. Referencer og hash er opdateret ved denne revision.
@@ -54,6 +54,8 @@ Hash for `04-api-spec.yaml` er genberegnet igen ved tillæg til `CR-2026-12-12-f
 Hash for `04-api-spec.yaml` er genberegnet ved `CR-2026-12-12-fase4-organization` (F4-01: påkrævet `version` på `TenantMember` og `UnitMember`). Ingen SQL- eller migrationsændring. Samme CR allokerer `anonymizeTenantUser` til Fase 12 (F4-06).
 
 Hash for `02-database-schema.sql` er genberegnet ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-13: `effective_matrix_version_id()` prioriterer en aktiv lokal matrixkonfiguration før tenantstandarden). Rettelsen rulles ud med Alembic-revision `0005`; revision `0001`–`0004` er uændrede. Samme CR allokerer opsætningsguiden (`UX-022`) og `completeTenantOnboarding` til Fase 11 (F5-11).
+
+Hashes for `02-database-schema.sql` og `04-api-spec.yaml` er genberegnet ved `CR-2026-12-12-fase6-risks` (godkendt af produktejer 2026-12-13). F6-10: `v_effective_matrix_versions` prioriterer en aktiv lokal matrixkonfiguration før tenantstandarden (samme logik som F5-13). Rettelsen rulles ud med Alembic-revision `0006`; revision `0001`–`0005` er uændrede. F6-11: valgfrie, nullable `deletedAt` og `deletedBy` på `RiskSummary` (arves af `RiskDetail`) til papirkurven (UX-016).
 
 ### 2.2 Kontraktbaseline
 

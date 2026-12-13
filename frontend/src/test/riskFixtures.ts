@@ -98,6 +98,7 @@ export function risk(overrides: Partial<RiskDetail> = {}): RiskDetail {
     closureReason: null,
     isDeleted: false,
     deletedAt: null,
+    deletedBy: null,
     ...overrides,
   };
 }

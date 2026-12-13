@@ -6,7 +6,7 @@
 
 Statusværdier i dette register: `LØST`, `ÅBEN`, `FORESLÅET` (løsning beskrevet, ikke godkendt), `TODO-CONTRACT` (hul eller modstrid, som kræver change request).
 
-Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Fase 6-punkter F6-01–F6-18 registreret ved `CR-2026-12-12-fase6-risks` (F6-10 FORESLÅET, F6-11 TODO-CONTRACT). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
+Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Fase 6-punkter F6-01–F6-18 registreret ved `CR-2026-12-12-fase6-risks` (F6-10 og F6-11 godkendt og lukket 2026-12-13). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
 
 ---
 
@@ -122,8 +122,8 @@ Registreret 2026-12-13 i `docs/change-requests/plan-Fase 6.md`; detaljer i `docs
 | `F6-07` | Katalog- og ansvarligvalidering | LØST (fortolkning) | Tech Lead | Intet | Lukket | Aktive tenant-/ejerkatalogværdier; ansvarlig = aktivt medlem af ejerenheden; ellers 422. |
 | `F6-08` | Registerets søgning, sortering og cursor | LØST (fortolkning) | Tech Lead | Intet | Lukket | Se CR; keyset-cursor; slettede udelades; kladder/lukkede vises. |
 | `F6-09` | Ratings på `RiskSummary`/`RiskDetail` | LØST (fortolkning) | Tech Lead | Intet | Lukket | Ejerenhedens seneste vurdering; `savedColor` gemt, `currentColor` fra aktuel matrix. |
-| `F6-10` | `v_effective_matrix_versions` har samme NULL-først-fejl som F5-13 | FORESLÅET | Produktejer | Fase 8 (hvis viewet bruges) | Fastsættes af produktejer | Fase 6 bruger ikke viewet. Forslag: ret viewet i 02 + ny Alembic-revision. Se CR. |
-| `F6-11` | UX-016 kræver »slettet af/tidspunkt«; `RiskSummary` mangler felterne | TODO-CONTRACT | Produktejer | UX-016 (to kolonner) | Fastsættes af produktejer | Kolonnerne er udeladt i papirkurven; intet felt opfundet. Forslag: valgfri `deletedAt`/`deletedBy` på `RiskSummary` i 04. |
+| `F6-10` | `v_effective_matrix_versions` har samme NULL-først-fejl som F5-13 | LØST | Produktejer (godkendt 2026-12-13) | Intet | Lukket | Rettet i 02 (hash i 06 §2.1) og rullet ud med Alembic `0006`; `current_zone` i `v_current_risk_assessment_values` følger nu den lokale matrix (testet). |
+| `F6-11` | UX-016 kræver »slettet af/tidspunkt«; `RiskSummary` mangler felterne | LØST | Produktejer (godkendt 2026-12-13) | Intet | Lukket | 04: nullable `deletedAt`/`deletedBy` på `RiskSummary` (arves af `RiskDetail`; hash i 06 §2.1). Leveres af `listDeletedRisks` og `getRisk`; papirkurven viser begge kolonner. Ingen `includeDeleted`-parameter findes i 04, og ingen er opfundet. |
 | `F6-12` | Kladdesemantik (`PUT`, `If-Match: *`) | LØST (fortolkning) | Tech Lead | Intet | Lukket | Fuld erstatning; `*` kun ved oprettelse; forældet matrix 422; klienten kasserer kladden efter gemt vurdering. |
 | `F6-13` | `saveRiskAssessment`-regler | LØST (fortolkning) | Tech Lead | Intet | Lukket | Serveren vælger matrix (409 hvis ingen); Target kræver ≥1 handling (422). |
 | `F6-14` | Audit-handlingstyper | LØST (fortolkning) | Tech Lead | Intet | Lukket | `risk.*` og `risk_assessment.saved` i samme transaktion. |

@@ -93,3 +93,22 @@ def as_create_or_replace(function_sql: str, schema: str) -> str:
     if not function_sql.startswith("CREATE FUNCTION "):
         raise MigrationSqlError("Forventede CREATE FUNCTION")
     return f"CREATE OR REPLACE FUNCTION {schema}." + function_sql[len("CREATE FUNCTION ") :]
+
+
+def extract_view(script: str, name: str) -> str:
+    """Returnér `CREATE VIEW <name> AS … ;`-blokken (til og med første linje, der ender på `;`)."""
+    lines = script.splitlines()
+    starts = [i for i, line in enumerate(lines) if line == f"CREATE VIEW {name} AS"]
+    if len(starts) != 1:
+        raise MigrationSqlError(f"Fandt {len(starts)} definitioner af view {name}")
+    for end in range(starts[0] + 1, len(lines)):
+        if lines[end].rstrip().endswith(";"):
+            return "\n".join(lines[starts[0] : end + 1]) + "\n"
+    raise MigrationSqlError(f"{name}: afsluttende ; mangler")
+
+
+def as_create_or_replace_view(view_sql: str, schema: str) -> str:
+    """`CREATE VIEW v AS` → `CREATE OR REPLACE VIEW <schema>.v AS`."""
+    if not view_sql.startswith("CREATE VIEW "):
+        raise MigrationSqlError("Forventede CREATE VIEW")
+    return f"CREATE OR REPLACE VIEW {schema}." + view_sql[len("CREATE VIEW ") :]

@@ -142,6 +142,8 @@ class RiskRecord:
     created_at: datetime
     updated_at: datetime
     version: int
+    # F6-11 (UX-016): hvem flyttede risikoen til papirkurven (risks.deleted_by).
+    deleted_by: UserRecord | None = None
     current: CurrentAssessmentRecord | None = None
     linked_units: Sequence[LinkRecord] = field(default_factory=tuple)
 
@@ -168,6 +170,7 @@ _Cat = aliased(RiskCategory, name="cat")
 _ObjUnit = aliased(OrganizationalUnit, name="obj_unit")
 _CatUnit = aliased(OrganizationalUnit, name="cat_unit")
 _Owner = aliased(User, name="owner_user")
+_DeletedBy = aliased(User, name="deleted_by_user")
 _OwnerUnit = aliased(OrganizationalUnit, name="owner_unit")
 
 
@@ -290,6 +293,10 @@ class RiskRepository:
                 _Owner.display_name.label("owner_display_name"),
                 _Owner.email.label("owner_email"),
                 _Owner.status.label("owner_status"),
+                _DeletedBy.id.label("deleted_by_id"),
+                _DeletedBy.display_name.label("deleted_by_display_name"),
+                _DeletedBy.email.label("deleted_by_email"),
+                _DeletedBy.status.label("deleted_by_status"),
             )
             .join(
                 _OwnerUnit,
@@ -304,21 +311,27 @@ class RiskRepository:
                 _CatUnit, (_CatUnit.tenant_id == _Cat.tenant_id) & (_CatUnit.id == _Cat.unit_id)
             )
             .outerjoin(_Owner, (_Owner.tenant_id == r.tenant_id) & (_Owner.id == r.owner_user_id))
+            .outerjoin(
+                _DeletedBy, (_DeletedBy.tenant_id == r.tenant_id) & (_DeletedBy.id == r.deleted_by)
+            )
             .where(r.tenant_id == self._tenant_id)
         )
 
     @staticmethod
-    def _record(row: Any) -> RiskRecord:
-        owner = (
-            UserRecord(
-                id=row.owner_id,
-                display_name=row.owner_display_name,
-                email=row.owner_email,
-                is_active=UserStatus(row.owner_status) == UserStatus.ACTIVE,
-            )
-            if row.owner_id is not None
-            else None
+    def _user(row: Any, prefix: str) -> UserRecord | None:
+        user_id = getattr(row, f"{prefix}_id")
+        if user_id is None:
+            return None
+        return UserRecord(
+            id=user_id,
+            display_name=getattr(row, f"{prefix}_display_name"),
+            email=getattr(row, f"{prefix}_email"),
+            is_active=UserStatus(getattr(row, f"{prefix}_status")) == UserStatus.ACTIVE,
         )
+
+    @classmethod
+    def _record(cls, row: Any) -> RiskRecord:
+        owner = cls._user(row, "owner")
         return RiskRecord(
             id=row.id,
             business_id=row.business_id,
@@ -342,6 +355,7 @@ class RiskRepository:
             closed_at=row.closed_at,
             closure_reason=row.closure_reason,
             deleted_at=row.deleted_at,
+            deleted_by=cls._user(row, "deleted_by"),
             created_at=row.created_at,
             updated_at=row.updated_at,
             version=int(row.row_version),

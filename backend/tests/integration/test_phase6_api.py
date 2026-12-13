@@ -552,8 +552,8 @@ async def test_new_matrix_changes_current_but_not_saved_color(
     assert detail["residual"]["savedColor"] == original
     assert detail["residual"]["currentColor"] == local_color
 
-    # F6-10: viewet i 02 vælger fejlagtigt tenantmatricen. Testen dokumenterer fejlen og skal
-    # opdateres, når CR'en (rettelse af v_effective_matrix_versions) er godkendt.
+    # F6-10 (rettet ved migration 0006): viewet vælger nu enhedens lokale matrix, og
+    # v_current_risk_assessment_values.current_zone stemmer med API'ets currentColor.
     async with tenant_transaction(session_factory, env.tenant.scope) as tx:
         view_zone = await tx.session.scalar(
             text(
@@ -562,7 +562,15 @@ async def test_new_matrix_changes_current_but_not_saved_color(
             ),
             {"t": env.tenant.scope.tenant_id, "r": uuid.UUID(risk["id"])},
         )
-    assert str(view_zone).upper() == other
+        is_local = await tx.session.scalar(
+            text(
+                "SELECT is_local FROM risk_management.v_effective_matrix_versions "
+                "WHERE tenant_id = :t AND unit_id = :u"
+            ),
+            {"t": env.tenant.scope.tenant_id, "u": uuid.UUID(env.unit_id)},
+        )
+    assert str(view_zone).upper() == local_color
+    assert is_local is True
 
 
 # --------------------------------------------------------------------------- status/luk/genåbn
@@ -709,9 +717,15 @@ async def test_soft_delete_trash_and_restore_preserve_status_and_relations(
     trash = await api.get(f"{V}/units/PROJECT/{env.unit_id}/trash", headers=env.user.headers())
     _validate(openapi_spec, "/units/{unitType}/{unitId}/trash", "get", trash)
     assert [(r["id"], r["status"]) for r in trash.json()["items"]] == [(risk["id"], "MITIGATING")]
+    # F6-11 (UX-016): papirkurven viser hvem og hvornår.
+    (trashed,) = trash.json()["items"]
+    assert trashed["deletedAt"] is not None
+    assert trashed["deletedBy"]["id"] == env.user_id
+    assert trashed["deletedBy"]["displayName"] == "Bo Bruger"
 
     detail = await _get(api, env, risk["id"])
-    assert detail["isDeleted"] is True and detail["deletedAt"] is not None
+    assert detail["isDeleted"] is True and detail["deletedAt"] == trashed["deletedAt"]
+    assert detail["deletedBy"]["id"] == env.user_id
     # F6-05: kun gendannelse er tilladt på en slettet risiko.
     edit = await api.patch(url, headers=env.user.patch(detail["version"]), json={"title": "x"})
     assert edit.status_code == 409
@@ -731,6 +745,7 @@ async def test_soft_delete_trash_and_restore_preserve_status_and_relations(
     body = restored.json()
     # DEL-005/DEL-008: status, Risk ID, katalog og vurderinger er bevaret.
     assert body["status"] == "MITIGATING" and body["isDeleted"] is False
+    assert body["deletedAt"] is None and body["deletedBy"] is None
     assert body["riskCode"] == risk["riskCode"]
     assert body["objective"]["id"] == env.objective_id and body["residual"] is not None
     not_deleted = await api.post(f"{url}/restore", headers=_lifecycle(env.user, body["version"]))

@@ -1,10 +1,16 @@
 # CR-2026-12-12-fase6-risks
 
-Status: **Foreslået** (afventer produktejer) · Fase: 6 · Kontraktændring: **ingen**. 01, 02, 02b, 03, 04, 05 og 06 er uændrede.
+Status: **Godkendt** af produktejer 2026-12-13 · Fase: 6 · Kontraktændring: **ja** (02 og 04, se nedenfor). 01, 02b, 03 og 05 er uændrede; 06 er kun opdateret i §2.1 (hashes og provenans).
 
-F6-01–F6-09 og F6-12–F6-18 er fortolkninger, der er implementeret uden kontraktændring. F6-10 og F6-11 kræver produktejerens beslutning.
+F6-01–F6-09 og F6-12–F6-18 er fortolkninger, der er implementeret uden kontraktændring. F6-10 og F6-11 er godkendt og implementeret som kontraktændringer:
 
-## Fund, der kræver beslutning
+- **F6-10:** `v_effective_matrix_versions` i 02 sorterer på `(mc.unit_id IS NOT NULL) DESC`, og `is_local = (mc.unit_id IS NOT NULL)`. Rettelsen rulles ud med Alembic `0006` (frosset, hash-låst `CREATE OR REPLACE VIEW` + `security_invoker = true`). Downgrade gendanner baseline-viewet fra `0001`.
+- **F6-11:** 04 `RiskSummary` har fået de valgfrie, nullable felter `deletedAt` (date-time, flyttet fra `RiskDetail`) og `deletedBy` (`UserSummary`, samme mønster som `owner`). `RiskDetail` arver dem via `allOf`. De udfyldes fra `risks.deleted_at`/`deleted_by` og er null for ikke-slettede risici. Papirkurven viser »Slettet af« og »Slettet tidspunkt«.
+  - **Afvigelse fra godkendelsesteksten:** godkendelsen nævner »når `includeDeleted=true`«, men 04 har ingen `includeDeleted`-parameter. Slettede risici leveres via de eksisterende veje: `listDeletedRisks` og `getRisk` på en slettet risiko. Ingen ny query-parameter er opfundet (STOP-reglen).
+
+Nye hashes: 02, 04 og 06 (lockfil) er registreret i 06 §2.1 hhv. `scripts/contract-lock.sha256`.
+
+## Fund, der krævede beslutning (godkendt 2026-12-13)
 
 | ID | Hul | Forslag / midlertidig håndtering |
 |---|---|---|
