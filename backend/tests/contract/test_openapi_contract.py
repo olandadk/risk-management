@@ -122,10 +122,36 @@ PHASE6_OPERATIONS = {
 }
 
 
-def test_implemented_operations_are_exactly_phase_1_to_6() -> None:
+PHASE7_OPERATIONS = {
+    "listLinkedRisks",
+    "transferRiskOwnership",
+    "listRiskUnitLinks",
+    "createRiskUnitLink",
+    "deleteRiskUnitLink",
+    "listMitigatingActions",
+    "createMitigatingAction",
+    "updateMitigatingAction",
+    "listFollowUpEntries",
+    "createFollowUpEntry",
+    "listDocumentLinks",
+    "createDocumentLink",
+    "deleteDocumentLink",
+    "getLinkedUnitAssessment",
+    "saveLinkedUnitAssessment",
+}
+
+# CLAUDE.md §3: operationer uden If-Match i 04.
+NO_IF_MATCH = {"updateMyPreferences", "deleteRiskUnitLink", "deleteDocumentLink"}
+
+
+def test_implemented_operations_are_exactly_phase_1_to_7() -> None:
     assert (
         set(_implemented_operations().values())
-        == PHASE3_OPERATIONS | PHASE4_OPERATIONS | PHASE5_OPERATIONS | PHASE6_OPERATIONS
+        == PHASE3_OPERATIONS
+        | PHASE4_OPERATIONS
+        | PHASE5_OPERATIONS
+        | PHASE6_OPERATIONS
+        | PHASE7_OPERATIONS
     )
 
 
@@ -137,20 +163,30 @@ def test_member_schemas_expose_required_version(openapi_spec: dict[str, Any], sc
     assert member["properties"]["version"]["type"] == "integer"
 
 
-def test_phase4_to_6_mutations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
+def test_phase4_to_7_mutations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
     """POST kræver Idempotency-Key og PATCH/PUT/DELETE If-Match (06 »Kontraktremediering«,
-    ADR-0001). Fase 6-livscyklus-POST kræver begge (04)."""
-    lifecycle = {"activateRisk", "changeRiskStatus", "closeRisk", "reopenRisk", "restoreRisk"}
+    ADR-0001) – undtagen CLAUDE.md §3-undtagelserne. Livscyklus-POST kræver begge (04)."""
+    lifecycle = {
+        "activateRisk",
+        "changeRiskStatus",
+        "closeRisk",
+        "reopenRisk",
+        "restoreRisk",
+        "transferRiskOwnership",
+    }
+    phases = PHASE4_OPERATIONS | PHASE5_OPERATIONS | PHASE6_OPERATIONS | PHASE7_OPERATIONS
     for path, item in openapi_spec["paths"].items():
         for method, operation in item.items():
             operation_id = operation.get("operationId")
-            if operation_id not in PHASE4_OPERATIONS | PHASE5_OPERATIONS | PHASE6_OPERATIONS:
+            if operation_id not in phases:
                 continue
             refs = {p.get("$ref", "").rsplit("/", 1)[-1] for p in operation["parameters"]}
             assert "TenantHeader" in refs, path
             if method == "post":
                 assert "IdempotencyKey" in refs, path
-            if method in ("patch", "put", "delete") or operation_id in lifecycle:
+            if operation_id in NO_IF_MATCH:
+                assert "IfMatch" not in refs, path
+            elif method in ("patch", "put", "delete") or operation_id in lifecycle:
                 assert "IfMatch" in refs, path
 
 
@@ -290,6 +326,50 @@ PROTECTED = [
         {"headers": _PATCH, "json": {"unitId": _ID, "matrixVersionId": _ID}},
     ),
     ("DELETE", f"/risks/{_ID}/assessment-drafts?unitId={_ID}", "delete", {"headers": _PATCH}),
+    # Fase 7
+    ("GET", f"/units/PROJECT/{_ID}/linked-risks", "get", {"headers": _TH}),
+    (
+        "POST",
+        f"/risks/{_ID}/transfer",
+        "post",
+        {
+            "headers": {**_POST, **_PATCH},
+            "json": {
+                "newOwnerUnitType": "PROJECT",
+                "newOwnerUnitId": _ID,
+                "objectiveId": _ID,
+                "categoryId": _ID,
+            },
+        },
+    ),
+    ("GET", f"/risks/{_ID}/links", "get", {"headers": _TH}),
+    (
+        "POST",
+        f"/risks/{_ID}/links",
+        "post",
+        {"headers": _POST, "json": {"unitType": "PROJECT", "unitId": _ID}},
+    ),
+    ("DELETE", f"/risks/{_ID}/links/{_ID}", "delete", {"headers": _TH}),
+    ("GET", f"/risks/{_ID}/actions", "get", {"headers": _TH}),
+    ("POST", f"/risks/{_ID}/actions", "post", {"headers": _POST, "json": {}}),
+    ("PATCH", f"/actions/{_ID}", "patch", {"headers": _PATCH, "json": {"status": "COMPLETED"}}),
+    ("GET", f"/risks/{_ID}/follow-up-entries", "get", {"headers": _TH}),
+    (
+        "POST",
+        f"/risks/{_ID}/follow-up-entries",
+        "post",
+        {"headers": _POST, "json": {"entryType": "COMMENT", "text": "x"}},
+    ),
+    ("GET", f"/risks/{_ID}/document-links", "get", {"headers": _TH}),
+    (
+        "POST",
+        f"/risks/{_ID}/document-links",
+        "post",
+        {"headers": _POST, "json": {"title": "x", "url": "https://example.com"}},
+    ),
+    ("DELETE", f"/risks/{_ID}/document-links/{_ID}", "delete", {"headers": _TH}),
+    ("GET", f"/units/PROJECT/{_ID}/linked-risks/{_ID}/assessment", "get", {"headers": _TH}),
+    ("POST", f"/units/PROJECT/{_ID}/linked-risks/{_ID}/assessment", "post", {"headers": _POST}),
 ]
 
 

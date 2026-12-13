@@ -105,12 +105,15 @@ describe('UX-005 risikoregister', () => {
   });
 
   it('har adskilt fane for tilknyttede risici og tom tilstand uden fiktive data', async () => {
-    const { services } = setup({ [REGISTER]: () => page([]) });
+    const { services } = setup({
+      [REGISTER]: () => page([]),
+      [`GET /units/PROJECT/${PROJECT_ID}/linked-risks`]: () => page([]),
+    });
     renderRoute(`/u/${PROJECT_ID}/risks`, { services });
     expect(await screen.findByText('Ingen risici endnu')).toBeInTheDocument();
     await userEvent.setup().click(screen.getByRole('tab', { name: 'Tilknyttede risici' }));
     expect(screen.getByRole('tab', { name: 'Tilknyttede risici' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Tilknyttede risici kommer senere')).toBeInTheDocument();
+    expect(await screen.findByText('Ingen tilknyttede risici')).toBeInTheDocument();
   });
 });
 
@@ -251,10 +254,10 @@ describe('UX-008 risikodetalje', () => {
     expect(await screen.findByText('Siden blev ikke fundet')).toBeInTheDocument();
   });
 
-  it('viser senere sektioner som neutral tom tilstand og deep-linker til sektion', async () => {
-    const { services } = setup({ [DETAIL]: () => json(readyDraft()) });
+  it('deep-linker til sektionen Handlinger med neutral tom tilstand', async () => {
+    const { services } = setup({ [DETAIL]: () => json(readyDraft()), [`GET /risks/${RISK_ID}/actions`]: () => page([]) });
     renderRoute(`/u/${PROJECT_ID}/risks/${RISK_ID}/actions`, { services });
-    expect(await screen.findByText('Kommer i fase 7')).toBeInTheDocument();
+    expect(await screen.findByText('Ingen handlinger endnu')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Handlinger' })).toHaveAttribute('aria-current', 'page');
   });
 });

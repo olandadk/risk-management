@@ -389,8 +389,6 @@
         "owned": "Egne risici",
         "linked": "Tilknyttede risici"
       },
-      "linkedLater": "Tilknyttede risici kommer senere",
-      "linkedLaterBody": "Risici, som andre enheder har tilknyttet denne enhed, vises her, når tværgående risici er implementeret.",
       "search": "Søg i Risk ID, titel, Risk Event, Cause og Consequence",
       "searchButton": "Søg",
       "statusFilter": "Status",
@@ -401,7 +399,9 @@
       "empty": "Ingen risici endnu",
       "emptyBody": "Opret den første risiko som kladde. Den får et permanent Risk ID med det samme.",
       "firstPage": "Første side",
-      "nextPage": "Næste side"
+      "nextPage": "Næste side",
+      "linkedEmpty": "Ingen tilknyttede risici",
+      "linkedEmptyBody": "Risici, som andre enheder ejer og har tilknyttet denne enhed, vises her. De tælles kun hos den ansvarlige enhed."
     },
     "column": {
       "riskCode": "Risk ID",
@@ -411,7 +411,10 @@
       "residual": "Residual Risk",
       "status": "Status",
       "owner": "Risikoansvarlig",
-      "nextReview": "Næste revurdering"
+      "nextReview": "Næste revurdering",
+      "ownerUnit": "Ansvarlig enhed",
+      "commonResidual": "Fælles Residual Risk",
+      "localAssessment": "Lokal vurdering"
     },
     "action": {
       "trash": "Flyt til papirkurv",
@@ -420,7 +423,10 @@
       "close": "Luk risiko",
       "reopen": "Genåbn",
       "activate": "Aktivér risiko",
-      "saveChanges": "Gem ændringer"
+      "saveChanges": "Gem ændringer",
+      "transfer": "Overfør ejerskab",
+      "createLocalAssessment": "Opret lokal vurdering",
+      "updateLocalAssessment": "Opdatér lokal vurdering"
     },
     "field": {
       "status": "Ny status",
@@ -536,6 +542,32 @@
       "previousStatus": "Tidligere status",
       "deletedBy": "Slettet af",
       "deletedAt": "Slettet tidspunkt"
+    },
+    "linkedContext": "Risikoen ejes af {{unit}}. Du har fuld læseadgang; fælles data kan kun ændres af den ansvarlige enhed. Du kan vedligeholde din enheds egen vurdering og lokale handlinger.",
+    "links": {
+      "title": "Tilknyttede enheder",
+      "help": "Tilknyttede enheder kan se den fælles risiko og vedligeholde deres egen vurdering og lokale handlinger. Risikoen tælles kun hos den ansvarlige enhed.",
+      "none": "Risikoen er ikke tilknyttet andre enheder.",
+      "unit": "Enhed, der skal tilknyttes",
+      "add": "Tilknyt enhed",
+      "remove": "Fjern tilknytning",
+      "removeTitle": "Fjern tilknytning?",
+      "removeBody": "{{unit}} mister adgangen til risikoen. Enhedens gemte vurderinger og lokale handlinger bevares i historikken.",
+      "added": "{{unit}} er tilknyttet risikoen.",
+      "removed": "Tilknytningen til {{unit}} er fjernet.",
+      "noCandidates": "Der er ingen andre enheder, du har adgang til, som kan tilknyttes."
+    },
+    "transfer": {
+      "title": "Overfør ejerskab",
+      "help": "Risk ID, UUID og al historik bevares. Den nye ansvarlige enhed overtager fælles data, fælles handlinger og ejerskab.",
+      "newOwner": "Ny ansvarlig enhed",
+      "objective": "Risk Objective for den nye ejer",
+      "category": "Risikokategori for den nye ejer",
+      "catalogHelp": "Lokale værdier fra den nuværende ejer er ikke gyldige hos den nye ejer og skal vælges igen.",
+      "reason": "Begrundelse (valgfri)",
+      "activeNeedsAssessment": "En aktiv risiko kan kun overføres til en enhed, der selv har gemt en vurdering (Inherent og Residual) – typisk som tilknyttet enhed.",
+      "submit": "Overfør ejerskab",
+      "done": "{{code}} er overført til {{unit}}."
     }
   },
   "assessment": {
@@ -564,7 +596,7 @@
     "immutableNotice": "En gemt vurdering bliver gældende med det samme og kan ikke redigeres efterfølgende.",
     "draftStaleMatrix": "Kladden blev oprettet med en tidligere matrix. Farverne vises efter den gældende matrix.",
     "addTarget": "Tilføj Target Risk",
-    "targetNeedsActions": "Target Risk kræver mindst én planlagt mitigerende handling. Handlinger kommer i fase 7; indtil da kan Target Risk kun gemmes i kladden.",
+    "targetNeedsActions": "Target Risk skal henvise til mindst én planlagt mitigerende handling.",
     "noMatrix": "Der findes ingen gældende risikomatrice for enheden.",
     "discardDraft": "Kassér kladde",
     "saveDraft": "Gem kladde",
@@ -573,6 +605,99 @@
     "historyEmpty": "Ingen vurderinger endnu",
     "historyEmptyBody": "Gemte vurderinger vises her som uforanderlige versioner.",
     "historySummary": "Version {{version}} · {{date}} · {{user}} · {{unit}}",
-    "matrixVersionId": "Matrixversion: {{id}}"
+    "matrixVersionId": "Matrixversion: {{id}}",
+    "targetActions": "Planlagte handlinger, som Target Risk bygger på",
+    "noActionsForTarget": "Der er ingen planlagte handlinger endnu. Opret en mitigerende handling under Handlinger, før Target Risk kan gemmes.",
+    "ownerCommon": "Den ansvarlige enheds fælles vurdering",
+    "ownerCommonHelp": "Vises kun til orientering. Den kopieres ikke til din enheds vurdering.",
+    "localTitle": "Lokal vurdering for {{unit}}",
+    "notAssessedLocal": "Ikke vurderet. {{unit}} har endnu ikke gemt en lokal vurdering."
+  },
+  "action": {
+    "title": "Mitigerende handlinger",
+    "empty": "Ingen handlinger endnu",
+    "emptyBody": "Mitigerende handlinger med ansvarlig, deadline og forventet effekt vises her.",
+    "new": "Ny handling",
+    "edit": "Redigér",
+    "dialogNew": "Ny mitigerende handling",
+    "dialogEdit": "Redigér handling",
+    "field": {
+      "description": "Beskrivelse",
+      "responsible": "Ansvarlig",
+      "deadline": "Deadline",
+      "status": "Status",
+      "expectedEffect": "Forventet effekt",
+      "scope": "Scope",
+      "relevantUnits": "Relevante enheder",
+      "updatedAt": "Senest ændret"
+    },
+    "scope": {
+      "COMMON": "Fælles",
+      "LOCAL": "Lokal"
+    },
+    "scopeLocalFor": "Lokal for {{unit}}",
+    "scopeHelp": "En fælles handling vedligeholdes af den ansvarlige enhed. En lokal handling hører til én enhed.",
+    "linkedOnlyLocal": "Som tilknyttet enhed kan du kun oprette lokale handlinger for {{unit}}.",
+    "status": {
+      "NOT_STARTED": "Not Started",
+      "IN_PROGRESS": "In Progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "overdue": "Overskredet",
+    "completedInfo": "Risikovurderingen ændres ikke automatisk. Vurdér risikoen særskilt, hvis eksponeringen er ændret.",
+    "created": "Handlingen er oprettet.",
+    "updated": "Handlingen er opdateret."
+  },
+  "followUp": {
+    "title": "Opfølgningslog",
+    "help": "Bruger og tidspunkt registreres automatisk. En logpost ændrer ikke status eller vurdering.",
+    "empty": "Ingen logposter endnu",
+    "emptyBody": "Observationer, beslutninger og statusopdateringer vises her i omvendt kronologisk rækkefølge.",
+    "newTitle": "Ny logpost",
+    "field": {
+      "type": "Type",
+      "text": "Tekst"
+    },
+    "submit": "Tilføj logpost",
+    "created": "Logposten er tilføjet.",
+    "readOnly": "Kun den ansvarlige enhed kan tilføje logposter.",
+    "meta": "{{user}} · {{date}}",
+    "type": {
+      "OBSERVATION": "Observation",
+      "DECISION": "Beslutning",
+      "STATUS_UPDATE": "Statusopdatering",
+      "FOLLOW_UP": "Opfølgning",
+      "COMMENT": "Kommentar"
+    }
+  },
+  "document": {
+    "title": "Dokumentlinks",
+    "help": "Dokumenter forbliver i det eksterne system. Adgangen styres af det eksterne system, så adgang til risikoen giver ikke automatisk adgang til dokumentet.",
+    "empty": "Ingen dokumentlinks endnu",
+    "emptyBody": "Tilføj links til eksterne dokumenter, fx i SharePoint.",
+    "addTitle": "Tilføj dokumentlink",
+    "add": "Tilføj link",
+    "field": {
+      "title": "Titel",
+      "url": "URL",
+      "documentType": "Dokumenttype (valgfri)"
+    },
+    "urlHelp": "Kun https-links, fx https://firma.sharepoint.com/…",
+    "invalidUrl": "Angiv en gyldig https-URL.",
+    "column": {
+      "title": "Titel",
+      "type": "Dokumenttype",
+      "domain": "Domæne",
+      "createdBy": "Oprettet af",
+      "createdAt": "Tidspunkt"
+    },
+    "opensNewTab": "(åbner i ny fane)",
+    "remove": "Fjern",
+    "removeTitle": "Fjern dokumentlink?",
+    "removeBody": "»{{title}}« fjernes fra risikoen. Dokumentet i det eksterne system påvirkes ikke.",
+    "added": "Dokumentlinket er tilføjet.",
+    "removed": "Dokumentlinket er fjernet.",
+    "readOnly": "Kun den ansvarlige enhed kan tilføje og fjerne dokumentlinks."
   }
 }

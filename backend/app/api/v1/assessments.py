@@ -1,8 +1,8 @@
 """Vurderinger og vurderingskladder (04 tag Assessments).
 
 `listRiskAssessments`, `saveRiskAssessment`, `getCurrentRiskAssessment`, `getAssessmentDraft`,
-`upsertAssessmentDraft` og `deleteAssessmentDraft`. De tilknyttede enheders operationer
-(`getLinkedUnitAssessment`/`saveLinkedUnitAssessment`) hører til Fase 7.
+`upsertAssessmentDraft` og `deleteAssessmentDraft` samt tilknyttede enheders egne vurderinger
+(`getLinkedUnitAssessment`/`saveLinkedUnitAssessment`, Fase 7; LNK-004, LNK-010).
 """
 
 import uuid
@@ -31,6 +31,7 @@ from app.api.v1.schemas import (
     AssessmentDraftUpsertIn,
     AssessmentListOut,
     AssessmentOut,
+    LinkedUnitAssessmentOut,
     OperationResultOut,
     PageMetaOut,
     PartialRatingIO,
@@ -46,10 +47,13 @@ from app.infrastructure.db.repositories.assessments import (
     PartialRating,
     RatingInput,
 )
+from app.infrastructure.db.repositories.units import UnitRecord, UnitRefRecord
 
 router = APIRouter(tags=["Assessments"])
 
 RiskIdPath = Annotated[uuid.UUID, Path(alias="riskId")]
+UnitTypePath = Annotated[Literal["PROGRAM", "PROJECT"], Path(alias="unitType")]
+UnitIdPath = Annotated[uuid.UUID, Path(alias="unitId")]
 UnitIdQuery = Annotated[uuid.UUID, Query(alias="unitId")]
 OptionalUnitIdQuery = Annotated[uuid.UUID | None, Query(alias="assessmentUnitId")]
 AssessmentUnitIdQuery = Annotated[uuid.UUID, Query(alias="assessmentUnitId")]
@@ -83,6 +87,27 @@ def to_assessment_out(record: AssessmentRecord) -> AssessmentOut:
 
 def _assessment_body(record: AssessmentRecord) -> dict[str, Any]:
     return to_assessment_out(record).model_dump(mode="json", by_alias=True)
+
+
+def to_linked_out(unit: UnitRecord, record: AssessmentRecord | None) -> LinkedUnitAssessmentOut:
+    """LNK-010: `NOT_ASSESSED` indtil enheden selv har gemt; ejerens vurdering kopieres ikke."""
+    ref = UnitRefRecord(id=unit.id, unit_type=unit.unit_type, code=unit.code, name=unit.name)
+    return LinkedUnitAssessmentOut(
+        status="ASSESSED" if record is not None else "NOT_ASSESSED",
+        unit=unit_ref_out(ref),
+        assessment=to_assessment_out(record) if record is not None else None,
+    )
+
+
+def _new_assessment(body: AssessmentCreateIn) -> NewAssessment:
+    return NewAssessment(
+        unit_type=DB_UNIT_TYPE[body.assessment_unit_type],
+        unit_id=body.assessment_unit_id,
+        inherent=_rating_input(body.inherent),
+        residual=_rating_input(body.residual),
+        target=_rating_input(body.target) if body.target is not None else None,
+        target_action_ids=body.target_action_ids,
+    )
 
 
 def _rating_input(rating: RatingIn) -> RatingInput:
@@ -179,14 +204,7 @@ async def save_risk_assessment(
         x_tenant_id,
         risk_id,
         idempotent_request(idempotency_key, "saveRiskAssessment", {"riskId": str(risk_id)}, body),
-        NewAssessment(
-            unit_type=DB_UNIT_TYPE[body.assessment_unit_type],
-            unit_id=body.assessment_unit_id,
-            inherent=_rating_input(body.inherent),
-            residual=_rating_input(body.residual),
-            target=_rating_input(body.target) if body.target is not None else None,
-            target_action_ids=body.target_action_ids,
-        ),
+        _new_assessment(body),
         _assessment_body,
     )
     return mutation_response(result)
@@ -275,3 +293,62 @@ async def delete_assessment_draft(
 ) -> OperationResultOut:
     await service.delete_draft(identity, x_tenant_id, risk_id, unit_id, parse_if_match(if_match))
     return OperationResultOut(success=True)
+
+
+# --------------------------------------------------------------------------- tilknyttet enhed
+
+
+@router.get(
+    "/units/{unitType}/{unitId}/linked-risks/{riskId}/assessment",
+    operation_id="getLinkedUnitAssessment",
+    response_model=LinkedUnitAssessmentOut,
+)
+async def get_linked_unit_assessment(
+    unit_type: UnitTypePath,
+    unit_id: UnitIdPath,
+    risk_id: RiskIdPath,
+    x_tenant_id: TenantHeader,
+    identity: IdentityDep,
+    service: AssessmentServiceDep,
+) -> LinkedUnitAssessmentOut:
+    unit, record = await service.get_linked(
+        identity, x_tenant_id, DB_UNIT_TYPE[unit_type], unit_id, risk_id
+    )
+    return to_linked_out(unit, record)
+
+
+@router.post(
+    "/units/{unitType}/{unitId}/linked-risks/{riskId}/assessment",
+    operation_id="saveLinkedUnitAssessment",
+    status_code=201,
+    response_model=LinkedUnitAssessmentOut,
+    response_class=JSONResponse,
+)
+async def save_linked_unit_assessment(
+    unit_type: UnitTypePath,
+    unit_id: UnitIdPath,
+    risk_id: RiskIdPath,
+    x_tenant_id: TenantHeader,
+    idempotency_key: IdempotencyKeyHeader,
+    body: AssessmentCreateIn,
+    identity: IdentityDep,
+    service: AssessmentServiceDep,
+) -> JSONResponse:
+    path = {"unitType": unit_type, "unitId": str(unit_id), "riskId": str(risk_id)}
+    result = await service.save_linked(
+        identity,
+        x_tenant_id,
+        DB_UNIT_TYPE[unit_type],
+        unit_id,
+        risk_id,
+        idempotent_request(idempotency_key, "saveLinkedUnitAssessment", path, body),
+        _new_assessment(body),
+        lambda record: to_linked_out_record(record).model_dump(mode="json", by_alias=True),
+    )
+    return mutation_response(result)
+
+
+def to_linked_out_record(record: AssessmentRecord) -> LinkedUnitAssessmentOut:
+    return LinkedUnitAssessmentOut(
+        status="ASSESSED", unit=unit_ref_out(record.unit), assessment=to_assessment_out(record)
+    )

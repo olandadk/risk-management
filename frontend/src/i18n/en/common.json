@@ -389,8 +389,6 @@
         "owned": "Own risks",
         "linked": "Linked risks"
       },
-      "linkedLater": "Linked risks are coming later",
-      "linkedLaterBody": "Risks that other units have linked to this unit will be shown here once cross-unit risks are implemented.",
       "search": "Search Risk ID, title, Risk Event, Cause and Consequence",
       "searchButton": "Search",
       "statusFilter": "Status",
@@ -401,7 +399,9 @@
       "empty": "No risks yet",
       "emptyBody": "Create the first risk as a draft. It receives a permanent Risk ID immediately.",
       "firstPage": "First page",
-      "nextPage": "Next page"
+      "nextPage": "Next page",
+      "linkedEmpty": "No linked risks",
+      "linkedEmptyBody": "Risks owned by other units and linked to this unit appear here. They are counted only by the owning unit."
     },
     "column": {
       "riskCode": "Risk ID",
@@ -411,7 +411,10 @@
       "residual": "Residual Risk",
       "status": "Status",
       "owner": "Risk owner",
-      "nextReview": "Next review"
+      "nextReview": "Next review",
+      "ownerUnit": "Owning unit",
+      "commonResidual": "Common Residual Risk",
+      "localAssessment": "Local assessment"
     },
     "action": {
       "trash": "Move to trash",
@@ -420,7 +423,10 @@
       "close": "Close risk",
       "reopen": "Reopen",
       "activate": "Activate risk",
-      "saveChanges": "Save changes"
+      "saveChanges": "Save changes",
+      "transfer": "Transfer ownership",
+      "createLocalAssessment": "Create local assessment",
+      "updateLocalAssessment": "Update local assessment"
     },
     "field": {
       "status": "New status",
@@ -536,6 +542,32 @@
       "previousStatus": "Previous status",
       "deletedBy": "Deleted by",
       "deletedAt": "Deleted at"
+    },
+    "linkedContext": "This risk is owned by {{unit}}. You have full read access; common data can only be changed by the owning unit. You can maintain your unit's own assessment and local actions.",
+    "links": {
+      "title": "Linked units",
+      "help": "Linked units can see the common risk and maintain their own assessment and local actions. The risk is counted only by the owning unit.",
+      "none": "The risk is not linked to any other unit.",
+      "unit": "Unit to link",
+      "add": "Link unit",
+      "remove": "Remove link",
+      "removeTitle": "Remove link?",
+      "removeBody": "{{unit}} loses access to the risk. The unit's saved assessments and local actions are kept in the history.",
+      "added": "{{unit}} is now linked to the risk.",
+      "removed": "The link to {{unit}} has been removed.",
+      "noCandidates": "There are no other units you have access to that can be linked."
+    },
+    "transfer": {
+      "title": "Transfer ownership",
+      "help": "Risk ID, UUID and all history are preserved. The new owning unit takes over common data, common actions and ownership.",
+      "newOwner": "New owning unit",
+      "objective": "Risk Objective for the new owner",
+      "category": "Risk category for the new owner",
+      "catalogHelp": "Local values from the current owner are not valid for the new owner and must be selected again.",
+      "reason": "Reason (optional)",
+      "activeNeedsAssessment": "An active risk can only be transferred to a unit that has saved its own assessment (Inherent and Residual), typically as a linked unit.",
+      "submit": "Transfer ownership",
+      "done": "{{code}} has been transferred to {{unit}}."
     }
   },
   "assessment": {
@@ -564,7 +596,7 @@
     "immutableNotice": "A saved assessment takes effect immediately and cannot be edited afterwards.",
     "draftStaleMatrix": "The draft was created with an earlier matrix. Colours follow the current matrix.",
     "addTarget": "Add Target Risk",
-    "targetNeedsActions": "Target Risk requires at least one planned mitigating action. Actions arrive in phase 7; until then Target Risk can only be kept in the draft.",
+    "targetNeedsActions": "Target Risk must reference at least one planned mitigating action.",
     "noMatrix": "There is no current risk matrix for the unit.",
     "discardDraft": "Discard draft",
     "saveDraft": "Save draft",
@@ -573,6 +605,99 @@
     "historyEmpty": "No assessments yet",
     "historyEmptyBody": "Saved assessments are shown here as immutable versions.",
     "historySummary": "Version {{version}} · {{date}} · {{user}} · {{unit}}",
-    "matrixVersionId": "Matrix version: {{id}}"
+    "matrixVersionId": "Matrix version: {{id}}",
+    "targetActions": "Planned actions that Target Risk is based on",
+    "noActionsForTarget": "There are no planned actions yet. Create a mitigating action under Actions before Target Risk can be saved.",
+    "ownerCommon": "The owning unit's common assessment",
+    "ownerCommonHelp": "Shown for information only. It is not copied to your unit's assessment.",
+    "localTitle": "Local assessment for {{unit}}",
+    "notAssessedLocal": "Not assessed. {{unit}} has not saved a local assessment yet."
+  },
+  "action": {
+    "title": "Mitigating actions",
+    "empty": "No actions yet",
+    "emptyBody": "Mitigating actions with responsible person, deadline and expected effect appear here.",
+    "new": "New action",
+    "edit": "Edit",
+    "dialogNew": "New mitigating action",
+    "dialogEdit": "Edit action",
+    "field": {
+      "description": "Description",
+      "responsible": "Responsible",
+      "deadline": "Deadline",
+      "status": "Status",
+      "expectedEffect": "Expected effect",
+      "scope": "Scope",
+      "relevantUnits": "Relevant units",
+      "updatedAt": "Last changed"
+    },
+    "scope": {
+      "COMMON": "Common",
+      "LOCAL": "Local"
+    },
+    "scopeLocalFor": "Local for {{unit}}",
+    "scopeHelp": "A common action is maintained by the owning unit. A local action belongs to one unit.",
+    "linkedOnlyLocal": "As a linked unit you can only create local actions for {{unit}}.",
+    "status": {
+      "NOT_STARTED": "Not Started",
+      "IN_PROGRESS": "In Progress",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "overdue": "Overdue",
+    "completedInfo": "The risk assessment is not changed automatically. Assess the risk separately if the exposure has changed.",
+    "created": "The action has been created.",
+    "updated": "The action has been updated."
+  },
+  "followUp": {
+    "title": "Follow-up log",
+    "help": "User and time are recorded automatically. A log entry does not change status or assessment.",
+    "empty": "No log entries yet",
+    "emptyBody": "Observations, decisions and status updates appear here in reverse chronological order.",
+    "newTitle": "New log entry",
+    "field": {
+      "type": "Type",
+      "text": "Text"
+    },
+    "submit": "Add log entry",
+    "created": "The log entry has been added.",
+    "readOnly": "Only the owning unit can add log entries.",
+    "meta": "{{user}} · {{date}}",
+    "type": {
+      "OBSERVATION": "Observation",
+      "DECISION": "Decision",
+      "STATUS_UPDATE": "Status update",
+      "FOLLOW_UP": "Follow-up",
+      "COMMENT": "Comment"
+    }
+  },
+  "document": {
+    "title": "Document links",
+    "help": "Documents stay in the external system. Access is controlled by the external system, so access to the risk does not automatically grant access to the document.",
+    "empty": "No document links yet",
+    "emptyBody": "Add links to external documents, e.g. in SharePoint.",
+    "addTitle": "Add document link",
+    "add": "Add link",
+    "field": {
+      "title": "Title",
+      "url": "URL",
+      "documentType": "Document type (optional)"
+    },
+    "urlHelp": "Only https links, e.g. https://company.sharepoint.com/…",
+    "invalidUrl": "Enter a valid https URL.",
+    "column": {
+      "title": "Title",
+      "type": "Document type",
+      "domain": "Domain",
+      "createdBy": "Created by",
+      "createdAt": "Time"
+    },
+    "opensNewTab": "(opens in a new tab)",
+    "remove": "Remove",
+    "removeTitle": "Remove document link?",
+    "removeBody": "“{{title}}” is removed from the risk. The document in the external system is not affected.",
+    "added": "The document link has been added.",
+    "removed": "The document link has been removed.",
+    "readOnly": "Only the owning unit can add and remove document links."
   }
 }

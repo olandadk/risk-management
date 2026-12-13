@@ -8,6 +8,7 @@ type MatrixVersion = components['schemas']['MatrixVersion'];
 type RiskColor = components['schemas']['RiskColor'];
 type Assessment = components['schemas']['Assessment'];
 type Rating = components['schemas']['Rating'];
+type MitigatingAction = components['schemas']['MitigatingAction'];
 
 export const PROJECT_ID = '55555555-5555-4555-8555-555555555555';
 export const OTHER_PROJECT_ID = '66666666-6666-4666-8666-666666666666';
@@ -128,6 +129,28 @@ export function assessment(overrides: Partial<Assessment> = {}): Assessment {
     matrixVersionId: MATRIX_ID,
     savedAt: '2026-12-11T09:00:00Z',
     savedBy: { id: ADA, displayName: 'Ada Admin', email: null, isActive: true },
+    ...overrides,
+  };
+}
+
+/** Fase 7: mitigerende handling (04 `MitigatingAction`). */
+export function action(overrides: Partial<MitigatingAction> = {}): MitigatingAction {
+  return {
+    id: 'cccccccc-cccc-4ccc-8ccc-cccccccccccc',
+    riskId: RISK_ID,
+    description: 'Find alternativ leverandør',
+    responsibleUserId: ADA,
+    responsibleUser: { id: ADA, displayName: 'Ada Admin', email: null, isActive: true },
+    deadline: '2027-01-31',
+    status: 'IN_PROGRESS',
+    expectedEffect: 'Lavere sandsynlighed',
+    scope: 'COMMON',
+    localUnitType: null,
+    localUnitId: null,
+    relevantUnitIds: [],
+    createdAt: '2026-12-11T10:00:00Z',
+    updatedAt: '2026-12-11T10:00:00Z',
+    version: 1,
     ...overrides,
   };
 }

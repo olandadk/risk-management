@@ -36,6 +36,14 @@ export const queryKeys = {
   assessments: (tenantId: string, riskId: string) => ['tenant', tenantId, 'risks', 'assessments', riskId] as const,
   assessmentDraft: (tenantId: string, riskId: string, unitId: string) =>
     ['tenant', tenantId, 'risks', 'assessment-draft', riskId, unitId] as const,
+  /** Fase 7: tilknyttede risici, handlinger, opfølgning og dokumentlinks (samme præfiks). */
+  linkedRisks: (tenantId: string, unitId: string, params: object) =>
+    ['tenant', tenantId, 'risks', 'linked', unitId, params] as const,
+  linkedAssessment: (tenantId: string, riskId: string, unitId: string) =>
+    ['tenant', tenantId, 'risks', 'assessments', riskId, 'linked', unitId] as const,
+  actions: (tenantId: string, riskId: string) => ['tenant', tenantId, 'risks', 'actions', riskId] as const,
+  followUps: (tenantId: string, riskId: string) => ['tenant', tenantId, 'risks', 'follow-up', riskId] as const,
+  documents: (tenantId: string, riskId: string) => ['tenant', tenantId, 'risks', 'documents', riskId] as const,
 };
 
 export interface Session {

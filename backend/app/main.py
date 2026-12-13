@@ -8,12 +8,15 @@ from fastapi import FastAPI
 
 from app.api.problem import UnhandledErrorMiddleware, install_problem_handlers
 from app.api.v1.router import api_router
+from app.application.actions import ActionService
 from app.application.assessments import AssessmentService
 from app.application.catalogs import CatalogKind, CatalogService
+from app.application.follow_up import DocumentLinkService, FollowUpService
 from app.application.health import ReadinessService
 from app.application.identity import IdentityService
 from app.application.matrix import MatrixService
 from app.application.members import TenantMemberService
+from app.application.risk_links import RiskLinkService
 from app.application.risks import RiskService
 from app.application.tenant_context import TenantContextFactory
 from app.application.tenants import TenantService
@@ -85,6 +88,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.matrix_service = MatrixService(contexts)
     app.state.risk_service = RiskService(contexts)
     app.state.assessment_service = AssessmentService(contexts)
+    app.state.risk_link_service = RiskLinkService(contexts)
+    app.state.action_service = ActionService(contexts)
+    app.state.follow_up_service = FollowUpService(contexts)
+    app.state.document_link_service = DocumentLinkService(contexts)
     install_problem_handlers(app)
     # Sidst tilføjet = yderst: korrelation omslutter fejlhåndtering.
     app.add_middleware(UnhandledErrorMiddleware)

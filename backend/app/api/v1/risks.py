@@ -1,7 +1,7 @@
 """Risici (04 tag Risks): register, papirkurv, kladde, detalje, opdatering og livscyklus.
 
-Tynde routere: ingen ORM-adgang (CLAUDE.md §3). Fase 7-operationerne (`listLinkedRisks`,
-`transferRiskOwnership`, links) er ikke implementeret her.
+Tynde routere: ingen ORM-adgang (CLAUDE.md §3). Fase 7: `listLinkedRisks` og
+`transferRiskOwnership` er her; tilknytningerne (`*RiskUnitLink*`) ligger i `risk_links.py`.
 """
 
 import uuid
@@ -36,6 +36,7 @@ from app.api.v1.schemas import (
     RiskStatusChangeIn,
     RiskSummaryListOut,
     RiskSummaryOut,
+    RiskTransferIn,
     RiskUnitLinkOut,
     RiskUpdateIn,
     UnitRefOut,
@@ -47,6 +48,7 @@ from app.application.pagination import Page
 from app.application.risks import (
     UNSET,
     NewDraft,
+    OwnershipTransfer,
     RegisterQuery,
     RiskChanges,
     api_status,
@@ -466,6 +468,78 @@ async def restore_risk(
         risk_id,
         version,
         _lifecycle_request(idempotency_key, "restoreRisk", risk_id, version),
+        _detail_body,
+    )
+    return mutation_response(result)
+
+
+# --------------------------------------------------------------------------- Fase 7
+
+
+@router.get(
+    "/units/{unitType}/{unitId}/linked-risks",
+    operation_id="listLinkedRisks",
+    response_model=RiskSummaryListOut,
+)
+async def list_linked_risks(
+    unit_type: UnitTypePath,
+    unit_id: UnitIdPath,
+    x_tenant_id: TenantHeader,
+    identity: IdentityDep,
+    service: RiskServiceDep,
+    limit: LimitQuery = DEFAULT_PAGE_LIMIT,
+    cursor: CursorQuery = None,
+    search: SearchQuery = None,
+    status: StatusQuery = None,
+    sort: SortQuery = RegisterSort.RISK_CODE,
+    direction: DirectionQuery = "asc",
+) -> RiskSummaryListOut:
+    page = await service.list_linked(
+        identity,
+        x_tenant_id,
+        DB_UNIT_TYPE[unit_type],
+        unit_id,
+        RegisterQuery(
+            search=search or None,
+            status=Status(status) if status else None,
+            sort=sort,
+            descending=direction == "desc",
+            limit=limit,
+            cursor=cursor,
+        ),
+    )
+    return _list_out(page)
+
+
+@router.post(
+    "/risks/{riskId}/transfer",
+    operation_id="transferRiskOwnership",
+    response_model=RiskDetailOut,
+    response_class=JSONResponse,
+)
+async def transfer_risk_ownership(
+    risk_id: RiskIdPath,
+    x_tenant_id: TenantHeader,
+    if_match: IfMatchHeader,
+    idempotency_key: IdempotencyKeyHeader,
+    body: RiskTransferIn,
+    identity: IdentityDep,
+    service: RiskServiceDep,
+) -> JSONResponse:
+    version = parse_if_match(if_match)
+    result = await service.transfer(
+        identity,
+        x_tenant_id,
+        risk_id,
+        version,
+        _lifecycle_request(idempotency_key, "transferRiskOwnership", risk_id, version, body),
+        OwnershipTransfer(
+            new_owner_unit_type=DB_UNIT_TYPE[body.new_owner_unit_type],
+            new_owner_unit_id=body.new_owner_unit_id,
+            objective_id=body.objective_id,
+            category_id=body.category_id,
+            reason=body.reason,
+        ),
         _detail_body,
     )
     return mutation_response(result)

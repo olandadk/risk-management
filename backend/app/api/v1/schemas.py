@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import date, datetime
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from pydantic import (
     BaseModel,
@@ -537,3 +537,156 @@ class AssessmentDraftOut(_Out):
 
 class OperationResultOut(_Out):
     success: bool
+
+
+# --------------------------------------------------------------------------- Fase 7
+
+ActionStatusIO = Literal["NOT_STARTED", "IN_PROGRESS", "COMPLETED", "CANCELLED"]
+ActionScopeIO = Literal["COMMON", "LOCAL"]
+FollowUpTypeIO = Literal["OBSERVATION", "DECISION", "STATUS_UPDATE", "FOLLOW_UP", "COMMENT"]
+
+
+def _unique_ids(value: list[uuid.UUID], name: str) -> list[uuid.UUID]:
+    if len(set(value)) != len(value):
+        raise ValueError(f"{name} must be unique")
+    return value
+
+
+class RiskUnitLinkListOut(_Out):
+    items: list[RiskUnitLinkOut]
+    meta: PageMetaOut
+
+
+class RiskUnitLinkCreateIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    unit_type: UnitTypeOut = Field(alias="unitType")
+    unit_id: uuid.UUID = Field(alias="unitId")
+
+
+class RiskTransferIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    new_owner_unit_type: UnitTypeOut = Field(alias="newOwnerUnitType")
+    new_owner_unit_id: uuid.UUID = Field(alias="newOwnerUnitId")
+    objective_id: uuid.UUID = Field(alias="objectiveId")
+    category_id: uuid.UUID = Field(alias="categoryId")
+    reason: str | None = Field(default=None, alias="reason")
+
+
+class MitigatingActionIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    description: NonEmptyText = Field(alias="description")
+    responsible_user_id: uuid.UUID = Field(alias="responsibleUserId")
+    deadline: date = Field(alias="deadline")
+    status: ActionStatusIO = Field(alias="status")
+    expected_effect: NonEmptyText = Field(alias="expectedEffect")
+    scope: ActionScopeIO = Field(alias="scope")
+    local_unit_type: UnitTypeOut | None = Field(default=None, alias="localUnitType")
+    local_unit_id: uuid.UUID | None = Field(default=None, alias="localUnitId")
+    relevant_unit_ids: list[uuid.UUID] = Field(default_factory=list, alias="relevantUnitIds")
+
+    @field_validator("relevant_unit_ids")
+    @classmethod
+    def _unique(cls, value: list[uuid.UUID]) -> list[uuid.UUID]:
+        # 04 `uniqueItems: true`.
+        return _unique_ids(value, "relevantUnitIds")
+
+
+# PATCH-felter uden default i 04: fravær registreres via `model_fields_set`.
+_ABSENT: Any = None
+
+
+class MitigatingActionUpdateIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    # Felterne er ikke nullable i 04: eksplicit null afvises af typen (422).
+    description: NonEmptyText = Field(default=None, alias="description")  # type: ignore[assignment]
+    responsible_user_id: uuid.UUID = Field(  # type: ignore[assignment]
+        default=None, alias="responsibleUserId"
+    )
+    deadline: date = Field(default=None, alias="deadline")  # type: ignore[assignment]
+    status: ActionStatusIO = Field(default=_ABSENT, alias="status")
+    expected_effect: NonEmptyText = Field(  # type: ignore[assignment]
+        default=None, alias="expectedEffect"
+    )
+    relevant_unit_ids: list[uuid.UUID] = Field(default=_ABSENT, alias="relevantUnitIds")
+
+
+class MitigatingActionOut(_Out):
+    id: uuid.UUID
+    risk_id: uuid.UUID
+    description: str
+    responsible_user_id: uuid.UUID
+    responsible_user: UserSummaryOut
+    deadline: date
+    status: ActionStatusIO
+    expected_effect: str
+    scope: ActionScopeIO
+    local_unit_type: UnitTypeOut | None
+    local_unit_id: uuid.UUID | None
+    relevant_unit_ids: list[uuid.UUID]
+    created_at: datetime
+    updated_at: datetime
+    version: int
+
+
+class MitigatingActionListOut(_Out):
+    items: list[MitigatingActionOut]
+    meta: PageMetaOut
+
+
+class FollowUpEntryIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    entry_type: FollowUpTypeIO = Field(alias="entryType")
+    text: NonEmptyText = Field(alias="text")
+
+
+class FollowUpEntryOut(_Out):
+    id: uuid.UUID
+    risk_id: uuid.UUID
+    entry_type: FollowUpTypeIO
+    text: str
+    created_at: datetime
+    created_by: UserSummaryOut
+
+
+class FollowUpEntryListOut(_Out):
+    items: list[FollowUpEntryOut]
+    meta: PageMetaOut
+
+
+class DocumentLinkIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    title: RiskTitle = Field(alias="title")
+    # 04 `format: uri`; den egentlige HTTPS-validering sker i domænet (F7-07).
+    url: NonEmptyText = Field(alias="url")
+    document_type: Annotated[str, StringConstraints(max_length=100)] | None = Field(
+        default=None, alias="documentType"
+    )
+
+
+class DocumentLinkOut(_Out):
+    id: uuid.UUID
+    risk_id: uuid.UUID
+    title: str
+    url: str
+    document_type: str | None
+    created_at: datetime
+    created_by: UserSummaryOut
+
+
+class DocumentLinkListOut(_Out):
+    items: list[DocumentLinkOut]
+    meta: PageMetaOut
+
+
+class LinkedUnitAssessmentOut(_Out):
+    """04 LinkedUnitAssessment (`additionalProperties: false`)."""
+
+    status: Literal["NOT_ASSESSED", "ASSESSED"]
+    unit: UnitRefOut
+    assessment: AssessmentOut | None

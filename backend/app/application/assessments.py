@@ -25,6 +25,7 @@ from app.application.pagination import Page, decode_cursor, make_page
 from app.application.risks import load_readable_risk
 from app.application.tenant_context import TenantContextFactory
 from app.domain.errors import (
+    DomainError,
     FieldIssue,
     NotFoundError,
     PreconditionFailedError,
@@ -173,66 +174,144 @@ class AssessmentService:
             risk = await load_readable_risk(tx, principal, risk_id, with_links=True)
             unit = await _assessment_unit(tx, principal, risk, data.unit_id, data.unit_type)
             require_unit_work(principal, unit.id)
+            return await self._save(
+                tx, principal, risk, unit, request, data, to_body, RiskDeletedError
+            )
 
-            async def mutate() -> tuple[int, JsonBody]:
-                if risk.is_deleted:
-                    raise RiskDeletedError()
-                raise_if_issues(
-                    [
-                        *_rationale_issues(
-                            {
-                                "inherent": data.inherent,
-                                "residual": data.residual,
-                                "target": data.target,
-                            }
-                        ),
-                        *target_issues(data.target is not None, data.target_action_ids),
-                    ]
-                )
-                repo = AssessmentRepository(tx)
-                action_ids = list(dict.fromkeys(data.target_action_ids))
-                if action_ids and await repo.action_ids_for_risk(risk_id, action_ids) != set(
-                    action_ids
-                ):
-                    raise RequestValidationFailedError(
-                        "body.targetActionIds", "Actions must belong to the same risk"
-                    )
-                matrix_version_id = await repo.effective_matrix_version_id(unit.id)
-                if matrix_version_id is None:
-                    raise NoEffectiveMatrixError()
-                values = {
-                    AssessmentType.INHERENT: data.inherent,
-                    AssessmentType.RESIDUAL: data.residual,
-                }
-                if data.target is not None:
-                    values[AssessmentType.TARGET] = data.target
-                assessment_id = await repo.create(
-                    risk_id=risk_id,
-                    unit_id=unit.id,
-                    matrix_version_id=matrix_version_id,
-                    actor_user_id=principal.user_id,
-                    values=values,
-                    target_action_ids=action_ids,
-                )
-                record = await repo.get(assessment_id)
-                if record is None:  # pragma: no cover
-                    raise NotFoundError()
-                correlation_id, request_id = correlation_reference()
-                await append_audit_event(
-                    tx,
-                    actor_user_id=principal.user_id,
-                    action_type=ACTION_RISK_ASSESSMENT_SAVED,
-                    object_type=OBJECT_RISK_ASSESSMENT,
-                    object_id=record.id,
-                    before=None,
-                    after=_assessment_snapshot(record),
-                    correlation_id=correlation_id,
-                    request_id=request_id,
-                    unit_id=unit.id,
-                )
-                return 201, to_body(record)
+    # ------------------------------------------------------------------ tilknyttet enhed (Fase 7)
 
-            return await run_idempotent(tx, request, principal.user_id, mutate)
+    async def _linked_context(
+        self,
+        tx: TenantSession,
+        principal: Principal,
+        unit_type: UnitType,
+        unit_id: uuid.UUID,
+        risk_id: uuid.UUID,
+    ) -> tuple[RiskRecord, UnitRecord]:
+        """F7-08: enheden skal være tilknyttet risikoen (ikke ejer) og synlig – ellers 404."""
+        risk = await load_readable_risk(tx, principal, risk_id, with_links=True)
+        if not any(link.unit.id == unit_id for link in risk.linked_units):
+            raise NotFoundError()
+        return risk, await _assessment_unit(tx, principal, risk, unit_id, unit_type)
+
+    async def get_linked(
+        self,
+        identity: EntraIdentity,
+        selected_tenant_id: uuid.UUID,
+        unit_type: UnitType,
+        unit_id: uuid.UUID,
+        risk_id: uuid.UUID,
+    ) -> tuple[UnitRecord, AssessmentRecord | None]:
+        """LNK-010: enhedens egen seneste vurdering eller `None` (Not Assessed).
+
+        Ejerens vurdering kopieres aldrig til den tilknyttede enhed.
+        """
+        async with self._contexts.open(identity, selected_tenant_id) as (tx, principal):
+            _risk, unit = await self._linked_context(tx, principal, unit_type, unit_id, risk_id)
+            return unit, await AssessmentRepository(tx).current(risk_id, unit.id)
+
+    async def save_linked(
+        self,
+        identity: EntraIdentity,
+        selected_tenant_id: uuid.UUID,
+        unit_type: UnitType,
+        unit_id: uuid.UUID,
+        risk_id: uuid.UUID,
+        request: IdempotentRequest,
+        data: NewAssessment,
+        to_body: Callable[[AssessmentRecord], JsonBody],
+    ) -> MutationResponse:
+        """LNK-004/IAM-008: tilknyttet enheds egen, manuelt gemte vurderingsversion (F7-08)."""
+        async with self._contexts.open(identity, selected_tenant_id) as (tx, principal):
+            risk, unit = await self._linked_context(tx, principal, unit_type, unit_id, risk_id)
+            require_unit_work(principal, unit.id)
+            mismatched = [
+                FieldIssue(path, "Must match the unit in the path")
+                for path, ok in (
+                    ("body.assessmentUnitType", data.unit_type == unit.unit_type),
+                    ("body.assessmentUnitId", data.unit_id == unit.id),
+                )
+                if not ok
+            ]
+            raise_if_issues(mismatched)
+            # Operationen deklarerer ikke 409: slettet risiko → 404 (F7-08, som F6-05).
+            return await self._save(
+                tx, principal, risk, unit, request, data, to_body, NotFoundError
+            )
+
+    async def _save(
+        self,
+        tx: TenantSession,
+        principal: Principal,
+        risk: RiskRecord,
+        unit: UnitRecord,
+        request: IdempotentRequest,
+        data: NewAssessment,
+        to_body: Callable[[AssessmentRecord], JsonBody],
+        deleted_error: type[DomainError],
+    ) -> MutationResponse:
+        """Fælles gemmelogik for ejer- og tilknyttet kontekst (F6-13, F7-08)."""
+        risk_id = risk.id
+
+        async def mutate() -> tuple[int, JsonBody]:
+            if risk.is_deleted:
+                raise deleted_error()
+            raise_if_issues(
+                [
+                    *_rationale_issues(
+                        {
+                            "inherent": data.inherent,
+                            "residual": data.residual,
+                            "target": data.target,
+                        }
+                    ),
+                    *target_issues(data.target is not None, data.target_action_ids),
+                ]
+            )
+            repo = AssessmentRepository(tx)
+            action_ids = list(dict.fromkeys(data.target_action_ids))
+            if action_ids and await repo.action_ids_for_risk(risk_id, action_ids) != set(
+                action_ids
+            ):
+                raise RequestValidationFailedError(
+                    "body.targetActionIds", "Actions must belong to the same risk"
+                )
+            matrix_version_id = await repo.effective_matrix_version_id(unit.id)
+            if matrix_version_id is None:
+                raise NoEffectiveMatrixError()
+            values = {
+                AssessmentType.INHERENT: data.inherent,
+                AssessmentType.RESIDUAL: data.residual,
+            }
+            if data.target is not None:
+                values[AssessmentType.TARGET] = data.target
+            assessment_id = await repo.create(
+                risk_id=risk_id,
+                unit_id=unit.id,
+                matrix_version_id=matrix_version_id,
+                actor_user_id=principal.user_id,
+                values=values,
+                target_action_ids=action_ids,
+            )
+            record = await repo.get(assessment_id)
+            if record is None:  # pragma: no cover
+                raise NotFoundError()
+            correlation_id, request_id = correlation_reference()
+            await append_audit_event(
+                tx,
+                actor_user_id=principal.user_id,
+                action_type=ACTION_RISK_ASSESSMENT_SAVED,
+                object_type=OBJECT_RISK_ASSESSMENT,
+                object_id=record.id,
+                before=None,
+                after=_assessment_snapshot(record),
+                correlation_id=correlation_id,
+                request_id=request_id,
+                unit_id=unit.id,
+            )
+            return 201, to_body(record)
+
+        return await run_idempotent(tx, request, principal.user_id, mutate)
 
     # ------------------------------------------------------------------ kladder
 

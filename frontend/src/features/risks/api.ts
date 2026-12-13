@@ -24,6 +24,10 @@ export type PageMeta = components['schemas']['PageMeta'];
 export type RegisterQuery = NonNullable<operations['listOwnedRisks']['parameters']['query']>;
 export type RegisterSort = NonNullable<RegisterQuery['sort']>;
 export type ActiveStatus = components['schemas']['RiskStatusChange']['status'];
+export type RiskUnitLink = components['schemas']['RiskUnitLink'];
+export type RiskTransfer = components['schemas']['RiskTransfer'];
+export type UnitRef = components['schemas']['UnitRef'];
+export type RegisterKind = 'owned' | 'linked';
 
 export const RISK_STATUSES: readonly RiskStatus[] = ['DRAFT', 'OPEN', 'MITIGATING', 'ACCEPTED', 'CLOSED'];
 export const ACTIVE_STATUSES: readonly ActiveStatus[] = ['OPEN', 'MITIGATING', 'ACCEPTED'];
@@ -33,20 +37,24 @@ export interface UnitScope {
   unitId: string;
 }
 
-export function useOwnedRisks(tenantId: string, unit: UnitScope, query: RegisterQuery) {
+/**
+ * Register (UX-005/UX-006): egne eller tilknyttede risici. De to lister er adskilte (LNK-011);
+ * tilknyttede risici tælles kun hos ejeren (LNK-006). Samme søgning/sortering (F6-08, F7-10).
+ */
+export function useRegisterRisks(tenantId: string, kind: RegisterKind, unit: UnitScope, query: RegisterQuery) {
   const { api } = useServices();
   return useQuery({
-    queryKey: queryKeys.ownedRisks(tenantId, unit.unitId, query),
+    queryKey: kind === 'owned' ? queryKeys.ownedRisks(tenantId, unit.unitId, query) : queryKeys.linkedRisks(tenantId, unit.unitId, query),
     enabled: Boolean(tenantId),
     placeholderData: keepPreviousData,
-    queryFn: async () =>
-      required(
-        (
-          await api.GET('/units/{unitType}/{unitId}/risks', {
-            params: { header: { 'X-Tenant-ID': tenantId }, path: unit, query },
-          })
-        ).data,
-      ),
+    queryFn: async () => {
+      const params = { header: { 'X-Tenant-ID': tenantId }, path: unit, query };
+      return required(
+        kind === 'owned'
+          ? (await api.GET('/units/{unitType}/{unitId}/risks', { params })).data
+          : (await api.GET('/units/{unitType}/{unitId}/linked-risks', { params })).data,
+      );
+    },
   });
 }
 
@@ -187,6 +195,67 @@ export function useSoftDeleteRisk(tenantId: string) {
         body: { reason },
       });
     },
+    onSettled: () => invalidate(),
+  });
+}
+
+/** LNK-002 (F7-02): tilknyt en anden enhed. Kun ejerenheden; API'et validerer igen. */
+export function useCreateRiskLink(tenantId: string, riskId: string) {
+  const { api } = useServices();
+  const invalidate = useInvalidateRisks(tenantId);
+  return useMutation({
+    mutationFn: async ({ unit, idempotencyKey }: { unit: UnitScope; idempotencyKey: string }) =>
+      required(
+        (
+          await api.POST('/risks/{riskId}/links', {
+            params: { header: { 'X-Tenant-ID': tenantId, 'Idempotency-Key': idempotencyKey }, path: { riskId } },
+            body: unit,
+          })
+        ).data,
+      ),
+    onSettled: () => invalidate(),
+  });
+}
+
+/** F7-03: fjern tilknytning. 04 definerer ingen `If-Match` (CLAUDE.md §3-undtagelse). */
+export function useDeleteRiskLink(tenantId: string, riskId: string) {
+  const { api } = useServices();
+  const invalidate = useInvalidateRisks(tenantId);
+  return useMutation({
+    mutationFn: async ({ link }: { link: RiskUnitLink }) => {
+      await api.DELETE('/risks/{riskId}/links/{linkId}', {
+        params: { header: { 'X-Tenant-ID': tenantId }, path: { riskId, linkId: link.id } },
+      });
+    },
+    onSettled: () => invalidate(),
+  });
+}
+
+/** RSK-027 (F7-04): overfør ejerskab; UUID, Risk ID og historik bevares. */
+export function useTransferRisk(tenantId: string) {
+  const { api } = useServices();
+  const invalidate = useInvalidateRisks(tenantId);
+  return useMutation({
+    mutationFn: async ({
+      risk,
+      body,
+      idempotencyKey,
+    }: {
+      risk: Pick<RiskDetail, 'id' | 'version'>;
+      body: RiskTransfer;
+      idempotencyKey: string;
+    }) =>
+      required(
+        (
+          await api.POST('/risks/{riskId}/transfer', {
+            params: {
+              header: { 'X-Tenant-ID': tenantId, 'If-Match': ifMatch(risk.version), 'Idempotency-Key': idempotencyKey },
+              path: { riskId: risk.id },
+            },
+            body,
+          })
+        ).data,
+      ),
     onSettled: () => invalidate(),
   });
 }

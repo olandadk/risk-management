@@ -4,12 +4,15 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from app.application.actions import ActionService
 from app.application.assessments import AssessmentService
 from app.application.catalogs import CatalogService
+from app.application.follow_up import DocumentLinkService, FollowUpService
 from app.application.health import ReadinessService
 from app.application.identity import IdentityService
 from app.application.matrix import MatrixService
 from app.application.members import TenantMemberService
+from app.application.risk_links import RiskLinkService
 from app.application.risks import RiskService
 from app.application.tenants import TenantService
 from app.application.unit_members import UnitMemberService
@@ -82,6 +85,30 @@ def get_assessment_service(request: Request) -> AssessmentService:
     return service
 
 
+def get_risk_link_service(request: Request) -> RiskLinkService:
+    service = request.app.state.risk_link_service
+    assert isinstance(service, RiskLinkService)  # noqa: S101
+    return service
+
+
+def get_action_service(request: Request) -> ActionService:
+    service = request.app.state.action_service
+    assert isinstance(service, ActionService)  # noqa: S101
+    return service
+
+
+def get_follow_up_service(request: Request) -> FollowUpService:
+    service = request.app.state.follow_up_service
+    assert isinstance(service, FollowUpService)  # noqa: S101
+    return service
+
+
+def get_document_link_service(request: Request) -> DocumentLinkService:
+    service = request.app.state.document_link_service
+    assert isinstance(service, DocumentLinkService)  # noqa: S101
+    return service
+
+
 ReadinessServiceDep = Annotated[ReadinessService, Depends(get_readiness_service)]
 IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]
 TenantServiceDep = Annotated[TenantService, Depends(get_tenant_service)]
@@ -93,3 +120,7 @@ CategoryServiceDep = Annotated[CatalogService, Depends(get_category_service)]
 MatrixServiceDep = Annotated[MatrixService, Depends(get_matrix_service)]
 RiskServiceDep = Annotated[RiskService, Depends(get_risk_service)]
 AssessmentServiceDep = Annotated[AssessmentService, Depends(get_assessment_service)]
+RiskLinkServiceDep = Annotated[RiskLinkService, Depends(get_risk_link_service)]
+ActionServiceDep = Annotated[ActionService, Depends(get_action_service)]
+FollowUpServiceDep = Annotated[FollowUpService, Depends(get_follow_up_service)]
+DocumentLinkServiceDep = Annotated[DocumentLinkService, Depends(get_document_link_service)]

@@ -18,6 +18,7 @@ from app.application.audit import (
     ACTION_RISK_CLOSED,
     ACTION_RISK_CREATED,
     ACTION_RISK_DELETED,
+    ACTION_RISK_OWNERSHIP_TRANSFERRED,
     ACTION_RISK_REOPENED,
     ACTION_RISK_RESTORED,
     ACTION_RISK_STATUS_CHANGED,
@@ -62,19 +63,22 @@ from app.infrastructure.db.models import RiskCategory, RiskObjective
 from app.infrastructure.db.repositories.audit import append_audit_event
 from app.infrastructure.db.repositories.catalogs import CatalogRepository
 from app.infrastructure.db.repositories.risks import NewRisk, RiskRecord, RiskRepository
-from app.infrastructure.db.repositories.units import UnitRepository
+from app.infrastructure.db.repositories.units import UnitRecord, UnitRepository
 from app.infrastructure.db.repository import CasOutcome
 from app.infrastructure.db.tenant_session import TenantSession
 
 __all__ = [
     "UNSET",
     "NewDraft",
+    "OwnershipTransfer",
     "RegisterQuery",
     "RiskChanges",
     "RiskService",
     "api_status",
     "db_status",
     "load_readable_risk",
+    "require_catalog_item",
+    "require_target_unit",
     "review_overdue_today",
 ]
 
@@ -113,6 +117,17 @@ class RiskChanges:
     category_id: uuid.UUID | None = UNSET
     owner_user_id: uuid.UUID | None = UNSET
     next_review_date: date | None = UNSET
+
+
+@dataclass(frozen=True, slots=True)
+class OwnershipTransfer:
+    """04 RiskTransfer (RSK-027, F7-04)."""
+
+    new_owner_unit_type: UnitType
+    new_owner_unit_id: uuid.UUID
+    objective_id: uuid.UUID
+    category_id: uuid.UUID
+    reason: str | None
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,7 +170,7 @@ def _require_text(value: str, path: str) -> str:
     return value
 
 
-async def _require_catalog_item(
+async def require_catalog_item(
     tx: TenantSession,
     model: type[RiskObjective] | type[RiskCategory],
     item_id: uuid.UUID,
@@ -173,6 +188,29 @@ async def _require_catalog_item(
         raise RequestValidationFailedError(
             path, "Must reference an active tenant-level or owner-unit catalog item"
         )
+
+
+async def require_target_unit(
+    tx: TenantSession,
+    principal: Principal,
+    unit_type: UnitType,
+    unit_id: uuid.UUID,
+    path: str,
+) -> UnitRecord:
+    """F7-02/F7-04: målenhed for tilknytning eller ejerskifte.
+
+    Enheden skal findes med den angivne type, være aktiv og synlig for kalderen (F4-05).
+    Alle afvisninger giver samme 422, så usynlige enheders eksistens ikke afsløres.
+    """
+    unit = await UnitRepository(tx).get(unit_id)
+    if (
+        unit is None
+        or unit.unit_type != unit_type
+        or not unit.is_active
+        or not can_see_unit(principal, unit.id, unit_is_active=unit.is_active)
+    ):
+        raise RequestValidationFailedError(path, "Must reference an active unit visible to you")
+    return unit
 
 
 async def _require_owner_user(
@@ -288,6 +326,35 @@ class RiskService:
             lambda r: (*prefix, _cursor_value(sort_keys[r.id]), r.business_id, r.id),
         )
 
+    async def list_linked(
+        self,
+        identity: EntraIdentity,
+        selected_tenant_id: uuid.UUID,
+        unit_type: UnitType,
+        unit_id: uuid.UUID,
+        query: RegisterQuery,
+    ) -> Page[RiskRecord]:
+        """UX-006/LNK-011 (F7-10): risici ejet af andre enheder, som enheden er tilknyttet."""
+        after = _decode_register_cursor(query.cursor, query.sort, query.descending)
+        async with self._contexts.open(identity, selected_tenant_id) as (tx, principal):
+            await load_visible_unit(tx, principal, unit_type, unit_id)
+            rows = await RiskRepository(tx).list_linked(
+                unit_id,
+                search=query.search,
+                status=db_status(query.status) if query.status else None,
+                sort=query.sort,
+                descending=query.descending,
+                limit=query.limit,
+                after=after,
+            )
+        sort_keys = {record.id: key for record, key in rows}
+        prefix = [query.sort.value, "desc" if query.descending else "asc"]
+        return make_page(
+            [record for record, _ in rows],
+            query.limit,
+            lambda r: (*prefix, _cursor_value(sort_keys[r.id]), r.business_id, r.id),
+        )
+
     async def list_deleted(
         self,
         identity: EntraIdentity,
@@ -333,11 +400,11 @@ class RiskService:
                 title = _require_text(data.title, "body.title")
                 risk_event = _require_text(data.risk_event, "body.riskEvent")
                 if data.objective_id is not None:
-                    await _require_catalog_item(
+                    await require_catalog_item(
                         tx, RiskObjective, data.objective_id, unit_id, "body.objectiveId"
                     )
                 if data.category_id is not None:
-                    await _require_catalog_item(
+                    await require_catalog_item(
                         tx, RiskCategory, data.category_id, unit_id, "body.categoryId"
                     )
                 if data.owner_user_id is not None:
@@ -393,14 +460,14 @@ class RiskService:
             if changes.objective_id is not UNSET:
                 values["risk_objective_id"] = changes.objective_id
                 if changes.objective_id is not None and changes.objective_id != current_objective:
-                    await _require_catalog_item(
+                    await require_catalog_item(
                         tx, RiskObjective, changes.objective_id, owner_unit_id, "body.objectiveId"
                     )
             current_category = before.category.id if before.category else None
             if changes.category_id is not UNSET:
                 values["risk_category_id"] = changes.category_id
                 if changes.category_id is not None and changes.category_id != current_category:
-                    await _require_catalog_item(
+                    await require_catalog_item(
                         tx, RiskCategory, changes.category_id, owner_unit_id, "body.categoryId"
                     )
             current_owner = before.owner.id if before.owner else None
@@ -430,6 +497,7 @@ class RiskService:
         apply: Callable[[TenantSession, Principal, RiskRecord], Awaitable[LifecycleChange]],
         *,
         allow_deleted: bool = False,
+        audit_extra: dict[str, Any] | None = None,
     ) -> MutationResponse:
         """Fælles ramme: adgang → idempotens → lås → If-Match → regel → CAS → audit."""
         async with self._contexts.open(identity, selected_tenant_id) as (tx, principal):
@@ -449,7 +517,14 @@ class RiskService:
                 values["updated_by"] = principal.user_id
                 await self._cas(tx, risk_id, expected_version, values)
                 after = await self._reload(tx, risk_id)
-                await self._audit(tx, principal, action, after, before=snapshot(before))
+                await self._audit(
+                    tx,
+                    principal,
+                    action,
+                    after,
+                    before=snapshot(before),
+                    after={**snapshot(after), **(audit_extra or {})},
+                )
                 return 200, to_body(after)
 
             return await run_idempotent(tx, request, principal.user_id, mutate)
@@ -592,6 +667,79 @@ class RiskService:
             to_body,
             apply,
             allow_deleted=True,
+        )
+
+    async def transfer(
+        self,
+        identity: EntraIdentity,
+        selected_tenant_id: uuid.UUID,
+        risk_id: uuid.UUID,
+        expected_version: int,
+        request: IdempotentRequest,
+        data: OwnershipTransfer,
+        to_body: Callable[[RiskRecord], JsonBody],
+    ) -> MutationResponse:
+        """RSK-027/LNK-003 (F7-04): ny ejerenhed; UUID, Risk ID og historik bevares.
+
+        `record_risk_history()` skriver `risk_ownership_history`. Objective og kategori skal
+        være gyldige for den nye ejer. Var den nye ejer tilknyttet, fjernes tilknytningen, fordi
+        ejeren ikke også kan være tilknyttet (02). Risikoansvarlig bevares kun, hvis personen er
+        aktivt medlem af den nye ejer (02 `validate_risk_write`).
+        """
+
+        async def apply(
+            tx: TenantSession, principal: Principal, risk: RiskRecord
+        ) -> tuple[str, dict[str, Any]]:
+            repo = RiskRepository(tx)
+            unit = await require_target_unit(
+                tx,
+                principal,
+                data.new_owner_unit_type,
+                data.new_owner_unit_id,
+                "body.newOwnerUnitId",
+            )
+            if unit.id == risk.owner_unit.id:
+                raise RequestValidationFailedError(
+                    "body.newOwnerUnitId", "The new owner unit must differ from the current owner"
+                )
+            await require_catalog_item(
+                tx, RiskObjective, data.objective_id, unit.id, "body.objectiveId"
+            )
+            await require_catalog_item(
+                tx, RiskCategory, data.category_id, unit.id, "body.categoryId"
+            )
+            if risk.status is not RiskStatus.DRAFT:
+                # F7-17 (02 `validate_risk_activation_assessment`): en aktiv risiko kræver en
+                # gemt Inherent+Residual-vurdering fra ejerenheden – også efter ejerskifte.
+                current = (await repo.current_assessments([(risk.id, unit.id)])).get(
+                    (risk.id, unit.id)
+                )
+                values = current.values if current else {}
+                if AssessmentType.INHERENT not in values or AssessmentType.RESIDUAL not in values:
+                    raise RequestValidationFailedError(
+                        "body.newOwnerUnitId",
+                        "An active risk can only be transferred to a unit that has saved its "
+                        "own assessment (Inherent and Residual)",
+                    )
+            if unit.id in await repo.linked_unit_ids(risk.id):
+                await repo.delete_link(risk.id, unit.id)
+            keep_owner = risk.owner is not None and await repo.active_member(unit.id, risk.owner.id)
+            return ACTION_RISK_OWNERSHIP_TRANSFERRED, {
+                "owner_unit_id": unit.id,
+                "risk_objective_id": data.objective_id,
+                "risk_category_id": data.category_id,
+                "owner_user_id": risk.owner.id if keep_owner and risk.owner else None,
+            }
+
+        return await self._lifecycle(
+            identity,
+            selected_tenant_id,
+            risk_id,
+            expected_version,
+            request,
+            to_body,
+            apply,
+            audit_extra={"reason": data.reason},
         )
 
     async def soft_delete(

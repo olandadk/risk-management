@@ -5,11 +5,13 @@ import type { components } from '../../api/generated/schema';
 import { FakeAuthService, json, makeServices, problem } from '../../test/fakes';
 import { renderRoute } from '../../test/render';
 import {
+  action,
   ADA,
   assessment,
   baseHandlers,
   colorOf,
   MATRIX_ID,
+  OTHER_PROJECT_ID,
   page,
   PROJECT_ID,
   rating,
@@ -24,6 +26,7 @@ type AssessmentDraft = components['schemas']['AssessmentDraft'];
 const ZONE_DA = { GREEN: 'Grøn', YELLOW: 'Gul', ORANGE: 'Orange', RED: 'Rød' } as const;
 const CURRENT = `GET /risks/${RISK_ID}/assessments/current`;
 const DRAFTS = `/risks/${RISK_ID}/assessment-drafts`;
+const ACTIONS = `GET /risks/${RISK_ID}/actions`;
 
 function setup(handlers: Record<string, (request: Request) => Response | Promise<Response>>) {
   return makeServices(new FakeAuthService(), {
@@ -167,15 +170,54 @@ describe('UX-009 vurdering', () => {
   });
 
   it('Target Risk kræver eksplicit toggle og kan ikke gemmes uden handlinger (F6-13)', async () => {
-    const { services } = setup({ [CURRENT]: () => json(assessment()) });
+    const { services } = setup({ [CURRENT]: () => json(assessment()), [ACTIONS]: () => page([]) });
     renderRoute(`/u/${PROJECT_ID}/risks/${RISK_ID}/assessment`, { services });
     const user = userEvent.setup();
     await user.click(await screen.findByRole('button', { name: 'Opret ny vurdering' }));
     expect(screen.queryByRole('region', { name: 'Target Risk' })).not.toBeInTheDocument();
     await user.click(screen.getByLabelText('Tilføj Target Risk'));
     expect(screen.getByRole('region', { name: 'Target Risk' })).toBeInTheDocument();
-    expect(screen.getByText(/kræver mindst én planlagt mitigerende handling/)).toBeInTheDocument();
+    expect(screen.getByText(/mindst én planlagt mitigerende handling/)).toBeInTheDocument();
+    expect(await screen.findByText(/Der er ingen planlagte handlinger endnu/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Gem vurdering' })).toBeDisabled();
+  });
+
+  it('Target-handlingsvælger låser »Gem vurdering« op og sender valgte handlinger (F7-12, ophæver F6-18)', async () => {
+    const common = action({ id: 'act-common', description: 'Alternativ leverandør' });
+    const cancelled = action({ id: 'act-cancelled', description: 'Aflyst plan', status: 'CANCELLED' });
+    const foreignLocal = action({
+      id: 'act-foreign',
+      description: 'Anden enheds lokale',
+      scope: 'LOCAL',
+      localUnitType: 'PROJECT',
+      localUnitId: OTHER_PROJECT_ID,
+    });
+    let body: unknown = null;
+    const { services } = setup({
+      [CURRENT]: () => json(assessment()),
+      [ACTIONS]: () => page([common, cancelled, foreignLocal]),
+      [`POST /risks/${RISK_ID}/assessments`]: async (request) => {
+        body = await request.json();
+        return json(assessment({ id: 'v2', versionNumber: 2 }), 201);
+      },
+    });
+    renderRoute(`/u/${PROJECT_ID}/risks/${RISK_ID}/assessment`, { services });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: 'Opret ny vurdering' }));
+    await user.click(screen.getByLabelText('Tilføj Target Risk'));
+    const target = screen.getByRole('region', { name: 'Target Risk' });
+    await pick(user, 'Target Risk', 'Sandsynlighed', '2 Usandsynlig');
+    await pick(user, 'Target Risk', 'Konsekvens', '2 Mindre');
+    await user.type(within(target).getByLabelText(/Begrundelse/), 'Efter handling');
+    const choice = await screen.findByRole('checkbox', { name: /Alternativ leverandør/ });
+    expect(screen.queryByRole('checkbox', { name: /Aflyst plan/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('checkbox', { name: /Anden enheds lokale/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Gem vurdering' })).toBeDisabled();
+    await user.click(choice);
+    expect(screen.getByRole('button', { name: 'Gem vurdering' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Gem vurdering' }));
+    await waitFor(() => expect(body).not.toBeNull());
+    expect(body).toMatchObject({ targetActionIds: ['act-common'], target: { probability: 2, impact: 2 } });
   });
 
   it('skjuler ny vurdering i en anden enheds kontekst (skrivebeskyttet)', async () => {

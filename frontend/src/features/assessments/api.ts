@@ -18,6 +18,14 @@ export type AssessmentDraft = components['schemas']['AssessmentDraft'];
 export type AssessmentDraftUpsert = components['schemas']['AssessmentDraftUpsert'];
 export type PartialRating = components['schemas']['PartialRatingInput'];
 export type RatingInput = components['schemas']['RatingInput'];
+export type LinkedUnitAssessment = components['schemas']['LinkedUnitAssessment'];
+
+/** Vurderingsenheden: ejerenheden (`saveRiskAssessment`) eller en tilknyttet enhed (Fase 7). */
+export interface AssessmentUnit {
+  unitType: UnitType;
+  unitId: string;
+  linked: boolean;
+}
 
 function isNotFound(error: unknown): boolean {
   return error instanceof ApiProblemError && error.kind === 'notFound';
@@ -91,19 +99,48 @@ export function useAssessmentDraft(tenantId: string, riskId: string, unitId: str
   });
 }
 
-export function useSaveAssessment(tenantId: string, riskId: string) {
+/**
+ * LNK-010 (F7-08): den tilknyttede enheds egen vurdering eller `NOT_ASSESSED`. Ejerens vurdering
+ * kopieres aldrig.
+ */
+export function useLinkedAssessment(tenantId: string, riskId: string, unitType: UnitType, unitId: string, enabled = true) {
   const { api } = useServices();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async ({ body, idempotencyKey }: { body: AssessmentCreate; idempotencyKey: string }) =>
+  return useQuery({
+    queryKey: queryKeys.linkedAssessment(tenantId, riskId, unitId),
+    enabled: Boolean(enabled && tenantId && riskId && unitId),
+    queryFn: async (): Promise<LinkedUnitAssessment> =>
       required(
         (
-          await api.POST('/risks/{riskId}/assessments', {
-            params: { header: { 'X-Tenant-ID': tenantId, 'Idempotency-Key': idempotencyKey }, path: { riskId } },
-            body,
+          await api.GET('/units/{unitType}/{unitId}/linked-risks/{riskId}/assessment', {
+            params: { header: { 'X-Tenant-ID': tenantId }, path: { unitType, unitId, riskId } },
           })
         ).data,
       ),
+  });
+}
+
+/** Seneste gemte vurdering for vurderingsenheden (ejer eller tilknyttet); `null` = ingen. */
+export function useUnitAssessment(tenantId: string, riskId: string, unit: AssessmentUnit) {
+  const owner = useCurrentAssessment(unit.linked ? '' : tenantId, riskId, unit.unitType, unit.unitId);
+  const linked = useLinkedAssessment(tenantId, riskId, unit.unitType, unit.unitId, unit.linked);
+  if (!unit.linked) return owner;
+  return { ...linked, data: linked.data === undefined ? undefined : (linked.data.assessment ?? null) };
+}
+
+export function useSaveAssessment(tenantId: string, riskId: string, linked = false) {
+  const { api } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({ body, idempotencyKey }: { body: AssessmentCreate; idempotencyKey: string }): Promise<unknown> => {
+      const header = { 'X-Tenant-ID': tenantId, 'Idempotency-Key': idempotencyKey };
+      if (linked) {
+        const path = { unitType: body.assessmentUnitType, unitId: body.assessmentUnitId, riskId };
+        return required(
+          (await api.POST('/units/{unitType}/{unitId}/linked-risks/{riskId}/assessment', { params: { header, path }, body })).data,
+        );
+      }
+      return required((await api.POST('/risks/{riskId}/assessments', { params: { header, path: { riskId } }, body })).data);
+    },
     // 05 §13.2: gemt vurdering → detalje, historik og register.
     onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.risksRoot(tenantId) }),
   });

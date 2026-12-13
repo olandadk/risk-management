@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useLocation, useNavigate, useOutletContext, useParams } from 'react-router';
 import { fieldErrors, useIdempotencyKey } from '../../api/forms';
 import { Badge } from '../../components/Badge';
-import { EmptyState } from '../../components/EmptyState';
 import { Field } from '../../components/Field';
 import { useFeedback } from '../../components/feedback';
 import { FormErrorSummary } from '../../components/FormErrorSummary';
@@ -15,20 +14,23 @@ import { QueryState } from '../../components/QueryState';
 import { useSession } from '../../contexts/session';
 import { AssessmentHistory } from '../assessments/AssessmentHistory';
 import { AssessmentSection } from '../assessments/AssessmentSection';
+import { ActionsSection } from '../actions/ActionsSection';
 import { useCatalog } from '../catalogs/api';
+import { DocumentsSection } from '../followup/DocumentsSection';
+import { FollowUpLog, FollowUpSection } from '../followup/FollowUpSection';
 import { useUnitMembers } from '../members/api';
 import type { UnitOutletContext } from '../units/UnitLayout';
 import { useRisk, useRiskLifecycle, useUpdateRisk, type RiskDetail } from './api';
 import { activationChecklist, diffForUpdate, formFromRisk, useFormatDate, validateForm, type RiskFormValues } from './helpers';
 import { StatusBadge } from './RiskBadges';
 import { CloseDialog, ReopenDialog, RestoreDialog, StatusDialog, TrashDialog } from './RiskDialogs';
+import { LinkedUnitsPanel, TransferDialog } from './RiskOwnershipPanels';
 
-/** Sektioner i UX-008 (deep-link via URL). Handlinger, opfølgning og dokumenter: senere faser. */
+/** Sektioner i UX-008 (deep-link via URL). */
 const SECTIONS = ['overview', 'assessment', 'actions', 'followup', 'documents', 'history'] as const;
 type Section = (typeof SECTIONS)[number];
-const LATER: Partial<Record<Section, string>> = { actions: '7', followup: '7', documents: '7' };
 
-type Dialog = 'status' | 'close' | 'reopen' | 'trash' | 'restore' | null;
+type Dialog = 'status' | 'close' | 'reopen' | 'trash' | 'restore' | 'transfer' | null;
 
 function isSection(value: string | undefined): value is Section {
   return (SECTIONS as readonly string[]).includes(value ?? '');
@@ -52,7 +54,9 @@ function RiskDetailView({ risk, section }: { risk: RiskDetail; section: Section 
   const { activeTenant } = useSession();
   const { unit } = useOutletContext<UnitOutletContext>();
   const [dialog, setDialog] = useState<Dialog>(null);
+  // F7-16: ejer- eller tilknyttet kontekst bestemmes af enheden i URL'en.
   const owned = risk.ownerUnit.id === unit.id;
+  const contextUnit = { id: unit.id, unitType: unit.unitType, code: unit.code, name: unit.name };
   // Kun ejerkonteksten redigerer fælles risikodata (UX-A07); slettede risici er låste (DEL-002).
   const editable = owned && !risk.isDeleted;
   const base = `/u/${unit.id}/risks/${risk.id}`;
@@ -95,6 +99,11 @@ function RiskDetailView({ risk, section }: { risk: RiskDetail; section: Section 
           <p>{t('risk.closedBanner', { date: formatDate(risk.closedAt), reason: risk.closureReason })}</p>
         </div>
       ) : null}
+      {!owned ? (
+        <div className="notice" role="note">
+          <p>{t('risk.linkedContext', { unit: risk.ownerUnit.name })}</p>
+        </div>
+      ) : null}
 
       <nav className="tabs" aria-label={t('risk.sections')}>
         {SECTIONS.map((key) => (
@@ -113,13 +122,29 @@ function RiskDetailView({ risk, section }: { risk: RiskDetail; section: Section 
         <>
           {risk.isDraft && editable ? <ActivationPanel risk={risk} /> : null}
           <OverviewForm risk={risk} editable={editable} />
+          <LinkedUnitsPanel risk={risk} editable={editable} />
         </>
       ) : section === 'assessment' ? (
-        <AssessmentSection risk={risk} editable={editable} />
-      ) : section === 'history' ? (
-        <AssessmentHistory risk={risk} />
+        <AssessmentSection risk={risk} editable={editable} contextUnit={contextUnit} />
+      ) : section === 'actions' ? (
+        <ActionsSection risk={risk} contextUnit={contextUnit} />
+      ) : section === 'followup' ? (
+        <FollowUpSection risk={risk} writable={editable} />
+      ) : section === 'documents' ? (
+        <DocumentsSection risk={risk} writable={editable} />
       ) : (
-        <EmptyState title={t('risk.section.later', { phase: LATER[section] })} body={t('risk.section.laterBody')} />
+        <>
+          <AssessmentHistory risk={risk} />
+          {/* UX-013 visning 2 (F7-15): opfølgningsloggen read-only; auditspor følger i Fase 8. */}
+          <section className="panel" aria-labelledby="history-followup-title">
+            <div className="panel__header">
+              <h2 id="history-followup-title" className="panel__title">
+                {t('followUp.title')}
+              </h2>
+            </div>
+            <FollowUpLog risk={risk} />
+          </section>
+        </>
       )}
 
       {dialog === 'status' ? <StatusDialog risk={risk} onClose={() => setDialog(null)} /> : null}
@@ -129,6 +154,13 @@ function RiskDetailView({ risk, section }: { risk: RiskDetail; section: Section 
         <TrashDialog risk={risk} onClose={() => setDialog(null)} onDone={() => navigate(`/u/${unit.id}/risks`)} />
       ) : null}
       {dialog === 'restore' ? <RestoreDialog risk={risk} onClose={() => setDialog(null)} onDone={() => undefined} /> : null}
+      {dialog === 'transfer' ? (
+        <TransferDialog
+          risk={risk}
+          onClose={() => setDialog(null)}
+          onDone={(next) => navigate(`/u/${next.id}/risks/${risk.id}`)}
+        />
+      ) : null}
     </>
   );
 }
@@ -153,6 +185,9 @@ function RiskActions({ risk, onOpen }: { risk: RiskDetail; onOpen(dialog: Dialog
           {t('risk.action.reopen')}
         </button>
       ) : null}
+      <button type="button" className="button" onClick={() => onOpen('transfer')}>
+        {t('risk.action.transfer')}
+      </button>
       <button type="button" className="button button--danger" onClick={() => onOpen('trash')}>
         {t('risk.action.trash')}
       </button>

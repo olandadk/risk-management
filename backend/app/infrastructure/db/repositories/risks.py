@@ -17,6 +17,8 @@ from sqlalchemy import (
     Select,
     and_,
     case,
+    delete,
+    exists,
     func,
     insert,
     literal,
@@ -30,7 +32,9 @@ from sqlalchemy.orm import aliased
 from app.domain.risks import NULL_REVIEW_SENTINEL, NULL_SCORE_SENTINEL, RegisterSort
 from app.infrastructure.db.enums import AssessmentType, RiskStatus, RiskZone, UnitType, UserStatus
 from app.infrastructure.db.models import (
+    ActionUnitLink,
     MatrixCell,
+    MitigatingAction,
     OrganizationalUnit,
     Risk,
     RiskAssessment,
@@ -56,6 +60,7 @@ _UPDATABLE = frozenset(
         "risk_objective_id",
         "risk_category_id",
         "owner_user_id",
+        "owner_unit_id",
         "next_review_date",
         "status",
         "closed_at",
@@ -433,9 +438,60 @@ class RiskRepository:
         after: tuple[Any, str, uuid.UUID] | None,
     ) -> list[tuple[RiskRecord, Any]]:
         """REG-001–REG-007, REG-009: ejede, ikke-slettede risici inkl. kladder og lukkede."""
+        return await self._register(
+            Risk.owner_unit_id == unit_id,
+            search=search,
+            status=status,
+            sort=sort,
+            descending=descending,
+            limit=limit,
+            after=after,
+        )
+
+    async def list_linked(
+        self,
+        unit_id: uuid.UUID,
+        *,
+        search: str | None,
+        status: RiskStatus | None,
+        sort: RegisterSort,
+        descending: bool,
+        limit: int,
+        after: tuple[Any, str, uuid.UUID] | None,
+    ) -> list[tuple[RiskRecord, Any]]:
+        """LNK-011/UX-006 (F7-10): ikke-slettede risici, som enheden er tilknyttet, men ikke ejer.
+
+        Vurderingsfelterne er ejerens (F6-09); risikoen tælles kun hos ejeren (LNK-006).
+        """
+        linked = exists().where(
+            RiskUnitLink.tenant_id == Risk.tenant_id,
+            RiskUnitLink.risk_id == Risk.id,
+            RiskUnitLink.unit_id == unit_id,
+        )
+        return await self._register(
+            linked,
+            search=search,
+            status=status,
+            sort=sort,
+            descending=descending,
+            limit=limit,
+            after=after,
+        )
+
+    async def _register(
+        self,
+        scope: ColumnElement[bool],
+        *,
+        search: str | None,
+        status: RiskStatus | None,
+        sort: RegisterSort,
+        descending: bool,
+        limit: int,
+        after: tuple[Any, str, uuid.UUID] | None,
+    ) -> list[tuple[RiskRecord, Any]]:
         key = register_sort_expr(sort)
         stmt = self._select().add_columns(key.label("sort_key"))
-        stmt = stmt.where(Risk.owner_unit_id == unit_id, Risk.deleted_at.is_(None))
+        stmt = stmt.where(scope, Risk.deleted_at.is_(None))
         if status is not None:
             stmt = stmt.where(Risk.status == status)
         if search:
@@ -510,6 +566,51 @@ class RiskRepository:
                 values=values,
             )
         return grouped
+
+    # ------------------------------------------------------------------ tilknytninger (Fase 7)
+
+    async def get_link(self, risk_id: uuid.UUID, link_id: uuid.UUID) -> LinkRecord | None:
+        return next((link for link in await self.links(risk_id) if link.id == link_id), None)
+
+    async def create_link(
+        self, risk_id: uuid.UUID, unit_id: uuid.UUID, actor_user_id: uuid.UUID
+    ) -> uuid.UUID:
+        """LNK-002: ny tilknytning. `validate_risk_unit_link` afviser ejeren (sidste værn)."""
+        stmt = (
+            insert(RiskUnitLink)
+            .values(
+                tenant_id=self._tenant_id,
+                risk_id=risk_id,
+                unit_id=unit_id,
+                linked_by=actor_user_id,
+            )
+            .returning(RiskUnitLink.id)
+        )
+        return (await self._tx.session.execute(stmt)).scalar_one()
+
+    async def delete_link(self, risk_id: uuid.UUID, unit_id: uuid.UUID) -> None:
+        """F7-03: fjern tilknytningen og fælles handlingers relevans for enheden.
+
+        Gemte vurderinger, lokale handlinger og historik bevares uændret.
+        """
+        common_actions = select(MitigatingAction.id).where(
+            MitigatingAction.tenant_id == self._tenant_id,
+            MitigatingAction.risk_id == risk_id,
+        )
+        await self._tx.session.execute(
+            delete(ActionUnitLink).where(
+                ActionUnitLink.tenant_id == self._tenant_id,
+                ActionUnitLink.unit_id == unit_id,
+                ActionUnitLink.action_id.in_(common_actions),
+            )
+        )
+        await self._tx.session.execute(
+            delete(RiskUnitLink).where(
+                RiskUnitLink.tenant_id == self._tenant_id,
+                RiskUnitLink.risk_id == risk_id,
+                RiskUnitLink.unit_id == unit_id,
+            )
+        )
 
     # ------------------------------------------------------------------ validering
 

@@ -3,12 +3,15 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    actions,
     assessments,
     catalogs,
+    follow_up,
     health,
     identity,
     matrix,
     members,
+    risk_links,
     risks,
     tenants,
     unit_members,
@@ -28,3 +31,7 @@ api_router.include_router(catalogs.router)
 api_router.include_router(matrix.router)
 api_router.include_router(risks.router)
 api_router.include_router(assessments.router)
+api_router.include_router(risk_links.router)
+api_router.include_router(actions.router)
+api_router.include_router(follow_up.follow_up_router)
+api_router.include_router(follow_up.documents_router)
