@@ -57,6 +57,8 @@ async def test_admin_completes_onboarding_and_it_is_audited(
     admin = admin_of(tenant)
     assert await _completed_at(session_factory, tenant) is None
     before = (await api.get(f"{V}/tenants/{_tid(tenant)}", headers=admin.headers())).json()
+    # F11-01: getTenant eksponerer status (null før guiden er afsluttet/sprunget over).
+    assert before["onboardingCompletedAt"] is None
 
     response = await api.post(_url(tenant), headers=admin.post(), json={"skipped": False})
 
@@ -70,6 +72,10 @@ async def test_admin_completes_onboarding_and_it_is_audited(
     # tenants.row_version øges af triggeren, så klientens If-Match-cache skal opdateres.
     after = (await api.get(f"{V}/tenants/{_tid(tenant)}", headers=admin.headers())).json()
     assert after["version"] == before["version"] + 1
+    _validate(openapi_spec, "/tenants/{tenantId}", "get", httpx.Response(200, json=after))
+    stored = await _completed_at(session_factory, tenant)
+    assert stored is not None
+    assert datetime.fromisoformat(after["onboardingCompletedAt"]) == stored
 
 
 async def test_skip_and_reopen_record_latest_time(

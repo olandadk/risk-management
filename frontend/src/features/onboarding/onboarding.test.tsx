@@ -249,6 +249,68 @@ describe('UnsavedChangesGuard (05 §6.3)', () => {
   });
 });
 
+describe('tilbud ved første login (ONB-002, F11-01)', () => {
+  const pending = (handlers: Record<string, Handler> = {}) =>
+    setup({
+      [`GET /tenants/${TENANT_A}`]: () => json({ ...tenant(TENANT_A, 'Alpha A/S'), onboardingCompletedAt: null }),
+      ...handlers,
+    });
+
+  it('tilbydes virksomhedsadministrator, når onboardingCompletedAt er null', async () => {
+    renderRoute(`/u/${PROJECT_ID}/dashboard`, { services: pending().services });
+    const offer = await screen.findByRole('region', { name: 'Kom godt i gang med opsætningsguiden' });
+    expect(within(offer).getByRole('link', { name: 'Start opsætningsguiden' })).toHaveAttribute('href', '/onboarding');
+
+    await userEvent.click(within(offer).getByRole('link', { name: 'Start opsætningsguiden' }));
+    expect(await stepHeading('Trin 1 af 7: Virksomhedsoplysninger')).toBeInTheDocument();
+    // Ikke dobbelt på selve guiden.
+    expect(screen.queryByRole('region', { name: 'Kom godt i gang med opsætningsguiden' })).not.toBeInTheDocument();
+  });
+
+  it('»Spring guiden over« kalder completeTenantOnboarding og skjuler tilbuddet', async () => {
+    let completedAt: string | null = null;
+    const { services, requests } = pending({
+      [`GET /tenants/${TENANT_A}`]: () =>
+        json({ ...tenant(TENANT_A, 'Alpha A/S'), onboardingCompletedAt: completedAt }),
+      [COMPLETE]: () => {
+        completedAt = '2026-12-13T10:00:00Z';
+        return json({ success: true });
+      },
+    });
+    renderRoute('/select-unit', { services });
+    const offer = await screen.findByRole('region', { name: 'Kom godt i gang med opsætningsguiden' });
+    await userEvent.click(within(offer).getByRole('button', { name: 'Spring guiden over' }));
+    expect(await screen.findByText(/Opsætningsguiden er sprunget over/)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: 'Kom godt i gang med opsætningsguiden' })).not.toBeInTheDocument(),
+    );
+    const post = requests.find((r) => r.url.endsWith('/onboarding/complete')) as Request;
+    expect(await post.json()).toEqual({ skipped: true });
+    expect(post.headers.get('Idempotency-Key')).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
+  it('tilbydes ikke, når guiden er afsluttet, eller for almindelige medlemmer', async () => {
+    renderRoute(`/u/${PROJECT_ID}/dashboard`, {
+      services: setup({
+        [`GET /tenants/${TENANT_A}`]: () =>
+          json({ ...tenant(TENANT_A, 'Alpha A/S'), onboardingCompletedAt: '2026-12-13T10:00:00Z' }),
+      }).services,
+    });
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByText('Kom godt i gang med opsætningsguiden')).not.toBeInTheDocument();
+  });
+
+  it('tilbydes ikke et medlem, selv om guiden ikke er afsluttet', async () => {
+    const { services, requests } = pending({
+      'GET /me': () => json(me({ tenants: [{ id: TENANT_A, name: 'Alpha A/S', tenantRole: 'MEMBER', preferredLanguage: 'da' }] })),
+    });
+    renderRoute('/select-unit', { services });
+    expect(await screen.findByRole('heading', { level: 1 })).toBeInTheDocument();
+    await waitFor(() => expect(requests.some((r) => r.url.endsWith(`/tenants/${TENANT_A}`))).toBe(true));
+    expect(screen.queryByText('Kom godt i gang med opsætningsguiden')).not.toBeInTheDocument();
+  });
+});
+
 describe('navigations-drawer (05 §11.4)', () => {
   it('knappen angiver aria-expanded, Escape lukker og returnerer fokus, navigation lukker', async () => {
     renderRoute('/onboarding', { services: setup().services });

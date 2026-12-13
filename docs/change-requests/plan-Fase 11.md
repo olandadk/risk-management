@@ -193,3 +193,18 @@ De er uændrede, bekræftet af Gate A og `git diff`.
 - **Kode:** revertér fase-commit'en.
 - **Database:** der er ingen migration. Allerede skrevne `audit_events` af typen `tenant.onboarding_*` er append-only og bliver stående. `tenants.onboarding_completed_at` kan blive stående, fordi intet læser den.
 - **Frontend:** revert fjerner ruten og menupunktet. Der er ingen persisteret klienttilstand.
+
+---
+
+## 11. Tillæg: F11-01 godkendt af produktejer (2026-12-13)
+
+- **04:** valgfrit `onboardingCompletedAt` (`date-time`, nullable, readOnly) på `Tenant`.
+  - Hashen er opdateret i 06 §2.1 med provenansnote, og 06's nye hash er opdateret i `scripts/contract-lock.sha256`.
+  - `TenantSummary`/`MeContext` er uændrede (se CR-filen).
+- **Backend:** `TenantRecord`, `TenantConfigRepository.get` og `TenantOut` returnerer feltet. Integrationstesten validerer `getTenant` mod 04 før og efter afslutning.
+- **Frontend:**
+  - Klienten er regenereret (`api:generate`).
+  - Ny `features/onboarding/OnboardingOffer.tsx` i `AppShell` (ONB-002).
+  - `TODO-CONTRACT: F11-01` er fjernet fra `OnboardingPage.tsx`, og der er nye i18n-nøgler `onboarding.offer.*` (da/en).
+  - 4 nye tests: tilbud vist og start; spring over; skjult, når guiden er afsluttet; skjult for medlem. Frontend i alt 202 passed, backend 831 passed.
+- **Register og CR:** F11-01 er LØST. Der er ingen åbne TODO-CONTRACT-punkter fra Fase 11.

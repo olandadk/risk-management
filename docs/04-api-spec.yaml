@@ -2910,6 +2910,12 @@ components:
         createdAt:
           type: string
           format: date-time
+        onboardingCompletedAt:
+          type: string
+          format: date-time
+          nullable: true
+          readOnly: true
+          description: Time the setup guide (UX-022) was last completed or skipped via completeTenantOnboarding; null until then (ONB-002, CR-2026-12-13-fase11-ux-completion F11-01).
         version:
           type: integer
           minimum: 1

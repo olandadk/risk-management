@@ -1053,6 +1053,11 @@ export interface components {
             branding: components["schemas"]["Branding"];
             /** Format: date-time */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description Time the setup guide (UX-022) was last completed or skipped via completeTenantOnboarding; null until then (ONB-002, CR-2026-12-13-fase11-ux-completion F11-01).
+             */
+            readonly onboardingCompletedAt?: string | null;
             version: number;
         };
         TenantUpdate: {

@@ -37,6 +37,7 @@ def _to_out(record: TenantRecord) -> TenantOut:
         is_active=record.is_active,
         branding=BrandingOut(logo_url=record.logo_url, primary_color=record.primary_color),
         created_at=record.created_at,
+        onboarding_completed_at=record.onboarding_completed_at,
         version=record.version,
     )
 

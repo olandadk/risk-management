@@ -1,10 +1,10 @@
 # CR-2026-12-13-fase11-ux-completion
 
-Status: **Registreret**. F11-01 er et åbent TODO-CONTRACT, der kræver produktejerens beslutning; F11-02–F11-07 er fortolkninger. · Fase: 11 · Dato: 2026-12-13 · Plan: `docs/change-requests/plan-Fase 11.md`.
+Status: **Godkendt**. F11-01 er godkendt af produktejer 2026-12-13 og lukket med ændring af 04; F11-02–F11-07 er fortolkninger. · Fase: 11 · Dato: 2026-12-13 · Plan: `docs/change-requests/plan-Fase 11.md`.
 
-**Kontraktændringer: nej.**
-- 01, 02, 02b, 03, 04, 05, 06 og 07 er uændrede, og `scripts/contract-lock.sha256` er uændret.
-- Der er ingen ny Alembic-migration (head `0006`).
+**Kontraktændringer: ja, kun 04 (F11-01).**
+- 04: valgfrit `onboardingCompletedAt` (`date-time`, `nullable`, `readOnly`) på `Tenant`. Hashen er opdateret i 06 §2.1 (provenansnote), og 06's hash er opdateret i `scripts/contract-lock.sha256`.
+- 01, 02, 02b, 03, 05 og 07 er uændrede. Der er ingen ny Alembic-migration (head `0006`); feltet læses fra den eksisterende kolonne `tenants.onboarding_completed_at`.
 
 Fase 11 implementerer `completeTenantOnboarding` (`POST /tenants/{tenantId}/onboarding/complete`), som F5-11 havde allokeret hertil. Desuden leveres opsætningsguiden UX-022 på `/onboarding` med menupunktet »Opsætningsguide« (05 §4.3 pkt. 7).
 
@@ -13,11 +13,11 @@ Fase 11 tilføjer også følgende fælles UX-komponenter:
 - navigations-drawer på smalle skærme (05 §11.4);
 - en automatiseret port mod hardkodede labels og manglende i18n-nøgler (06 §6 Fase 11 exit-kriterie, Gate D).
 
-## Åbent kontraktpunkt
+## Kontraktpunkt (godkendt og lukket 2026-12-13)
 
 | ID | Hul | Konsekvens og forslag |
 |---|---|---|
-| `F11-01` | ONB-002 og 05 §7.22/§8.1 pkt. 8 kræver, at guiden **tilbydes ved første login**. 04 eksponerer imidlertid ikke `tenants.onboarding_completed_at`: `Tenant`, `TenantSummary` og `MeContext` har intet felt, og der findes ingen læseoperation. Frontend kan derfor ikke afgøre, om guiden er afsluttet eller sprunget over. | **Stoppet:** den automatiske visning er ikke implementeret (`TODO-CONTRACT: F11-01` i `OnboardingPage.tsx`). Guiden nås via menuen og kan springes over og genåbnes (ONB-003/004, UX-A40). **Forslag:** tilføj `onboardingCompletedAt` (`date-time`, nullable, readOnly) til 04 `Tenant`. Frontend kan så vise guiden for TENANT_ADMIN, når feltet er `null`. Kræver CR efter 06 §11.3 (04 → klient → 05). |
+| `F11-01` (LØST) | ONB-002 og 05 §7.22/§8.1 pkt. 8 kræver, at guiden **tilbydes ved første login**. 04 eksponerer imidlertid ikke `tenants.onboarding_completed_at`: `Tenant`, `TenantSummary` og `MeContext` har intet felt, og der findes ingen læseoperation. Frontend kan derfor ikke afgøre, om guiden er afsluttet eller sprunget over. | **Beslutning (produktejer 2026-12-13):** `onboardingCompletedAt` er tilføjet til 04 `Tenant` og returneres af `getTenant`/`updateTenant`. `TenantSummary`/`MeContext` er ikke ændret: `getTenant` kaldes allerede ved hvert tenantvalg (topbjælkens tenantkontekst), og en ændring af `MeContext` ville kræve ændring af SQL-funktionen `resolve_identity_tenants`. Klienten er regenereret. `OnboardingOffer` viser en ikke-blokerende meddelelse over sidens indhold for TENANT_ADMIN, når feltet er `null`, med »Start opsætningsguiden« og »Spring guiden over« (`completeTenantOnboarding` med `skipped: true`). Meddelelsen vises ikke på `/onboarding`, og `TODO-CONTRACT: F11-01` er fjernet. 05 er uændret, fordi 05 §7.22/§8.1 allerede beskriver adfærden. |
 
 ## Fortolkninger (uden kontraktændring)
 

@@ -1036,6 +1036,11 @@
       "activeCount_one": "{{count}} aktiv",
       "activeCount_other": "{{count}} aktive",
       "reopen": "Du kan altid åbne guiden igen under »Opsætningsguide« i menuen."
+    },
+    "offer": {
+      "title": "Kom godt i gang med opsætningsguiden",
+      "body": "Virksomhedens fælles opsætning er ikke gennemgået endnu. Guiden hjælper dig med virksomhedsoplysninger, risikomatrice, kategorier og Risk Objectives. Du kan springe den over og åbne den igen senere fra menuen.",
+      "start": "Start opsætningsguiden"
     }
   }
 }

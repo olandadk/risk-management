@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Outlet, useLocation } from 'react-router';
 import { useSession } from '../contexts/session';
+import { OnboardingOffer } from '../features/onboarding/OnboardingOffer';
 import { FeedbackProvider } from './FeedbackRegion';
 import { LanguageSwitcher } from './LanguageSwitcher';
 import { SideNav } from './SideNav';
@@ -61,6 +62,7 @@ export function AppShell() {
           }}
         />
         <main id="main-content" className="content" tabIndex={-1}>
+          <OnboardingOffer />
           <Outlet />
         </main>
       </div>

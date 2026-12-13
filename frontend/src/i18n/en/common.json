@@ -1036,6 +1036,11 @@
       "activeCount_one": "{{count}} active",
       "activeCount_other": "{{count}} active",
       "reopen": "You can always reopen the guide under “Setup guide” in the menu."
+    },
+    "offer": {
+      "title": "Get started with the setup guide",
+      "body": "Your company's shared setup has not been reviewed yet. The guide helps you with company details, risk matrix, categories and Risk Objectives. You can skip it and reopen it later from the menu.",
+      "start": "Start setup guide"
     }
   }
 }

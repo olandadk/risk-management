@@ -28,6 +28,7 @@ class TenantRecord:
     logo_url: str | None
     primary_color: str | None
     created_at: datetime
+    onboarding_completed_at: datetime | None
     version: int
 
 
@@ -48,6 +49,7 @@ class TenantConfigRepository:
                     Tenant.entra_directory_id,
                     Tenant.status,
                     Tenant.created_at,
+                    Tenant.onboarding_completed_at,
                     Tenant.row_version,
                     TenantBranding.logo_url,
                     TenantBranding.primary_color,
@@ -66,6 +68,7 @@ class TenantConfigRepository:
             logo_url=row.logo_url,
             primary_color=row.primary_color,
             created_at=row.created_at,
+            onboarding_completed_at=row.onboarding_completed_at,
             version=int(row.row_version),
         )
 

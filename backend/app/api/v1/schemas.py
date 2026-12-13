@@ -61,6 +61,8 @@ class TenantOut(_Out):
     is_active: bool
     branding: BrandingOut
     created_at: datetime
+    # F11-01: readOnly; null indtil guiden er afsluttet eller sprunget over (ONB-002).
+    onboarding_completed_at: datetime | None
     version: int
 
 

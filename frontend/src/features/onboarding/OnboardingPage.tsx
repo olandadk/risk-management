@@ -4,9 +4,8 @@
  * Kun virksomhedsadministrator (ruten ligger under `RequireTenantAdmin`; API'et er autoritativt).
  * Hvert trin gemmer direkte mod sit domæne-endpoint og genbruger Fase 5's editorer; guiden
  * afsluttes eller springes over med `completeTenantOnboarding` og kan altid genåbnes fra menuen.
- *
- * TODO-CONTRACT: F11-01 – 04 eksponerer ikke onboardingstatus, så guiden kan ikke tilbydes
- * automatisk ved første login (ONB-002, 05 §8.1 pkt. 8). Den nås via menupunktet.
+ * Tilbuddet ved første login (ONB-002) vises af `OnboardingOffer` ud fra
+ * `Tenant.onboardingCompletedAt` (F11-01).
  */
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';

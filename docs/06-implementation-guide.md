@@ -38,7 +38,7 @@ Følgende filer udgør den godkendte baseline for denne vejledning:
 | `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `3a6806bda06da689896f6a66f6a1bc0cb217472604dc7119378bfa75646280a6` |
 | `02b-database-roles.sql` | PostgreSQL-rollebootstrap: identity definer/resolver og runtime-rolle | `ebcfb24af4c47fd1bfac8e404cd713a7db8f379b00c5a7e63eb9d9a1e5dfa1ed` |
 | `03-architecture.md` | Teknologistak, komponenter, sikkerhed, drift og deployment | `43fae6cd1c7f4651e31bf710e9f30bfb642d92711921af8409f9802e44e240af` |
-| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `08ec5c2474f1464ca3bf112973ea417a2291be95eb46208bf3a79b2fe24f6ff7` |
+| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `5a11b161110b23fef7b5f30d7a79ca3fef098d5e9e022fe702461df0b9490343` |
 | `05-ux-spec.md` | Informationsarkitektur, skærme, interaktioner, brugerflows og UX-accept | `33dd5067afc78a43b9c2d2e743a279734db157a03833f2cd7c00fc7caee70ef9` |
 
 Den konsoliderede `03-architecture.md` er eneste gældende arkitekturbaseline. De to tidligere versioner er historiske og må ikke bruges til kodegenerering. Referencer og hash er opdateret ved denne revision.
@@ -58,6 +58,8 @@ Hash for `02-database-schema.sql` er genberegnet ved `CR-2026-12-12-fase5-catalo
 Hashes for `02-database-schema.sql` og `04-api-spec.yaml` er genberegnet ved `CR-2026-12-12-fase6-risks` (godkendt af produktejer 2026-12-13). F6-10: `v_effective_matrix_versions` prioriterer en aktiv lokal matrixkonfiguration før tenantstandarden (samme logik som F5-13). Rettelsen rulles ud med Alembic-revision `0006`; revision `0001`–`0005` er uændrede. F6-11: valgfrie, nullable `deletedAt` og `deletedBy` på `RiskSummary` (arves af `RiskDetail`) til papirkurven (UX-016).
 
 Hashes for `04-api-spec.yaml` og `05-ux-spec.md` er genberegnet ved `CR-2026-12-13-fase7-crossunit` (godkendt af produktejer 2026-12-13). F7-09: `409` (`Conflict`) er tilføjet som fejlrespons på `createFollowUpEntry`, `createDocumentLink` og `saveLinkedUnitAssessment` (genbrugt `Idempotency-Key` med anden body; manglende gældende matrix ved tilknyttet vurdering). F7-11: kolonnen »Næste lokale revurdering« er fjernet fra UX-006, da MVP-datamodellen ikke har en lokal revurderingsdato pr. tilknyttet enhed. Ingen SQL- eller migrationsændring.
+
+Hash for `04-api-spec.yaml` er genberegnet ved `CR-2026-12-13-fase11-ux-completion` (F11-01, godkendt af produktejer 2026-12-13): valgfrit, nullable og readOnly `onboardingCompletedAt` på `Tenant`, så opsætningsguiden kan tilbydes virksomhedsadministratoren ved første login (ONB-002). Feltet læses fra den eksisterende kolonne `tenants.onboarding_completed_at`; ingen SQL- eller migrationsændring. `TenantSummary`/`MeContext` er uændrede, da `getTenant` allerede kaldes ved tenantvalg.
 
 ### 2.2 Kontraktbaseline
 
