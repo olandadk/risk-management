@@ -19,13 +19,31 @@ UNMATCHED_ROUTE = "<unmatched>"
 
 
 def route_template(scope: Scope) -> str:
-    """Rute-template (fx `/api/v1/units/{unitType}/{unitId}/dashboard/summary`)."""
+    """Rute-template (fx `/api/v1/units/{unitType}/{unitId}/dashboard/summary`).
+
+    Kaldes efter routing. Routeren lægger den matchede route og dens `path_params` i scope.
+    FastAPI ≥ 0.16x bevarer inkluderede routere som indlejrede objekter, så topniveauet har ingen
+    `APIRoute` at matche mod. Templaten er routens `path_format`. Et evt. præfiks (fx `/api/v1`)
+    udledes ved at fjerne den konkrete rutesti fra request-stien; det indeholder ingen ID'er.
+    """
+    route = scope.get("route")
+    template = getattr(route, "path_format", None)
+    if isinstance(template, str):
+        params = {k: str(v) for k, v in (scope.get("path_params") or {}).items()}
+        try:
+            concrete = template.format(**params)
+        except (KeyError, IndexError, ValueError):
+            return template
+        path = str(scope.get("path", ""))
+        return path[: len(path) - len(concrete)] + template if path.endswith(concrete) else template
     app = scope.get("app")
     router = getattr(app, "router", None)
-    for route in getattr(router, "routes", []):
-        match, _ = route.matches(scope)
+    for candidate in getattr(router, "routes", []):
+        match, _ = candidate.matches(scope)
         if match is Match.FULL:
-            return str(getattr(route, "path", UNMATCHED_ROUTE))
+            return str(
+                getattr(candidate, "path_format", getattr(candidate, "path", UNMATCHED_ROUTE))
+            )
     return UNMATCHED_ROUTE
 
 

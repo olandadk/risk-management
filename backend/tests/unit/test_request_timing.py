@@ -4,7 +4,7 @@ import logging
 import uuid
 
 import pytest
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
 from fastapi.testclient import TestClient
 
 from app.core.correlation import CorrelationIdMiddleware
@@ -51,3 +51,49 @@ def test_unmatched_route_is_not_logged_verbatim(caplog: pytest.LogCaptureFixture
     (fields,) = _records(caplog)
     assert fields["route"] == UNMATCHED_ROUTE
     assert fields["status"] == 404
+
+
+def test_included_routers_resolve_full_template(caplog: pytest.LogCaptureFixture) -> None:
+    """Regression: FastAPI bevarer inkluderede routere indlejret (som `api_router` i main)."""
+    inner = APIRouter()
+
+    @inner.get("/units/{unitType}/{unitId}/dashboard/matrix")
+    async def matrix(unitType: str, unitId: str) -> dict[str, str]:  # noqa: N803
+        return {"ok": unitId}
+
+    api = APIRouter(prefix="/api/v1")
+    api.include_router(inner)
+    app = FastAPI()
+    app.include_router(api)
+    app.add_middleware(RequestTimingMiddleware)
+    app.add_middleware(CorrelationIdMiddleware)
+
+    caplog.set_level(logging.INFO, logger="app.request")
+    unit_id = str(uuid.uuid4())
+    TestClient(app).get(f"/api/v1/units/PROJECT/{unit_id}/dashboard/matrix?riskType=TARGET")
+    (fields,) = _records(caplog)
+    assert fields["route"] == "/api/v1/units/{unitType}/{unitId}/dashboard/matrix"
+    assert unit_id not in str(fields) and "TARGET" not in str(fields)
+
+
+def test_real_app_logs_templates_not_unmatched() -> None:
+    """Regression mod `create_app` (der selv konfigurerer logging, så caplog ikke bruges)."""
+    from app.core.config import Settings
+    from app.main import create_app
+
+    app = create_app(Settings())
+    records: list[logging.LogRecord] = []
+    handler = logging.Handler()
+    handler.emit = records.append  # type: ignore[method-assign]
+    logger = logging.getLogger("app.request")
+    logger.addHandler(handler)
+    try:
+        TestClient(app).get("/api/v1/health/live")
+        TestClient(app).get(f"/api/v1/units/PROJECT/{uuid.uuid4()}/dashboard/summary")
+    finally:
+        logger.removeHandler(handler)
+    routes = [getattr(r, "fields", {})["route"] for r in records]
+    assert routes == [
+        "/api/v1/health/live",
+        "/api/v1/units/{unitType}/{unitId}/dashboard/summary",
+    ]
