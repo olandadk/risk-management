@@ -6,7 +6,7 @@
 
 Statusværdier i dette register: `LØST`, `ÅBEN`, `FORESLÅET` (løsning beskrevet, ikke godkendt), `TODO-CONTRACT` (hul eller modstrid, som kræver change request).
 
-Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Fase 6-punkter F6-01–F6-18 registreret ved `CR-2026-12-12-fase6-risks` (F6-10 og F6-11 godkendt og lukket 2026-12-13). Fase 7-punkter F7-01–F7-17 registreret ved `CR-2026-12-13-fase7-crossunit` (F7-09 og F7-11 godkendt og lukket 2026-12-13 med ændring af 04 og 05). Fase 8-punkter F8-01–F8-12 registreret ved `CR-2026-12-13-fase8-dashboard-audit` (F8-06 afgjort af produktejer 2026-12-13; ingen kontraktændring). Fase 9-punkter F9-01–F9-13 registreret ved `CR-2026-12-13-fase9-excel-import` (F9-01–F9-04 afgjort af produktejer 2026-12-13; ingen kontraktændring). Fase 10-punkter F10-01–F10-16 registreret ved `CR-2026-12-13-fase10-reports` (F10-01–F10-03 afgjort af produktejer 2026-12-13; ingen kontraktændring). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
+Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Fase 6-punkter F6-01–F6-18 registreret ved `CR-2026-12-12-fase6-risks` (F6-10 og F6-11 godkendt og lukket 2026-12-13). Fase 7-punkter F7-01–F7-17 registreret ved `CR-2026-12-13-fase7-crossunit` (F7-09 og F7-11 godkendt og lukket 2026-12-13 med ændring af 04 og 05). Fase 8-punkter F8-01–F8-12 registreret ved `CR-2026-12-13-fase8-dashboard-audit` (F8-06 afgjort af produktejer 2026-12-13; ingen kontraktændring). Fase 9-punkter F9-01–F9-13 registreret ved `CR-2026-12-13-fase9-excel-import` (F9-01–F9-04 afgjort af produktejer 2026-12-13; ingen kontraktændring). Fase 10-punkter F10-01–F10-16 registreret ved `CR-2026-12-13-fase10-reports` (F10-01–F10-03 afgjort af produktejer 2026-12-13; ingen kontraktændring). Fase 11-punkter F11-01–F11-07 registreret ved `CR-2026-12-13-fase11-ux-completion` (F11-01 er åbent TODO-CONTRACT; ingen kontraktændring). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
 
 ---
 
@@ -218,6 +218,20 @@ Registreret 2026-12-13 i `docs/change-requests/plan-Fase 10.md`; detaljer i `doc
 | `F10-14` | Rapporthistorik | LØST (fortolkning) | Tech Lead | Intet | Lukket | Ingen historik (03 forbyder artefakter; 04 har intet endpoint). |
 | `F10-15` | UX-015 detaljer | LØST (fortolkning) | Tech Lead | Intet | Lukket | Se plan §6. |
 | `F10-16` | UX-023 detaljer | LØST (fortolkning) | Tech Lead | Intet | Lukket | `If-Match`; 412-konflikt; HTML-preview; logo-note. |
+
+## 2k. Nye fund fra Fase 11
+
+Registreret 2026-12-13 i `docs/change-requests/plan-Fase 11.md`; detaljer i `docs/change-requests/CR-2026-12-13-fase11-ux-completion.md`.
+
+| ID | Titel | Status | Ejer | Blokerer | Frist | Beskrivelse og reference |
+|---|---|---|---|---|---|---|
+| `F11-01` | Onboardingstatus ikke eksponeret i 04 – guiden kan ikke tilbydes automatisk ved første login (ONB-002, 05 §8.1 pkt. 8) | TODO-CONTRACT | Produktejer | ONB-002 (automatisk tilbud); guiden er ellers fuldt leveret | Fastsættes af produktejer | Forslag: `onboardingCompletedAt` (date-time, nullable, readOnly) på 04 `Tenant`. Indtil da nås guiden via menuen (ONB-003/004, UX-A40). |
+| `F11-02` | Afslut vs. spring over | LØST (fortolkning) | Tech Lead | Intet | Lukket | Begge sætter `onboarding_completed_at`; skelnes i audit (`tenant.onboarding_completed`/`_skipped`). |
+| `F11-03` | Trinvis gemning i guiden | LØST (fortolkning) | Tech Lead | Intet | Lukket | Eksplicit gem pr. trin; matrixtrin publicerer ny version; genbrug af Fase 5-editorer. |
+| `F11-04` | Trin i URL | LØST (fortolkning) | Tech Lead | Intet | Lukket | `?step=1..7`; ikke autoritativ. |
+| `F11-05` | Tenantoplysninger | LØST (fortolkning) | Tech Lead | Intet | Lukket | Kun `name`; branding på UX-023. |
+| `F11-06` | UnsavedChangesGuard | LØST (fortolkning) | Tech Lead | Intet | Lukket | `useBlocker` + `beforeunload`; risikooverblik, opret kladde, branding, matrixeditor, guidens trin 1. |
+| `F11-07` | Navigations-drawer | LØST (fortolkning) | Tech Lead | Intet | Lukket | ≤ 48rem; `aria-expanded`, Escape, luk ved navigation. |
 
 ## 3. Gate A-status ved Fase 0-afslutning
 

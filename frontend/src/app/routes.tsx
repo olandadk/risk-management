@@ -24,10 +24,10 @@ import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { ImportWizardPage } from '../features/imports/ImportWizardPage';
 import { ReportsPage } from '../features/reports/ReportsPage';
 import { BrandingPage } from '../features/tenants/BrandingPage';
+import { OnboardingPage } from '../features/onboarding/OnboardingPage';
 
 /**
  * Routes fra 05 §4.4. Fejlgrænsen ligger inden i shellen, så navigation og sprogvalg bevares.
- * Enhedsroutes (`/select-unit`, `/u/:unitId/…`) tilføjes i Fase 4+.
  */
 export const routes: RouteObject[] = [
   {
@@ -47,6 +47,11 @@ export const routes: RouteObject[] = [
                 children: [
                   { index: true, element: <StartRedirect /> },
                   { path: 'select-unit', element: <SelectUnitPage /> },
+                  {
+                    // UX-022 (05 §4.4 `/onboarding`, F5-11): kun virksomhedsadministrator.
+                    element: <RequireTenantAdmin />,
+                    children: [{ path: 'onboarding', element: <OnboardingPage /> }],
+                  },
                   {
                     path: 'u/:unitId',
                     element: <UnitLayout />,

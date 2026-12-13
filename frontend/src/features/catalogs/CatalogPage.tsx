@@ -28,6 +28,14 @@ export function TenantCatalogPage() {
   return <CatalogView key={type} kind={type} scope={{ type: 'tenant' }} mayEdit={() => true} />;
 }
 
+/**
+ * Fælles katalog indlejret i opsætningsguiden (UX-022 trin 5–6, F5-11): samme visning og
+ * dialoger som `/admin/catalogs/:type`, men med H2 under guidens H1.
+ */
+export function TenantCatalogSection({ kind }: { kind: CatalogKind }) {
+  return <CatalogView key={kind} kind={kind} scope={{ type: 'tenant' }} mayEdit={() => true} embedded />;
+}
+
 /** `/u/:unitId/settings/objectives|categories` – fælles + lokale værdier (F5-06). */
 export function UnitCatalogPage({ kind }: { kind: CatalogKind }) {
   const { unit } = useOutletContext<UnitOutletContext>();
@@ -51,9 +59,11 @@ interface CatalogViewProps {
   unitName?: string;
   canCreate?: boolean;
   mayEdit(item: CatalogItem): boolean;
+  /** Indlejret i en anden side: sektionsoverskrift (H2) i stedet for sideheader (H1). */
+  embedded?: boolean;
 }
 
-function CatalogView({ kind, scope, unitName, canCreate = true, mayEdit }: CatalogViewProps) {
+function CatalogView({ kind, scope, unitName, canCreate = true, mayEdit, embedded = false }: CatalogViewProps) {
   const { t } = useTranslation();
   const { activeTenant } = useSession();
   const { notify } = useFeedback();
@@ -82,20 +92,29 @@ function CatalogView({ kind, scope, unitName, canCreate = true, mayEdit }: Catal
     }
   }
 
+  // Overskriftsniveauer uden spring (05 §12): H1 side → H2 liste; i guiden H1 → H2 trin → H3 liste.
+  const ListHeading = embedded ? 'h3' : 'h2';
+  const createButton = canCreate ? (
+    <button type="button" className="button button--primary" onClick={() => setAction({ kind: 'create' })}>
+      {t(`catalog.${kind}.create`)}
+    </button>
+  ) : null;
+
   return (
     <>
-      <PageHeader
-        title={t(`catalog.${kind}.${local ? 'unitTitle' : 'tenantTitle'}`)}
-        help={t(`catalog.${kind}.help`)}
-        breadcrumb={local ? [activeTenant?.name, unitName] : [activeTenant?.name]}
-        actions={
-          canCreate ? (
-            <button type="button" className="button button--primary" onClick={() => setAction({ kind: 'create' })}>
-              {t(`catalog.${kind}.create`)}
-            </button>
-          ) : null
-        }
-      />
+      {embedded ? (
+        <div className="section-header">
+          <p className="panel__help">{t(`catalog.${kind}.help`)}</p>
+          {createButton}
+        </div>
+      ) : (
+        <PageHeader
+          title={t(`catalog.${kind}.${local ? 'unitTitle' : 'tenantTitle'}`)}
+          help={t(`catalog.${kind}.help`)}
+          breadcrumb={local ? [activeTenant?.name, unitName] : [activeTenant?.name]}
+          actions={createButton}
+        />
+      )}
       {hasQueryState(items) ? (
         <QueryState query={items} />
       ) : (items.data ?? []).length === 0 ? (
@@ -103,9 +122,9 @@ function CatalogView({ kind, scope, unitName, canCreate = true, mayEdit }: Catal
       ) : (
         <section className="panel" aria-labelledby="catalog-title">
           <div className="panel__header">
-            <h2 id="catalog-title" className="panel__title">
+            <ListHeading id="catalog-title" className="panel__title">
               {t('catalog.listTitle', { count: items.data?.length ?? 0 })}
-            </h2>
+            </ListHeading>
           </div>
           <div className="table-wrap">
             <table className="table">

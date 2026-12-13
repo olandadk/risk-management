@@ -5,12 +5,9 @@ import { useAdminCapabilities } from '../features/members/permissions';
 import { useActiveUnit } from '../features/units/useActiveUnit';
 
 /**
- * Venstre navigation (05 §4.2–4.3). Menupunkter følger rolle (UX-A04); kun implementerede
- * skærme vises. Risici og papirkurv (Fase 6); øvrige punkter (import, rapporter …) tilføjes i
- * deres faser.
- *
- * »Opsætningsguide« (05 §4.3 pkt. 7, UX-022) og `completeTenantOnboarding` hører til Fase 11
- * (F5-11) og tilføjes dér.
+ * Venstre navigation (05 §4.2–4.3). Menupunkter følger rolle (UX-A04). Tenantadministration
+ * følger rækkefølgen i 05 §4.3, inkl. »Opsætningsguide« (UX-022, F5-11), som altid kan genåbnes
+ * (ONB-004, UX-A40).
  */
 /** Enhedsadministration (05 §4.2 pkt. 6). */
 const UNIT_SETTINGS = [
@@ -20,19 +17,33 @@ const UNIT_SETTINGS = [
   ['matrix', 'nav.unitMatrix'],
 ] as const;
 
-export function SideNav() {
-  const { activeTenant } = useSession();
-  if (!activeTenant) return null;
-  return <TenantNav />;
+interface SideNavProps {
+  id?: string;
+  /** Drawer-tilstand på smalle skærme (05 §11.4); på brede skærme vises navigationen altid. */
+  open?: boolean;
+  onClose?(): void;
 }
 
-function TenantNav() {
+export function SideNav(props: SideNavProps) {
+  const { activeTenant } = useSession();
+  if (!activeTenant) return null;
+  return <TenantNav {...props} />;
+}
+
+function TenantNav({ id, open = false, onClose }: SideNavProps) {
   const { t } = useTranslation();
   const { unit } = useActiveUnit();
   const { isTenantAdmin, mayAdministerUnitMembers } = useAdminCapabilities();
 
   return (
-    <nav className="sidenav" aria-label={t('nav.label')}>
+    <nav
+      id={id}
+      className={`sidenav${open ? ' is-open' : ''}`}
+      aria-label={t('nav.label')}
+      onKeyDown={(event) => {
+        if (open && event.key === 'Escape') onClose?.();
+      }}
+    >
       {unit ? (
         <div className="sidenav__section">
           <h2 className="sidenav__heading">{unit.name}</h2>
@@ -112,6 +123,11 @@ function TenantNav() {
               <li>
                 <NavLink className="sidenav__link" to="/admin/branding">
                   {t('nav.adminBranding')}
+                </NavLink>
+              </li>
+              <li>
+                <NavLink className="sidenav__link" to="/onboarding">
+                  {t('nav.onboarding')}
                 </NavLink>
               </li>
               <li>

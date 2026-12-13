@@ -147,15 +147,27 @@ a {
   padding: var(--space-8) var(--space-6);
 }
 
+/* Drawer-knap (05 §11.4): kun på smalle skærme. */
+.nav-toggle {
+  display: none;
+}
+
 @media (max-width: 48rem) {
   .shell-body {
     flex-direction: column;
   }
+  .nav-toggle {
+    display: inline-flex;
+  }
   .sidenav {
+    display: none;
     width: 100%;
     border-right: 0;
     border-bottom: 1px solid var(--color-border);
     padding: var(--space-3) var(--space-4);
+  }
+  .sidenav.is-open {
+    display: block;
   }
   .content {
     padding: var(--space-6) var(--space-4);
@@ -1482,4 +1494,70 @@ a {
 .branding-color {
   display: flex;
   gap: var(--space-2);
+}
+
+/* ------------------------------------------------------------------ opsætningsguide (UX-022) */
+
+.onboarding-progress {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.onboarding-stepper {
+  flex-wrap: wrap;
+}
+.onboarding-stepper__button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.onboarding-stepper__button:hover {
+  background: var(--color-surface-subtle);
+}
+.onboarding-step {
+  margin-top: var(--space-6);
+}
+.onboarding-step h2:focus {
+  outline: none;
+}
+.onboarding-step h2:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+.onboarding-form {
+  max-width: 32rem;
+}
+.onboarding-nav {
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+  padding-top: var(--space-4);
+}
+.section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+.summary-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--space-4);
+  margin: 0 0 var(--space-6);
+}
+.summary-list dt {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+.summary-list dd {
+  margin: var(--space-1) 0 0;
+  font-weight: var(--font-weight-semibold);
 }

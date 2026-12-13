@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.infrastructure.db.enums import TenantStatus
@@ -101,3 +101,15 @@ class TenantConfigRepository:
             set_={**values, "updated_by": updated_by},
         )
         await self._tx.session.execute(stmt)
+
+    async def mark_onboarding_completed(self) -> bool:
+        """Sæt `onboarding_completed_at = now()` (F11-02). `row_version` øges af triggeren.
+        Returnerer False, hvis tenantrækken ikke er synlig."""
+        updated = await self._tx.session.scalar(
+            update(Tenant)
+            .where(Tenant.id == self._tenant_id)
+            .values(onboarding_completed_at=func.now())
+            .returning(Tenant.id)
+            .execution_options(synchronize_session=False)
+        )
+        return updated is not None

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal } from '../../components/Modal';
+import { UnsavedChangesGuard } from '../../components/UnsavedChangesGuard';
 import { mutationMessage } from '../../components/formHelpers';
 import { LEVELS, type MatrixLevel, type MatrixVersion, type RiskColor } from './api';
 import { cellAt, levelAt, useLevelLabel, type MatrixData } from './helpers';
@@ -8,6 +9,9 @@ import { MatrixGrid } from './MatrixGrid';
 
 type Axis = 'probabilityLevels' | 'impactLevels';
 type LevelField = 'labelDa' | 'labelEn' | 'descriptionDa' | 'descriptionEn';
+/** Redigerbare dele; opsætningsguiden (UX-022 trin 2–4) viser én ad gangen. */
+export type MatrixSection = 'colors' | Axis;
+const ALL_SECTIONS: readonly MatrixSection[] = ['colors', 'probabilityLevels', 'impactLevels'];
 
 interface MatrixEditorProps {
   source: MatrixVersion;
@@ -15,6 +19,9 @@ interface MatrixEditorProps {
   error: unknown;
   onPublish(draft: MatrixData): void;
   onCancel(): void;
+  sections?: readonly MatrixSection[];
+  /** 3, når editoren ligger under et H2-trin i opsætningsguiden (05 §12: ingen niveauspring). */
+  headingLevel?: 2 | 3;
 }
 
 function clone(matrix: MatrixData): MatrixData {
@@ -29,7 +36,8 @@ function clone(matrix: MatrixData): MatrixData {
  * Matrixeditor (UX-021, UX-022 trin 2–4): niveau-labels og beskrivelser, farve pr. celle,
  * gennemsyn af ændringer og publicering som ny version. Kun tastatur – ingen drag-and-drop.
  */
-export function MatrixEditor({ source, pending, error, onPublish, onCancel }: MatrixEditorProps) {
+export function MatrixEditor({ source, pending, error, onPublish, onCancel, sections = ALL_SECTIONS, headingLevel = 2 }: MatrixEditorProps) {
+  const Heading = headingLevel === 3 ? 'h3' : 'h2';
   const { t } = useTranslation();
   const label = useLevelLabel();
   const [draft, setDraft] = useState<MatrixData>(() => clone(source));
@@ -56,6 +64,7 @@ export function MatrixEditor({ source, pending, error, onPublish, onCancel }: Ma
   const blankLabels = [...draft.probabilityLevels, ...draft.impactLevels].some(
     (l) => !l.labelDa.trim() || !l.labelEn.trim(),
   );
+  const dirty = changedCells.length > 0 || changedLevels > 0;
 
   function setColor(probability: number, impact: number, color: RiskColor) {
     setDraft((d) => ({
@@ -73,28 +82,33 @@ export function MatrixEditor({ source, pending, error, onPublish, onCancel }: Ma
 
   return (
     <div className="matrix-editor">
+      <UnsavedChangesGuard when={dirty && !pending} />
       {error ? (
         <div className="notice notice--error" role="alert">
           <p>{mutationMessage(error, t)}</p>
         </div>
       ) : null}
-      <section className="panel" aria-labelledby="matrix-colors-title">
-        <div className="panel__header">
-          <h2 id="matrix-colors-title" className="panel__title">
-            {t('matrix.editor.colors')}
-          </h2>
-        </div>
-        <p className="panel__help">{t('matrix.editor.colorsHelp')}</p>
-        <MatrixGrid matrix={draft} caption={t('matrix.editor.colors')} onColorChange={setColor} />
-      </section>
-      {(['probabilityLevels', 'impactLevels'] as const).map((axis) => (
-        <LevelEditor key={axis} axis={axis} levels={draft[axis]} onChange={setLevel} />
-      ))}
+      {sections.includes('colors') ? (
+        <section className="panel" aria-labelledby="matrix-colors-title">
+          <div className="panel__header">
+            <Heading id="matrix-colors-title" className="panel__title">
+              {t('matrix.editor.colors')}
+            </Heading>
+          </div>
+          <p className="panel__help">{t('matrix.editor.colorsHelp')}</p>
+          <MatrixGrid matrix={draft} caption={t('matrix.editor.colors')} onColorChange={setColor} />
+        </section>
+      ) : null}
+      {(['probabilityLevels', 'impactLevels'] as const)
+        .filter((axis) => sections.includes(axis))
+        .map((axis) => (
+          <LevelEditor key={axis} axis={axis} levels={draft[axis]} onChange={setLevel} heading={Heading} />
+        ))}
       <section className="panel" aria-labelledby="matrix-review-title">
         <div className="panel__header">
-          <h2 id="matrix-review-title" className="panel__title">
+          <Heading id="matrix-review-title" className="panel__title">
             {t('matrix.editor.review')}
-          </h2>
+          </Heading>
         </div>
         <p>{t('matrix.editor.summary', { cells: changedCells.length, levels: changedLevels })}</p>
         {changedCells.length > 0 ? (
@@ -151,19 +165,21 @@ function LevelEditor({
   axis,
   levels,
   onChange,
+  heading: Heading,
 }: {
   axis: Axis;
   levels: MatrixLevel[];
   onChange(axis: Axis, value: number, field: LevelField, text: string): void;
+  heading: 'h2' | 'h3';
 }) {
   const { t } = useTranslation();
   const titleId = `${axis}-title`;
   return (
     <section className="panel" aria-labelledby={titleId}>
       <div className="panel__header">
-        <h2 id={titleId} className="panel__title">
+        <Heading id={titleId} className="panel__title">
           {t(`matrix.editor.${axis}`)}
-        </h2>
+        </Heading>
       </div>
       <p className="panel__help">{t('matrix.editor.levelsHelp')}</p>
       <div className="level-grid">

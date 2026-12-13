@@ -74,3 +74,8 @@ OBJECT_FOLLOW_UP_ENTRY = "follow_up_entry"
 ACTION_DOCUMENT_LINK_CREATED = "document_link.created"
 ACTION_DOCUMENT_LINK_DELETED = "document_link.deleted"
 OBJECT_DOCUMENT_LINK = "document_link"
+
+# Fase 11 (ONB-002–ONB-004, UX-022): opsætningsguiden afsluttet eller sprunget over.
+# CR-2026-12-13-fase11-ux-completion (F11-02).
+ACTION_TENANT_ONBOARDING_COMPLETED = "tenant.onboarding_completed"
+ACTION_TENANT_ONBOARDING_SKIPPED = "tenant.onboarding_skipped"

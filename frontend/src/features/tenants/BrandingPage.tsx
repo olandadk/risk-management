@@ -17,6 +17,7 @@ import { describedBy, isPreconditionFailed, mutationMessage } from '../../compon
 import { ConflictNotice } from '../../components/MutationError';
 import { PageHeader } from '../../components/PageHeader';
 import { QueryState } from '../../components/QueryState';
+import { UnsavedChangesGuard } from '../../components/UnsavedChangesGuard';
 import { queryKeys, useSession } from '../../contexts/session';
 import { BrandingPreview } from '../reports/BrandingPreview';
 import { validateBranding } from './branding';
@@ -72,6 +73,9 @@ function BrandingForm({ tenant, onReload }: { tenant: Tenant; onReload(): void }
   const [submitted, setSubmitted] = useState(false);
   const errors = validateBranding(logoUrl, primaryColor);
   const shown = submitted ? errors : {};
+  const dirty =
+    logoUrl.trim() !== (tenant.branding.logoUrl ?? '') ||
+    primaryColor.trim().toUpperCase() !== (tenant.branding.primaryColor ?? '').toUpperCase();
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -89,6 +93,7 @@ function BrandingForm({ tenant, onReload }: { tenant: Tenant; onReload(): void }
   return (
     <div className="branding-layout">
       <form className="card branding-form" onSubmit={submit} noValidate>
+        <UnsavedChangesGuard when={dirty && !update.isPending} />
         <h2>{t('branding.form')}</h2>
         <Field
           id="branding-logo"

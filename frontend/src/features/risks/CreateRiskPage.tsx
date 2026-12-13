@@ -7,6 +7,7 @@ import { useFeedback } from '../../components/feedback';
 import { FormErrorSummary } from '../../components/FormErrorSummary';
 import { describedBy, mutationMessage } from '../../components/formHelpers';
 import { PageHeader } from '../../components/PageHeader';
+import { UnsavedChangesGuard } from '../../components/UnsavedChangesGuard';
 import { useSession } from '../../contexts/session';
 import type { UnitOutletContext } from '../units/UnitLayout';
 import { useCreateRiskDraft } from './api';
@@ -57,6 +58,9 @@ export function CreateRiskPage() {
     <>
       <PageHeader title={t('risk.create.title')} help={t('risk.create.help')} breadcrumb={[activeTenant?.name, unit.name]} />
       <form className="form panel" onSubmit={submit} noValidate>
+        <UnsavedChangesGuard
+          when={Boolean(title.trim() || riskEvent.trim()) && !create.isPending && !create.isSuccess}
+        />
         <FormErrorSummary errors={errors} labels={labels} idPrefix="risk" submitCount={submitCount} message={message} />
         <Field id="risk-title" label={labels.title} required error={errors.title}>
           <input

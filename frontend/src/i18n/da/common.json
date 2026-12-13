@@ -20,6 +20,10 @@
     "unit": {
       "choose": "Vælg program eller projekt",
       "switch": "Skift"
+    },
+    "nav": {
+      "open": "Vis menu",
+      "close": "Skjul menu"
     }
   },
   "state": {
@@ -109,7 +113,8 @@
     "adminAudit": "Auditlog",
     "import": "Import",
     "reports": "Rapporter",
-    "adminBranding": "Rapportbranding"
+    "adminBranding": "Rapportbranding",
+    "onboarding": "Opsætningsguide"
   },
   "form": {
     "required": "obligatorisk",
@@ -971,6 +976,66 @@
     "errors": {
       "logoUrl": "Angiv en gyldig adresse, der starter med https://.",
       "primaryColor": "Angiv en farve i formatet #RRGGBB."
+    }
+  },
+  "unsaved": {
+    "title": "Ændringer er ikke gemt",
+    "body": "Du har ændringer, som ikke er gemt. Hvis du forlader siden, går de tabt.",
+    "stay": "Bliv på siden",
+    "leave": "Forlad uden at gemme"
+  },
+  "onboarding": {
+    "title": "Opsætningsguide",
+    "help": "Konfigurér virksomhedens fælles opsætning. Hvert trin gemmes for sig, og du kan springe guiden over og åbne den igen senere fra menuen.",
+    "progressLabel": "Guidens trin",
+    "progress": "Trin {{current}} af {{total}}",
+    "stepTitle": "Trin {{current}} af {{total}}: {{title}}",
+    "previous": "Forrige",
+    "next": "Næste",
+    "finish": "Afslut guide",
+    "finishing": "Afslutter …",
+    "skip": "Spring guiden over",
+    "completed": "Opsætningsguiden er afsluttet.",
+    "skipped": "Opsætningsguiden er sprunget over. Du kan åbne den igen fra menuen.",
+    "tenantName": "Virksomhedens navn",
+    "steps": {
+      "tenant": {
+        "title": "Virksomhedsoplysninger",
+        "help": "Angiv virksomhedens navn, som det vises i appen og i rapporter."
+      },
+      "probabilityLevels": {
+        "title": "Probability-labels",
+        "help": "Tilpas navne og beskrivelser for de fem sandsynlighedsniveauer. Gem publicerer en ny matrixversion."
+      },
+      "impactLevels": {
+        "title": "Impact-labels",
+        "help": "Tilpas navne og beskrivelser for de fem konsekvensniveauer. Gem publicerer en ny matrixversion."
+      },
+      "colors": {
+        "title": "Matrixfarver",
+        "help": "Vælg farvezone for hver af de 25 celler. Farverne udtrykker virksomhedens risikoappetit. Gem publicerer en ny matrixversion."
+      },
+      "categories": {
+        "title": "Fælles risikokategorier",
+        "help": "Opret og vedligehold de kategorier, som alle programmer og projekter kan bruge."
+      },
+      "objectives": {
+        "title": "Fælles Risk Objectives",
+        "help": "Opret og vedligehold de Risk Objectives, som alle programmer og projekter kan bruge."
+      },
+      "summary": {
+        "title": "Opsummering",
+        "help": "Kontrollér opsætningen, og afslut guiden."
+      }
+    },
+    "summary": {
+      "matrix": "Standardrisikomatrice",
+      "matrixCaption": "Gældende standardrisikomatrice",
+      "categories": "Fælles risikokategorier",
+      "objectives": "Fælles Risk Objectives",
+      "activeCount_one": "{{count}} aktiv",
+      "activeCount_other": "{{count}} aktive",
+      "reopen": "Du kan altid åbne guiden igen under »Opsætningsguide« i menuen."
     }
   }
 }

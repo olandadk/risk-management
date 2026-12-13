@@ -1,14 +1,23 @@
-"""Tenants (04: GET/PATCH /tenants/{tenantId} = getTenant/updateTenant)."""
+"""Tenants (04: GET/PATCH /tenants/{tenantId} = getTenant/updateTenant og
+POST /tenants/{tenantId}/onboarding/complete = completeTenantOnboarding)."""
 
 import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Header, Path
+from fastapi.responses import JSONResponse
 
 from app.api.auth import IdentityDep
 from app.api.dependencies import TenantServiceDep
 from app.api.headers import parse_if_match
-from app.api.v1.schemas import BrandingOut, TenantOut, TenantUpdateIn
+from app.api.v1.common import IdempotencyKeyHeader, idempotent_request, mutation_response
+from app.api.v1.schemas import (
+    BrandingOut,
+    OnboardingCompletionIn,
+    OperationResultOut,
+    TenantOut,
+    TenantUpdateIn,
+)
 from app.application.tenants import UNSET, TenantChanges
 from app.domain.errors import RequestValidationFailedError
 from app.infrastructure.db.repositories.tenants import TenantRecord
@@ -74,3 +83,26 @@ async def update_tenant(
         identity, x_tenant_id, tenant_id, expected_version, _changes(body)
     )
     return _to_out(record)
+
+
+@router.post(
+    "/{tenantId}/onboarding/complete",
+    operation_id="completeTenantOnboarding",
+    response_model=OperationResultOut,
+    response_class=JSONResponse,
+)
+async def complete_tenant_onboarding(
+    tenant_id: Annotated[uuid.UUID, Path(alias="tenantId")],
+    x_tenant_id: TenantHeader,
+    idempotency_key: IdempotencyKeyHeader,
+    body: OnboardingCompletionIn,
+    identity: IdentityDep,
+    service: TenantServiceDep,
+) -> JSONResponse:
+    request = idempotent_request(
+        idempotency_key, "completeTenantOnboarding", {"tenantId": str(tenant_id)}, body
+    )
+    result = await service.complete_onboarding(
+        identity, x_tenant_id, tenant_id, request, body.skipped
+    )
+    return mutation_response(result)

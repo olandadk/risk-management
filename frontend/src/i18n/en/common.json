@@ -20,6 +20,10 @@
     "unit": {
       "choose": "Choose programme or project",
       "switch": "Switch"
+    },
+    "nav": {
+      "open": "Show menu",
+      "close": "Hide menu"
     }
   },
   "state": {
@@ -109,7 +113,8 @@
     "adminAudit": "Audit log",
     "import": "Import",
     "reports": "Reports",
-    "adminBranding": "Report branding"
+    "adminBranding": "Report branding",
+    "onboarding": "Setup guide"
   },
   "form": {
     "required": "required",
@@ -971,6 +976,66 @@
     "errors": {
       "logoUrl": "Enter a valid address that starts with https://.",
       "primaryColor": "Enter a colour in the format #RRGGBB."
+    }
+  },
+  "unsaved": {
+    "title": "Unsaved changes",
+    "body": "You have changes that have not been saved. If you leave this page, they will be lost.",
+    "stay": "Stay on page",
+    "leave": "Leave without saving"
+  },
+  "onboarding": {
+    "title": "Setup guide",
+    "help": "Configure your company's shared setup. Each step is saved separately, and you can skip the guide and reopen it later from the menu.",
+    "progressLabel": "Guide steps",
+    "progress": "Step {{current}} of {{total}}",
+    "stepTitle": "Step {{current}} of {{total}}: {{title}}",
+    "previous": "Previous",
+    "next": "Next",
+    "finish": "Finish guide",
+    "finishing": "Finishing …",
+    "skip": "Skip guide",
+    "completed": "The setup guide has been completed.",
+    "skipped": "The setup guide has been skipped. You can reopen it from the menu.",
+    "tenantName": "Company name",
+    "steps": {
+      "tenant": {
+        "title": "Company details",
+        "help": "Enter the company name as it appears in the app and in reports."
+      },
+      "probabilityLevels": {
+        "title": "Probability labels",
+        "help": "Adjust names and descriptions for the five probability levels. Saving publishes a new matrix version."
+      },
+      "impactLevels": {
+        "title": "Impact labels",
+        "help": "Adjust names and descriptions for the five impact levels. Saving publishes a new matrix version."
+      },
+      "colors": {
+        "title": "Matrix colours",
+        "help": "Choose the colour zone for each of the 25 cells. The colours express the company's risk appetite. Saving publishes a new matrix version."
+      },
+      "categories": {
+        "title": "Shared risk categories",
+        "help": "Create and maintain the categories that all programmes and projects can use."
+      },
+      "objectives": {
+        "title": "Shared Risk Objectives",
+        "help": "Create and maintain the Risk Objectives that all programmes and projects can use."
+      },
+      "summary": {
+        "title": "Summary",
+        "help": "Review the setup and finish the guide."
+      }
+    },
+    "summary": {
+      "matrix": "Default risk matrix",
+      "matrixCaption": "Current default risk matrix",
+      "categories": "Shared risk categories",
+      "objectives": "Shared Risk Objectives",
+      "activeCount_one": "{{count}} active",
+      "activeCount_other": "{{count}} active",
+      "reopen": "You can always reopen the guide under “Setup guide” in the menu."
     }
   }
 }

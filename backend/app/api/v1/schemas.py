@@ -8,6 +8,7 @@ from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
+    StrictBool,
     StringConstraints,
     field_validator,
     model_validator,
@@ -114,6 +115,14 @@ class TenantMemberOut(_Out):
 class TenantMemberListOut(_Out):
     items: list[TenantMemberOut]
     meta: PageMetaOut
+
+
+class OnboardingCompletionIn(BaseModel):
+    """04 `OnboardingCompletion` (completeTenantOnboarding, UX-022); kun JSON-boolean."""
+
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    skipped: StrictBool = Field(alias="skipped")
 
 
 class TenantMemberCreateIn(BaseModel):

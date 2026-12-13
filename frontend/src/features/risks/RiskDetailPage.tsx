@@ -7,6 +7,7 @@ import { Field } from '../../components/Field';
 import { useFeedback } from '../../components/feedback';
 import { FormErrorSummary } from '../../components/FormErrorSummary';
 import { describedBy, isPreconditionFailed, mutationMessage } from '../../components/formHelpers';
+import { UnsavedChangesGuard } from '../../components/UnsavedChangesGuard';
 import { ConflictNotice } from '../../components/MutationError';
 import { NotFoundState } from '../../components/NotFoundState';
 import { PageHeader } from '../../components/PageHeader';
@@ -365,6 +366,7 @@ function OverviewForm({ risk, editable }: { risk: RiskDetail; editable: boolean 
 
   return (
     <form className="form panel" onSubmit={submit} noValidate aria-labelledby="overview-title">
+      <UnsavedChangesGuard when={dirty && !update.isPending} />
       <div className="panel__header">
         <h2 id="overview-title" className="panel__title">
           {t('risk.section.overview')}
