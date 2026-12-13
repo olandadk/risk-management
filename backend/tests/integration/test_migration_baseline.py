@@ -59,7 +59,7 @@ def test_upgrade_creates_all_contract_tables_and_views(test_database: MigratedDa
     assert len(tables) == 38
     assert tables == {t.name for t in Base.metadata.sorted_tables}
     assert views == VIEWS
-    assert version == ["0006"]
+    assert version == ["0007"]
 
 
 def test_views_are_security_invoker(test_database: MigratedDatabase) -> None:
@@ -114,7 +114,7 @@ def test_product_template_seed(test_database: MigratedDatabase) -> None:
 def test_repeated_upgrade_is_a_noop(test_database: MigratedDatabase) -> None:
     run_alembic_upgrade(test_database.owner_url)
     with _connect(test_database) as conn:
-        assert _column(conn, "SELECT version_num FROM public.alembic_version") == ["0006"]
+        assert _column(conn, "SELECT version_num FROM public.alembic_version") == ["0007"]
         assert _column(conn, "SELECT count(*) FROM risk_management.product_template_versions") == [
             1
         ]
@@ -125,11 +125,11 @@ def test_downgrade_is_refused_and_leaves_schema_intact(
     test_database: MigratedDatabase, monkeypatch: pytest.MonkeyPatch, target: str
 ) -> None:
     monkeypatch.setenv("RISK_MIGRATION_DATABASE_URL", test_database.owner_url)
-    # Hele downgrade-kørslen er én transaktion: også 0006 → 0002 rulles tilbage.
+    # Hele downgrade-kørslen er én transaktion: også 0007 → 0002 rulles tilbage.
     with pytest.raises(RuntimeError, match="nedgraderes"):
         command.downgrade(Config(str(BACKEND_DIR / "alembic.ini")), target)
     with _connect(test_database) as conn:
-        assert _column(conn, "SELECT version_num FROM public.alembic_version") == ["0006"]
+        assert _column(conn, "SELECT version_num FROM public.alembic_version") == ["0007"]
         assert (
             len(
                 _column(
@@ -345,4 +345,31 @@ def test_existing_0005_database_upgrades_to_0006_and_back(
     assert "(mc.unit_id IS NOT NULL) DESC" in after[0]
     assert after[1] == before[1] == ["security_invoker=true"]
     assert after[2] == before[2]
+    assert restored == before
+
+
+def test_existing_0006_database_upgrades_to_0007_and_back(
+    scratch_database: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F12-11: assign_risk_business_id() afkorter ikke længere Risk ID ved nr. 1000+."""
+    monkeypatch.setenv("RISK_MIGRATION_DATABASE_URL", scratch_database)
+    config = Config(str(BACKEND_DIR / "alembic.ini"))
+    libpq = make_url(scratch_database).set(drivername="postgresql")
+    query = (
+        "SELECT prosrc FROM pg_proc WHERE oid = 'risk_management.assign_risk_business_id'::regproc"
+    )
+    command.upgrade(config, "0006")
+    with psycopg.connect(libpq.render_as_string(hide_password=False)) as conn:
+        before = conn.execute(query).fetchone()
+    command.upgrade(config, "head")
+    with psycopg.connect(libpq.render_as_string(hide_password=False)) as conn:
+        after = conn.execute(query).fetchone()
+        version = _column(conn, "SELECT version_num FROM public.alembic_version")
+    command.downgrade(config, "0006")
+    with psycopg.connect(libpq.render_as_string(hide_password=False)) as conn:
+        restored = conn.execute(query).fetchone()
+    assert before is not None and after is not None
+    assert "lpad(allocated::text, 3, '0')" in before[0]
+    assert "GREATEST(3, length(allocated::text))" in after[0]
+    assert version == ["0007"]
     assert restored == before

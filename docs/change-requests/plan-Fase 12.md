@@ -260,7 +260,7 @@ CLAUDE.md §5 (redocly lint, Alembic fra tom DB, ruff/black/mypy/pytest og front
 - **`TODO-CONTRACT: F12-11`:** Risk ID afkortes ved enhedens risiko nr. 1000 (02 `assign_risk_business_id`, `lpad(…, 3, …)`). Kræver en CR med ændring af 02 og migration `0007`.
 - **FORESLÅET, afventer produktejer:** F12-08 (luk CP-02/F2-03) og F12-09 (accept af F2-01).
 - **ÅBEN (driftsverifikation):** F2-02 på Azure Flexible Server.
-- **Gate F (»ingen uløste produktionsblokkere, herunder CP-02«)** er derfor ikke formelt lukket, før CP-02 er lukket af produktejer og F12-11 er afgjort.
+- **Gate F (»ingen uløste produktionsblokkere, herunder CP-02«)** var ikke formelt lukket ved afslutningen. Se §11: punktet er lukket ved produktejerens beslutninger samme dag.
 
 ### 10.6 Hashbeskyttede dokumenter
 
@@ -272,3 +272,38 @@ CLAUDE.md §5 (redocly lint, Alembic fra tom DB, ruff/black/mypy/pytest og front
 - Revertér fase-commit'en. Der er ingen migration at rulle tilbage. 04, 06 og lockfilen følger med commit'en.
 - Udførte anonymiseringer kan ikke rulles tilbage (IAM-014). Det samme gælder `user_anonymization_events` og audit, som er append-only.
 - Infrastruktur: redeploy det forrige image-digest via `release.yml`/`infra/bicep/deploy.sh`. Bicep-ændringer (fx `max_locks_per_transaction`) rulles tilbage ved redeploy af den forrige skabelon.
+
+---
+
+## 11. Tillæg: produktejerbeslutninger og lukning af Gate F (2026-12-13)
+
+Produktejeren har truffet disse beslutninger:
+1. **F12-11** er godkendt og rettet:
+   - 02 `assign_risk_business_id()` bruger `lpad(allocated::text, GREATEST(3, length(allocated::text)), '0')`. 001–999 er uændrede, og 1000+ afkortes ikke længere.
+   - Ny Alembic-revision `0007`: `migrations/versions/20261213_0007_fix_risk_business_id.py` og den frosne kopi `migrations/sql/0007_fix_risk_business_id.sql`. Downgrade gendanner baseline-kroppen.
+   - Hashen for 02 er opdateret i 06 §2.1 med provenansnote, og hashen for 06 er opdateret i `scripts/contract-lock.sha256`.
+   - Tests:
+     - `test_unit_can_create_risk_number_1000_and_beyond` (…-998, -999, -1000, -1001, -9999, -10000 er unikke);
+     - `test_existing_0006_database_upgrades_to_0007_and_back`;
+     - migrationskontrakten `test_contract_02_equals_baseline_plus_revisions_0003_to_0007` og den lineære kæde til `0007`.
+2. **CP-02/F2-03** er formelt lukket (F12-08).
+3. **F2-01** er accepteret residualrisiko (F12-09). **F2-02** forbliver deploy-verifikation ved første udrulning til Azure Flexible Server (runbook §3.2) og blokerer ikke Gate F.
+4. **Gate F er lukket:**
+   - performance er målt med realistiske data;
+   - backup/restore er testet;
+   - samme image digest promoveres (`release.yml`/`deploy.sh`);
+   - der er ingen uløste produktionsblokkere.
+
+**Verifikation efter tillægget:**
+
+| Port | Resultat |
+|---|---|
+| Gate A: `scripts/verify-contracts.sh` | BESTÅET (01, 02b, 03, 04 og 05 OK mod manifest; 02 og 06 opdateret under godkendt CR) |
+| Gate B: `alembic upgrade head` på en tom PostgreSQL 16-database | `0001 → 0007`, `0007 (head)` |
+| `ruff`, `black` og `mypy backend/app` | Rene |
+| `pytest backend/tests` | 877 bestået |
+| Frontend `lint`, `test`, `build` og `api:check` | Rene. 209 tests. |
+
+**Åbne `TODO-CONTRACT`:** ingen. F2-02 er alene en deploy-verifikation.
+
+**Rollback:** `alembic downgrade 0006` gendanner den tidligere funktionskrop. Tildelte Risk ID'er bevares (RSK-022).

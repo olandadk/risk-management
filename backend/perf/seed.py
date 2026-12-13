@@ -8,8 +8,9 @@ transaktion pr. tenant med `SET LOCAL app.tenant_id`, og alle constraints og tri
 handlingshistorik osv.). Hver forespørgsel filtrerer desuden eksplicit på `tenant_id`, da en
 superuser-ejer ikke er underlagt RLS.
 
-Bemærk (fund, se rapporten): `assign_risk_business_id()` bruger `lpad(n, 3, '0')`, som afkorter
-tal over 999. Ingen enhed seedes derfor med mere end 999 risici.
+Bemærk (fund F12-11, se rapporten): før migration 0007 afkortede `assign_risk_business_id()`
+tal over 999. Rettet ved 0007; loftet på 999 risici pr. enhed bevares, så målingen 2026-12-13
+kan reproduceres med samme datafordeling.
 """
 
 import time

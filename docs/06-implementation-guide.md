@@ -35,7 +35,7 @@ Følgende filer udgør den godkendte baseline for denne vejledning:
 | Fil | Ansvarsområde | Baseline SHA-256 |
 |---|---|---|
 | `01-requirements.md` | Forretningskrav, scope, acceptscenarier og domæneregler | `83f44be461d3d4010d48ed11968a94a03abbcd70a428705aa4997a16aedf9aff` |
-| `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `3a6806bda06da689896f6a66f6a1bc0cb217472604dc7119378bfa75646280a6` |
+| `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `29bc3c4d6a196945b4cf63687e55201615a0c0c672d801a1c21bf64d5b180864` |
 | `02b-database-roles.sql` | PostgreSQL-rollebootstrap: identity definer/resolver og runtime-rolle | `ebcfb24af4c47fd1bfac8e404cd713a7db8f379b00c5a7e63eb9d9a1e5dfa1ed` |
 | `03-architecture.md` | Teknologistak, komponenter, sikkerhed, drift og deployment | `43fae6cd1c7f4651e31bf710e9f30bfb642d92711921af8409f9802e44e240af` |
 | `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `15fb388442e822cef86de70747384a745d701ebe153601a1674496b1347ec93a` |
@@ -62,6 +62,8 @@ Hashes for `04-api-spec.yaml` og `05-ux-spec.md` er genberegnet ved `CR-2026-12-
 Hash for `04-api-spec.yaml` er genberegnet ved `CR-2026-12-13-fase11-ux-completion` (F11-01, godkendt af produktejer 2026-12-13): valgfrit, nullable og readOnly `onboardingCompletedAt` på `Tenant`, så opsætningsguiden kan tilbydes virksomhedsadministratoren ved første login (ONB-002). Feltet læses fra den eksisterende kolonne `tenants.onboarding_completed_at`; ingen SQL- eller migrationsændring. `TenantSummary`/`MeContext` er uændrede, da `getTenant` allerede kaldes ved tenantvalg.
 
 Hash for `04-api-spec.yaml` er genberegnet ved `CR-2026-12-13-fase12-security-release` (F12-01, godkendt af produktejer 2026-12-13): `'409': Conflict` er tilføjet som fejlrespons på `anonymizeTenantUser` (profilen er allerede anonymiseret, eller anonymiseringen ville fjerne tenantens sidste aktive virksomhedsadministrator, jf. F4-07). Ingen SQL- eller migrationsændring.
+
+Hash for `02-database-schema.sql` er genberegnet ved tillæg til `CR-2026-12-13-fase12-security-release` (F12-11, godkendt af produktejer 2026-12-13): `assign_risk_business_id()` bruger `lpad(allocated::text, GREATEST(3, length(allocated::text)), '0')`, så Risk ID ikke afkortes ved enhedens risiko nr. 1000+ (001–999 uændrede). Rettelsen rulles ud med Alembic-revision `0007` (med downgrade); revision `0001`–`0006` er uændrede.
 
 ### 2.2 Kontraktbaseline
 

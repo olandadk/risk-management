@@ -120,3 +120,50 @@ async def test_explicit_duplicate_business_id_is_rejected(session_factory: Facto
                 )
             )
             await tx.session.flush()
+
+
+async def _set_next_number(
+    factory: Factory, tenant: SeededTenant, unit_id: uuid.UUID, n: int
+) -> None:
+    async with tenant_transaction(factory, tenant.scope) as tx:
+        await tx.session.execute(
+            update(UnitRiskCounter)
+            .where(
+                UnitRiskCounter.tenant_id == tenant.scope.tenant_id,
+                UnitRiskCounter.unit_id == unit_id,
+            )
+            .values(next_number=n)
+        )
+
+
+async def test_unit_can_create_risk_number_1000_and_beyond(session_factory: Factory) -> None:
+    """F12-11 (CR-2026-12-13-fase12-security-release, migration 0007): `lpad(…, 3, …)` afkortede
+    nr. 1000 til `-100` og gav unik-brud. Nu bevares 001–999 med 3 cifre, og 1000+ afkortes ikke."""
+    tenant = await create_tenant(session_factory)
+    async with tenant_transaction(session_factory, tenant.scope) as tx:
+        unit_id = await add_unit(tx, tenant.admin_user_id, code="BIG")
+        first = (await add_draft_risk(tx, unit_id, tenant.admin_user_id)).business_id
+
+    created = [first]
+    for start, count in ((100, 1), (998, 4), (9_999, 2)):
+        await _set_next_number(session_factory, tenant, unit_id, start)
+        for _ in range(count):
+            async with tenant_transaction(session_factory, tenant.scope) as tx:
+                risk = await add_draft_risk(tx, unit_id, tenant.admin_user_id)
+                created.append(risk.business_id)
+
+    assert created == [
+        "BIG-001",
+        "BIG-100",
+        "BIG-998",
+        "BIG-999",
+        "BIG-1000",
+        "BIG-1001",
+        "BIG-9999",
+        "BIG-10000",
+    ]
+    async with tenant_transaction(session_factory, tenant.scope) as tx:
+        stored = (
+            await tx.session.scalars(select(Risk.business_id).where(Risk.owner_unit_id == unit_id))
+        ).all()
+    assert sorted(stored) == sorted(created) and len(set(stored)) == len(created)

@@ -6,7 +6,8 @@
   (CR-2026-12-12-fase2-matrix-trigger) og identitetsblokken fra 0004
   (CR-2026-12-12-fase3-identity), effective_matrix_version_id fra 0005
   (CR-2026-12-12-fase5-catalogs-matrix, F5-13) og v_effective_matrix_versions fra 0006
-  (CR-2026-12-12-fase6-risks, F6-10). Enhver anden afvigelse kræver en ny migration.
+  (CR-2026-12-12-fase6-risks, F6-10) samt assign_risk_business_id fra 0007
+  (CR-2026-12-13-fase12-security-release, F12-11). Enhver anden afvigelse kræver en ny migration.
 - docs/02b-database-roles.sql = 0002 med grantblokken fra 0004 indsat før COMMIT.
 """
 
@@ -35,11 +36,13 @@ REVISIONS = [
     "20261212_0004_identity_profile_resolution",
     "20261212_0005_fix_effective_matrix_version",
     "20261213_0006_fix_effective_matrix_view",
+    "20261213_0007_fix_risk_business_id",
 ]
 BASELINE_02_SHA256 = "4a93a7f098f13b05fdaff179ece2436c25e763d1cb925b3b4ed234835ae68a44"
 FIXED_FUNCTION = "prevent_published_matrix_component_change"
 EFFECTIVE_FUNCTION = "effective_matrix_version_id"
 EFFECTIVE_VIEW = "v_effective_matrix_versions"
+BUSINESS_ID_FUNCTION = "assign_risk_business_id"
 IDENTITY_START = "CREATE FUNCTION resolve_identity_tenants("
 OLD_IDENTITY_END = "REVOKE ALL ON FUNCTION resolve_identity_tenants(uuid,uuid) FROM PUBLIC;\n"
 NEW_IDENTITY_END = (
@@ -90,7 +93,7 @@ def test_roles_contract_is_0002_plus_revision_0004_grants() -> None:
     assert grants.rstrip("\n") in load_frozen_sql(rev4.SQL_FILE, rev4.SQL_SHA256)
 
 
-def test_contract_02_equals_baseline_plus_revisions_0003_to_0006() -> None:
+def test_contract_02_equals_baseline_plus_revisions_0003_to_0007() -> None:
     contract = (DOCS / "02-database-schema.sql").read_text(encoding="utf-8")
     assert sha256_hex(contract.encode()) == _manifest_hashes()["02-database-schema.sql"]
     baseline = (SQL_DIR / _load_revision(REVISIONS[0]).SQL_FILE).read_text(encoding="utf-8")
@@ -103,15 +106,24 @@ def test_contract_02_equals_baseline_plus_revisions_0003_to_0006() -> None:
     old_effective = extract_function(baseline, EFFECTIVE_FUNCTION)
     view = extract_view(contract, EFFECTIVE_VIEW)
     old_view = extract_view(baseline, EFFECTIVE_VIEW)
-    # Kun matrixfunktionen (0003), identitetsblokken (0004), effektiv matrix (0005) og
-    # viewet over effektiv matrix (0006) afviger.
+    business_id = extract_function(contract, BUSINESS_ID_FUNCTION)
+    old_business_id = extract_function(baseline, BUSINESS_ID_FUNCTION)
+    # Kun matrixfunktionen (0003), identitetsblokken (0004), effektiv matrix (0005), viewet
+    # over effektiv matrix (0006) og Risk ID-funktionen (0007) afviger.
     assert (
         baseline.replace(old, fixed)
         .replace(old_identity, new_identity)
         .replace(old_effective, effective)
         .replace(old_view, view)
+        .replace(old_business_id, business_id)
         == contract
     )
+
+    rev7 = _load_revision(REVISIONS[6])
+    body7 = load_frozen_sql(rev7.SQL_FILE, rev7.SQL_SHA256)
+    assert as_create_or_replace(business_id, "risk_management") in body7
+    assert "GREATEST(3, length(allocated::text))" in business_id
+    assert "lpad(allocated::text, 3, '0')" in old_business_id
 
     rev6 = _load_revision(REVISIONS[5])
     body6 = load_frozen_sql(rev6.SQL_FILE, rev6.SQL_SHA256)
@@ -150,6 +162,7 @@ def test_revision_chain_is_linear() -> None:
         ("0004", "0003"),
         ("0005", "0004"),
         ("0006", "0005"),
+        ("0007", "0006"),
     ]
 
 

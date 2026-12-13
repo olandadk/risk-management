@@ -1134,7 +1134,9 @@ BEGIN
     DO UPDATE SET next_number = unit_risk_counters.next_number + 1
     RETURNING next_number - 1 INTO allocated;
 
-    NEW.business_id := unit_code || '-' || lpad(allocated::text, 3, '0');
+    -- CR-2026-12-13-fase12-security-release (F12-11): lpad afkorter længere strenge, så nr. 1000
+    -- blev til '100'. Mindst 3 cifre (001–999 uændret); 1000+ bevares uafkortet.
+    NEW.business_id := unit_code || '-' || lpad(allocated::text, GREATEST(3, length(allocated::text)), '0');
     RETURN NEW;
 END;
 $$;
