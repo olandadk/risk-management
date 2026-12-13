@@ -102,7 +102,9 @@
     "unitMatrix": "Risk matrix",
     "adminObjectives": "Shared Risk Objectives",
     "adminCategories": "Shared risk categories",
-    "adminMatrix": "Default risk matrix"
+    "adminMatrix": "Default risk matrix",
+    "risks": "Risks",
+    "trash": "Trash"
   },
   "form": {
     "required": "required",
@@ -367,5 +369,208 @@
       "return": "The unit already inherits the tenant default."
     },
     "published": "Published {{date}}"
+  },
+  "risk": {
+    "status": {
+      "DRAFT": "Draft",
+      "OPEN": "Open",
+      "MITIGATING": "Mitigating",
+      "ACCEPTED": "Accepted",
+      "CLOSED": "Closed"
+    },
+    "notAssessed": "Not assessed",
+    "overdue": "Review overdue",
+    "notSelected": "Not selected",
+    "register": {
+      "title": "Risk register",
+      "create": "Create risk",
+      "tabs": "Risk views",
+      "tab": {
+        "owned": "Own risks",
+        "linked": "Linked risks"
+      },
+      "linkedLater": "Linked risks are coming later",
+      "linkedLaterBody": "Risks that other units have linked to this unit will be shown here once cross-unit risks are implemented.",
+      "search": "Search Risk ID, title, Risk Event, Cause and Consequence",
+      "searchButton": "Search",
+      "statusFilter": "Status",
+      "allStatuses": "All statuses",
+      "noResults": "No risks match the search",
+      "noResultsBody": "Try another search or clear the filters.",
+      "clearSearch": "Clear search and filters",
+      "empty": "No risks yet",
+      "emptyBody": "Create the first risk as a draft. It receives a permanent Risk ID immediately.",
+      "firstPage": "First page",
+      "nextPage": "Next page"
+    },
+    "column": {
+      "riskCode": "Risk ID",
+      "title": "Title",
+      "objective": "Risk Objective",
+      "category": "Category",
+      "residual": "Residual Risk",
+      "status": "Status",
+      "owner": "Risk owner",
+      "nextReview": "Next review"
+    },
+    "action": {
+      "trash": "Move to trash",
+      "restore": "Restore",
+      "changeStatus": "Change status",
+      "close": "Close risk",
+      "reopen": "Reopen",
+      "activate": "Activate risk",
+      "saveChanges": "Save changes"
+    },
+    "field": {
+      "status": "New status",
+      "title": "Title",
+      "riskEventDraft": "Preliminary Risk Event",
+      "ownerUnit": "Responsible unit",
+      "objective": "Risk Objective",
+      "category": "Risk category",
+      "riskEvent": "Risk Event",
+      "cause": "Cause",
+      "consequence": "Consequence",
+      "owner": "Risk owner",
+      "nextReview": "Next review"
+    },
+    "help": {
+      "riskEvent": "What could happen? Describe the event.",
+      "cause": "Why could the event happen?",
+      "consequence": "What would the impact be if the event happens?"
+    },
+    "create": {
+      "title": "Create risk draft",
+      "help": "Create the risk quickly. The remaining details can be completed later.",
+      "unitLocked": "The risk is created in the selected unit.",
+      "submit": "Create draft"
+    },
+    "feedback": {
+      "created": "Risk {{code}} has been created as a draft.",
+      "statusChanged": "Status changed to {{status}}.",
+      "closed": "The risk has been closed.",
+      "reopened": "The risk has been reopened with status Open.",
+      "trashed": "The risk has been moved to the trash.",
+      "restored": "The risk has been restored.",
+      "activated": "Risk {{code}} has been activated."
+    },
+    "error": {
+      "transition": "The action is not allowed for the risk's current status. Reload the page and try again."
+    },
+    "validation": {
+      "closedOnFuture": "The closing date cannot be in the future."
+    },
+    "dialog": {
+      "reasonOptional": "Reason (optional)",
+      "status": {
+        "title": "Change status of {{code}}",
+        "body": "Choose the new status for {{code}} {{title}}. The change is recorded in the status history.",
+        "confirm": "Change status"
+      },
+      "close": {
+        "title": "Close {{code}}",
+        "body": "{{code}} {{title}} will be closed. History is kept, and the risk can be reopened later.",
+        "confirm": "Close risk",
+        "reason": "Reason for closing",
+        "date": "Closing date"
+      },
+      "reopen": {
+        "title": "Reopen {{code}}",
+        "body": "{{code}} {{title}} will be reopened with status Open. No history is overwritten.",
+        "confirm": "Reopen"
+      },
+      "trash": {
+        "title": "Move {{code}} to the trash",
+        "body": "{{code}} {{title}} will be moved to the trash and hidden from the register, dashboard and reports. It can be restored.",
+        "confirm": "Move to trash",
+        "reason": "Reason"
+      },
+      "restore": {
+        "title": "Restore {{code}}",
+        "body": "{{code}} {{title}} will be restored with status {{status}}. All relations and history are kept.",
+        "confirm": "Restore"
+      }
+    },
+    "ownedBy": "Owned by {{unit}}",
+    "linkedFrom": "Linked from {{unit}}",
+    "inTrash": "In trash",
+    "updatedAt": "Last changed {{date}}",
+    "deletedBanner": "The risk is in the trash (moved {{date}}). It is read-only until it is restored.",
+    "createdBanner": "Risk ID {{code}} has been assigned.",
+    "draftBanner": "Draft – complete the required information and assessments to activate the risk.",
+    "closedBanner": "Closed {{date}}: {{reason}}",
+    "sections": "Risk sections",
+    "section": {
+      "overview": "Overview",
+      "assessment": "Assessment",
+      "actions": "Actions",
+      "followup": "Follow-up",
+      "documents": "Documents",
+      "history": "History",
+      "later": "Coming in phase {{phase}}",
+      "laterBody": "This section is not available yet."
+    },
+    "activation": {
+      "title": "Ready to activate?",
+      "done": "done",
+      "missing": "missing",
+      "item": {
+        "objective": "Risk Objective selected",
+        "riskEvent": "Risk Event completed",
+        "cause": "Cause completed",
+        "consequence": "Consequence completed",
+        "category": "Category selected",
+        "inherent": "Inherent Risk saved",
+        "residual": "Residual Risk saved"
+      }
+    },
+    "trash": {
+      "title": "Trash",
+      "help": "Risks in the trash can be restored with the same status as before. Nothing is deleted permanently.",
+      "restoredLink": "{{code}} has been restored.",
+      "openRisk": "Open {{code}}",
+      "empty": "The trash is empty",
+      "emptyBody": "There are no deleted risks in this unit.",
+      "listTitle": "Deleted risks",
+      "previousStatus": "Previous status"
+    }
+  },
+  "assessment": {
+    "kind": {
+      "inherent": "Inherent Risk",
+      "residual": "Residual Risk",
+      "target": "Target Risk"
+    },
+    "pi": "P{{probability}} × I{{impact}}",
+    "savedZone": "When saved",
+    "currentAppetite": "Current risk appetite",
+    "notSet": "Not specified",
+    "chooseBoth": "Choose Probability and Impact to see the colour zone.",
+    "rationale": "Rationale",
+    "current": "Current assessment",
+    "continueDraft": "Continue draft",
+    "new": "Create new assessment",
+    "meta": "Version {{version}} · {{date}} by {{user}} · {{unit}}.",
+    "matrixCurrent": "Current matrix (version {{number}}).",
+    "matrixOlder": "Assessed with an earlier matrix version.",
+    "none": "The risk has not been assessed yet.",
+    "draftSaved": "The draft has been saved.",
+    "draftDiscarded": "The draft has been discarded.",
+    "saved": "The assessment has been saved and is now current.",
+    "newTitle": "New assessment",
+    "immutableNotice": "A saved assessment takes effect immediately and cannot be edited afterwards.",
+    "draftStaleMatrix": "The draft was created with an earlier matrix. Colours follow the current matrix.",
+    "addTarget": "Add Target Risk",
+    "targetNeedsActions": "Target Risk requires at least one planned mitigating action. Actions arrive in phase 7; until then Target Risk can only be kept in the draft.",
+    "noMatrix": "There is no current risk matrix for the unit.",
+    "discardDraft": "Discard draft",
+    "saveDraft": "Save draft",
+    "save": "Save assessment",
+    "history": "Assessment history",
+    "historyEmpty": "No assessments yet",
+    "historyEmptyBody": "Saved assessments are shown here as immutable versions.",
+    "historySummary": "Version {{version}} · {{date}} · {{user}} · {{unit}}",
+    "matrixVersionId": "Matrix version: {{id}}"
   }
 }

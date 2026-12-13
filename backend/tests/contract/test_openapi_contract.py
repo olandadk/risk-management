@@ -101,10 +101,31 @@ PHASE5_OPERATIONS = {
 }
 
 
-def test_implemented_operations_are_exactly_phase_1_to_5() -> None:
+PHASE6_OPERATIONS = {
+    "listOwnedRisks",
+    "createRiskDraft",
+    "listDeletedRisks",
+    "getRisk",
+    "updateRisk",
+    "softDeleteRisk",
+    "activateRisk",
+    "changeRiskStatus",
+    "closeRisk",
+    "reopenRisk",
+    "restoreRisk",
+    "listRiskAssessments",
+    "saveRiskAssessment",
+    "getCurrentRiskAssessment",
+    "getAssessmentDraft",
+    "upsertAssessmentDraft",
+    "deleteAssessmentDraft",
+}
+
+
+def test_implemented_operations_are_exactly_phase_1_to_6() -> None:
     assert (
         set(_implemented_operations().values())
-        == PHASE3_OPERATIONS | PHASE4_OPERATIONS | PHASE5_OPERATIONS
+        == PHASE3_OPERATIONS | PHASE4_OPERATIONS | PHASE5_OPERATIONS | PHASE6_OPERATIONS
     )
 
 
@@ -116,17 +137,20 @@ def test_member_schemas_expose_required_version(openapi_spec: dict[str, Any], sc
     assert member["properties"]["version"]["type"] == "integer"
 
 
-def test_phase4_and_5_mutations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
-    """POST kræver Idempotency-Key og PATCH If-Match (06 »Kontraktremediering«, ADR-0001)."""
+def test_phase4_to_6_mutations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
+    """POST kræver Idempotency-Key og PATCH/PUT/DELETE If-Match (06 »Kontraktremediering«,
+    ADR-0001). Fase 6-livscyklus-POST kræver begge (04)."""
+    lifecycle = {"activateRisk", "changeRiskStatus", "closeRisk", "reopenRisk", "restoreRisk"}
     for path, item in openapi_spec["paths"].items():
         for method, operation in item.items():
-            if operation.get("operationId") not in PHASE4_OPERATIONS | PHASE5_OPERATIONS:
+            operation_id = operation.get("operationId")
+            if operation_id not in PHASE4_OPERATIONS | PHASE5_OPERATIONS | PHASE6_OPERATIONS:
                 continue
             refs = {p.get("$ref", "").rsplit("/", 1)[-1] for p in operation["parameters"]}
             assert "TenantHeader" in refs, path
             if method == "post":
                 assert "IdempotencyKey" in refs, path
-            if method == "patch":
+            if method in ("patch", "put", "delete") or operation_id in lifecycle:
                 assert "IfMatch" in refs, path
 
 
@@ -228,12 +252,50 @@ PROTECTED = [
         "post",
         {"headers": _POST, "json": {"mode": "RETURN_TO_TENANT_DEFAULT"}},
     ),
+    # Fase 6
+    ("GET", f"/units/PROJECT/{_ID}/risks", "get", {"headers": _TH}),
+    (
+        "POST",
+        f"/units/PROJECT/{_ID}/risks",
+        "post",
+        {"headers": _POST, "json": {"title": "x", "riskEvent": "y"}},
+    ),
+    ("GET", f"/units/PROGRAM/{_ID}/trash", "get", {"headers": _TH}),
+    ("GET", f"/risks/{_ID}", "get", {"headers": _TH}),
+    ("PATCH", f"/risks/{_ID}", "patch", {"headers": _PATCH, "json": {"title": "x"}}),
+    ("DELETE", f"/risks/{_ID}", "delete", {"headers": _PATCH, "json": {"reason": "x"}}),
+    *[
+        ("POST", f"/risks/{_ID}/{action}", "post", {"headers": {**_POST, **_PATCH}, "json": body})
+        for action, body in (
+            ("activate", None),
+            ("status", {"status": "OPEN"}),
+            ("close", {"reason": "x"}),
+            ("reopen", None),
+            ("restore", None),
+        )
+    ],
+    ("GET", f"/risks/{_ID}/assessments", "get", {"headers": _TH}),
+    ("POST", f"/risks/{_ID}/assessments", "post", {"headers": _POST, "json": {}}),
+    (
+        "GET",
+        f"/risks/{_ID}/assessments/current?assessmentUnitType=PROJECT&assessmentUnitId={_ID}",
+        "get",
+        {"headers": _TH},
+    ),
+    ("GET", f"/risks/{_ID}/assessment-drafts?unitId={_ID}", "get", {"headers": _TH}),
+    (
+        "PUT",
+        f"/risks/{_ID}/assessment-drafts",
+        "put",
+        {"headers": _PATCH, "json": {"unitId": _ID, "matrixVersionId": _ID}},
+    ),
+    ("DELETE", f"/risks/{_ID}/assessment-drafts?unitId={_ID}", "delete", {"headers": _PATCH}),
 ]
 
 
 def _spec_path(path: str, spec: dict[str, Any]) -> str:
     """Konkret sti → path-template i 04."""
-    parts = path.strip("/").split("/")
+    parts = path.split("?", 1)[0].strip("/").split("/")
     for template in spec["paths"]:
         tparts = template.strip("/").split("/")
         if len(tparts) == len(parts) and all(

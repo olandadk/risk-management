@@ -1,10 +1,17 @@
 """Request-/response-DTO'er for Fase 3 (04 components.schemas). Eksterne felter er camelCase."""
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    field_validator,
+    model_validator,
+)
 from pydantic.alias_generators import to_camel
 
 Language = Literal["da", "en"]
@@ -329,3 +336,202 @@ class UnitMatrixCommandIn(BaseModel):
 
     mode: Literal["CREATE_LOCAL_COPY", "RETURN_TO_TENANT_DEFAULT"] = Field(alias="mode")
     matrix: MatrixVersionCreateIn | None = Field(default=None, alias="matrix")
+
+
+# --------------------------------------------------------------------------- Fase 6
+# 04 RatingInput, Rating, RiskCreate, RiskUpdate, RiskSummary, RiskDetail, RiskUnitLink,
+# RiskStatusChange, RiskClose, DeleteConfirmation, AssessmentCreate, Assessment,
+# AssessmentDraft, AssessmentDraftUpsert, PartialRatingInput, OperationResult.
+
+RiskStatusOut = Literal["DRAFT", "OPEN", "MITIGATING", "ACCEPTED", "CLOSED"]
+ActiveRiskStatusIn = Literal["OPEN", "MITIGATING", "ACCEPTED"]
+RiskTitle = Annotated[str, StringConstraints(min_length=1, max_length=300)]
+NonEmptyText = Annotated[str, StringConstraints(min_length=1)]
+
+
+class RatingIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    probability: Level = Field(alias="probability")
+    impact: Level = Field(alias="impact")
+    rationale: NonEmptyText = Field(alias="rationale")
+
+
+class RatingOut(_Out):
+    probability: int
+    impact: int
+    rationale: str
+    score: int
+    saved_color: RiskColorIO
+    current_color: RiskColorIO
+
+
+class RiskUnitLinkOut(_Out):
+    id: uuid.UUID
+    unit: UnitRefOut
+    created_at: datetime
+
+
+class RiskSummaryOut(_Out):
+    id: uuid.UUID
+    risk_code: str
+    title: str
+    status: RiskStatusOut
+    owner_unit: UnitRefOut
+    objective: RiskObjectiveOut | None
+    category: RiskCategoryOut | None
+    owner: UserSummaryOut | None
+    residual: RatingOut | None
+    next_review_date: date | None
+    is_review_overdue: bool
+    is_draft: bool
+    created_at: datetime
+    updated_at: datetime
+    version: int
+    last_assessed_at: datetime | None
+
+
+class RiskDetailOut(RiskSummaryOut):
+    risk_event: str
+    cause: str | None
+    consequence: str | None
+    inherent: RatingOut | None
+    target: RatingOut | None
+    linked_units: list[RiskUnitLinkOut]
+    closed_at: datetime | None
+    closure_reason: str | None
+    is_deleted: bool
+    deleted_at: datetime | None
+
+
+class RiskSummaryListOut(_Out):
+    items: list[RiskSummaryOut]
+    meta: PageMetaOut
+
+
+class RiskCreateIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    title: RiskTitle = Field(alias="title")
+    risk_event: NonEmptyText = Field(alias="riskEvent")
+    cause: str | None = Field(default=None, alias="cause")
+    consequence: str | None = Field(default=None, alias="consequence")
+    objective_id: uuid.UUID | None = Field(default=None, alias="objectiveId")
+    category_id: uuid.UUID | None = Field(default=None, alias="categoryId")
+    owner_user_id: uuid.UUID | None = Field(default=None, alias="ownerUserId")
+    next_review_date: date | None = Field(default=None, alias="nextReviewDate")
+
+
+class RiskUpdateIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    # `title`/`riskEvent` er ikke nullable i 04: eksplicit null afvises af typen (422).
+    title: RiskTitle = Field(default=None, alias="title")  # type: ignore[assignment]
+    risk_event: NonEmptyText = Field(default=None, alias="riskEvent")  # type: ignore[assignment]
+    cause: str | None = Field(default=None, alias="cause")
+    consequence: str | None = Field(default=None, alias="consequence")
+    objective_id: uuid.UUID | None = Field(default=None, alias="objectiveId")
+    category_id: uuid.UUID | None = Field(default=None, alias="categoryId")
+    owner_user_id: uuid.UUID | None = Field(default=None, alias="ownerUserId")
+    next_review_date: date | None = Field(default=None, alias="nextReviewDate")
+
+
+class RiskStatusChangeIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    status: ActiveRiskStatusIn = Field(alias="status")
+    reason: str | None = Field(default=None, alias="reason")
+
+
+class RiskCloseIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    reason: NonEmptyText = Field(alias="reason")
+    closed_on: date | None = Field(default=None, alias="closedOn")
+
+
+class DeleteConfirmationIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    reason: NonEmptyText = Field(alias="reason")
+
+
+class AssessmentCreateIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    assessment_unit_type: UnitTypeOut = Field(alias="assessmentUnitType")
+    assessment_unit_id: uuid.UUID = Field(alias="assessmentUnitId")
+    inherent: RatingIn = Field(alias="inherent")
+    residual: RatingIn = Field(alias="residual")
+    target: RatingIn | None = Field(default=None, alias="target")
+    target_action_ids: list[uuid.UUID] = Field(default_factory=list, alias="targetActionIds")
+
+    @field_validator("target_action_ids")
+    @classmethod
+    def _unique(cls, value: list[uuid.UUID]) -> list[uuid.UUID]:
+        # 04 `uniqueItems: true`.
+        if len(set(value)) != len(value):
+            raise ValueError("targetActionIds must be unique")
+        return value
+
+
+class AssessmentOut(_Out):
+    id: uuid.UUID
+    risk_id: uuid.UUID
+    assessment_unit: UnitRefOut
+    version_number: int
+    inherent: RatingOut
+    residual: RatingOut
+    target: RatingOut | None
+    target_action_ids: list[uuid.UUID]
+    matrix_version_id: uuid.UUID
+    saved_at: datetime
+    saved_by: UserSummaryOut
+
+
+class AssessmentListOut(_Out):
+    items: list[AssessmentOut]
+    meta: PageMetaOut
+
+
+class PartialRatingIO(BaseModel):
+    """04 PartialRatingInput: `additionalProperties: false`, `minProperties: 1`, ikke nullable."""
+
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    probability: Level = Field(default=None, alias="probability")  # type: ignore[assignment]
+    impact: Level = Field(default=None, alias="impact")  # type: ignore[assignment]
+    rationale: str = Field(default=None, alias="rationale")  # type: ignore[assignment]
+
+    @model_validator(mode="after")
+    def _min_properties(self) -> "PartialRatingIO":
+        if not self.model_fields_set:
+            raise ValueError("At least one property is required")
+        return self
+
+
+class AssessmentDraftUpsertIn(BaseModel):
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    unit_id: uuid.UUID = Field(alias="unitId")
+    matrix_version_id: uuid.UUID = Field(alias="matrixVersionId")
+    inherent: PartialRatingIO | None = Field(default=None, alias="inherent")
+    residual: PartialRatingIO | None = Field(default=None, alias="residual")
+    target: PartialRatingIO | None = Field(default=None, alias="target")
+
+
+class AssessmentDraftOut(_Out):
+    id: uuid.UUID
+    risk_id: uuid.UUID
+    unit_id: uuid.UUID
+    matrix_version_id: uuid.UUID
+    version: int
+    inherent: PartialRatingIO | None = None
+    residual: PartialRatingIO | None = None
+    target: PartialRatingIO | None = None
+    updated_at: datetime
+    updated_by: UserSummaryOut
+
+
+class OperationResultOut(_Out):
+    success: bool

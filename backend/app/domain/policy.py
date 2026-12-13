@@ -127,3 +127,20 @@ def can_manage_unit_configuration(principal: Principal, unit_id: uuid.UUID) -> b
 def require_unit_configuration_manage(principal: Principal, unit_id: uuid.UUID) -> None:
     if not can_manage_unit_configuration(principal, unit_id):
         raise AccessDeniedError()
+
+
+# --------------------------------------------------------------------------- risici (Fase 6)
+
+
+def can_work_in_unit(principal: Principal, unit_id: uuid.UUID) -> bool:
+    """F6-01/F6-02 (IAM-007, DEL-004, 05 §3.3): tenantadmin eller aktivt medlem af enheden.
+
+    Gælder fælles risikodata og livscyklus for ejerenheden samt vurderinger/kladder for
+    vurderingsenheden. Kalderen skal desuden kunne se risikoen (ellers 404 tidligere i kæden).
+    """
+    return principal.is_tenant_admin or principal.unit_role(unit_id) is not None
+
+
+def require_unit_work(principal: Principal, unit_id: uuid.UUID) -> None:
+    if not can_work_in_unit(principal, unit_id):
+        raise AccessDeniedError()

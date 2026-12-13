@@ -4,11 +4,13 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
+from app.application.assessments import AssessmentService
 from app.application.catalogs import CatalogService
 from app.application.health import ReadinessService
 from app.application.identity import IdentityService
 from app.application.matrix import MatrixService
 from app.application.members import TenantMemberService
+from app.application.risks import RiskService
 from app.application.tenants import TenantService
 from app.application.unit_members import UnitMemberService
 from app.application.units import UnitService
@@ -68,6 +70,18 @@ def get_matrix_service(request: Request) -> MatrixService:
     return service
 
 
+def get_risk_service(request: Request) -> RiskService:
+    service = request.app.state.risk_service
+    assert isinstance(service, RiskService)  # noqa: S101
+    return service
+
+
+def get_assessment_service(request: Request) -> AssessmentService:
+    service = request.app.state.assessment_service
+    assert isinstance(service, AssessmentService)  # noqa: S101
+    return service
+
+
 ReadinessServiceDep = Annotated[ReadinessService, Depends(get_readiness_service)]
 IdentityServiceDep = Annotated[IdentityService, Depends(get_identity_service)]
 TenantServiceDep = Annotated[TenantService, Depends(get_tenant_service)]
@@ -77,3 +91,5 @@ UnitMemberServiceDep = Annotated[UnitMemberService, Depends(get_unit_member_serv
 ObjectiveServiceDep = Annotated[CatalogService, Depends(get_objective_service)]
 CategoryServiceDep = Annotated[CatalogService, Depends(get_category_service)]
 MatrixServiceDep = Annotated[MatrixService, Depends(get_matrix_service)]
+RiskServiceDep = Annotated[RiskService, Depends(get_risk_service)]
+AssessmentServiceDep = Annotated[AssessmentService, Depends(get_assessment_service)]

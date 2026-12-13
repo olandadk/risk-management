@@ -42,7 +42,8 @@ describe('routing og app-shell', () => {
   });
 
   it('ukendt route giver neutral 404 inden i shellen', async () => {
-    renderRoute('/u/00000000-0000-0000-0000-000000000000/risks');
+    // Rapporter (Fase 10) findes endnu ikke som route; risici blev en rigtig route i Fase 6.
+    renderRoute('/u/00000000-0000-0000-0000-000000000000/reports');
     expect(await screen.findByRole('heading', { name: 'Siden blev ikke fundet' })).toBeInTheDocument();
     expect(screen.getByRole('main')).not.toHaveTextContent('00000000');
   });

@@ -3,11 +3,13 @@
 from fastapi import APIRouter
 
 from app.api.v1 import (
+    assessments,
     catalogs,
     health,
     identity,
     matrix,
     members,
+    risks,
     tenants,
     unit_members,
     units,
@@ -24,3 +26,5 @@ api_router.include_router(units.router)
 api_router.include_router(unit_members.router)
 api_router.include_router(catalogs.router)
 api_router.include_router(matrix.router)
+api_router.include_router(risks.router)
+api_router.include_router(assessments.router)

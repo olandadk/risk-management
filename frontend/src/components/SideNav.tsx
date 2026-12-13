@@ -6,7 +6,8 @@ import { useActiveUnit } from '../features/units/useActiveUnit';
 
 /**
  * Venstre navigation (05 §4.2–4.3). Menupunkter følger rolle (UX-A04); kun implementerede
- * skærme vises. Øvrige punkter (risici, import, rapporter …) tilføjes i deres faser.
+ * skærme vises. Risici og papirkurv (Fase 6); øvrige punkter (import, rapporter …) tilføjes i
+ * deres faser.
  *
  * »Opsætningsguide« (05 §4.3 pkt. 7, UX-022) og `completeTenantOnboarding` hører til Fase 11
  * (F5-11) og tilføjes dér.
@@ -39,6 +40,16 @@ function TenantNav() {
             <li>
               <NavLink className="sidenav__link" to={`/u/${unit.id}/dashboard`}>
                 {t('nav.dashboard')}
+              </NavLink>
+            </li>
+            <li>
+              <NavLink className="sidenav__link" to={`/u/${unit.id}/risks`}>
+                {t('nav.risks')}
+              </NavLink>
+            </li>
+            <li>
+              <NavLink className="sidenav__link" to={`/u/${unit.id}/trash`}>
+                {t('nav.trash')}
               </NavLink>
             </li>
             {mayAdministerUnitMembers

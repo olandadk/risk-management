@@ -24,6 +24,18 @@ export const queryKeys = {
   matrixRoot: (tenantId: string) => ['tenant', tenantId, 'matrix'] as const,
   tenantMatrix: (tenantId: string) => ['tenant', tenantId, 'matrix', 'tenant'] as const,
   unitMatrix: (tenantId: string, unitId: string) => ['tenant', tenantId, 'matrix', 'unit', unitId] as const,
+  /**
+   * Risici (Fase 6, 05 §13.2): register, papirkurv, detalje, vurderingshistorik og kladder deler
+   * præfiks, så livscyklusmutationer kan invalidere hele grenen (register, detalje, papirkurv).
+   */
+  risksRoot: (tenantId: string) => ['tenant', tenantId, 'risks'] as const,
+  ownedRisks: (tenantId: string, unitId: string, params: object) =>
+    ['tenant', tenantId, 'risks', 'owned', unitId, params] as const,
+  trash: (tenantId: string, unitId: string) => ['tenant', tenantId, 'risks', 'trash', unitId] as const,
+  risk: (tenantId: string, riskId: string) => ['tenant', tenantId, 'risks', 'detail', riskId] as const,
+  assessments: (tenantId: string, riskId: string) => ['tenant', tenantId, 'risks', 'assessments', riskId] as const,
+  assessmentDraft: (tenantId: string, riskId: string, unitId: string) =>
+    ['tenant', tenantId, 'risks', 'assessment-draft', riskId, unitId] as const,
 };
 
 export interface Session {

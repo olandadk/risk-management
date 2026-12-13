@@ -6,7 +6,7 @@
 
 Statusværdier i dette register: `LØST`, `ÅBEN`, `FORESLÅET` (løsning beskrevet, ikke godkendt), `TODO-CONTRACT` (hul eller modstrid, som kræver change request).
 
-Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
+Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Fase 6-punkter F6-01–F6-18 registreret ved `CR-2026-12-12-fase6-risks` (F6-10 FORESLÅET, F6-11 TODO-CONTRACT). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
 
 ---
 
@@ -106,6 +106,31 @@ Registreret 2026-12-12 i `docs/change-requests/plan-fase-5.md`; beslutninger i `
 | `F5-11` | UX-022 opsætningsguide og `completeTenantOnboarding` er ikke allokeret til en fase | LØST (allokeret) | Produktejer | Intet | Lukket 2026-12-12 | Produktejer har placeret opsætningsguiden (UX-022) og `completeTenantOnboarding` i Fase 11 (UX-komplettering, lokalisering og tilgængelighed), jf. 06 §6. Fase 5 leverer de genbrugelige editorer; guideflow, menupunkt og operation implementeres ikke i Fase 5. |
 | `F5-12` | `tokens.test.ts` forbyder zonefarver; 05 §11.3 kræver zonepræsentation | LØST (fortolkning) | Tech Lead | Intet | Lukket | Dedikeret `src/styles/zones.css`, nøglet på API-zonen; ingen scoreintervaller (testet). |
 | `F5-13` | `effective_matrix_version_id()` valgte altid tenantmatricen frem for enhedens lokale matrix (NULL sorterer først ved DESC) | LØST | Produktejer (godkendt 2026-12-12) | Intet | Lukket | Rettet i 02 (hash i 06 §2.1) og rullet ud med Alembic `0005`; påvirkede også `validate_assessment_scope`. |
+
+## 2f. Nye fund fra Fase 6
+
+Registreret 2026-12-13 i `docs/change-requests/plan-Fase 6.md`; detaljer i `docs/change-requests/CR-2026-12-12-fase6-risks.md`.
+
+| ID | Titel | Status | Ejer | Blokerer | Frist | Beskrivelse og reference |
+|---|---|---|---|---|---|---|
+| `F6-01` | Læse-/skriveadgang til risici uspecificeret i 04 | LØST (fortolkning) | Tech Lead | Intet | Lukket | Læsning: ejer- eller tilknyttet enhed synlig, ellers 404. Skrivning: TENANT_ADMIN eller aktivt medlem af ejerenheden, ellers 403. |
+| `F6-02` | Adgang til vurderinger og kladder | LØST (fortolkning) | Tech Lead | Intet | Lukket | Vurderingsenhed = ejer eller tilknyttet (ellers 404); TENANT_ADMIN eller aktivt medlem af vurderingsenheden (ellers 403). Tilknyttet kontekst testes i Fase 7. |
+| `F6-03` | Tilladte statusovergange | LØST (fortolkning) | Tech Lead | Intet | Lukket | Status kun mellem OPEN/MITIGATING/ACCEPTED; luk fra aktive; genåbn CLOSED→OPEN; aktivér DRAFT→OPEN; ellers 409. |
+| `F6-04` | `closedOn` (dato) vs. `closed_at` (tidspunkt) | LØST (fortolkning) | Tech Lead | Intet | Lukket | I dag/udeladt = transaktionstid; tidligere dato = 00:00 UTC; fremtid = 422. |
+| `F6-05` | Operationer på soft-deletede risici | LØST (fortolkning) | Tech Lead | Intet | Lukket | `getRisk` viser `isDeleted`; mutationer 409 undtagen gendan; kladder 404; status bevares (DEL-008). |
+| `F6-06` | Aktivering uden body | LØST (fortolkning) | Tech Lead | Intet | Lukket | 422 med én `FieldError` pr. manglende checklistepunkt (05 §7.8). |
+| `F6-07` | Katalog- og ansvarligvalidering | LØST (fortolkning) | Tech Lead | Intet | Lukket | Aktive tenant-/ejerkatalogværdier; ansvarlig = aktivt medlem af ejerenheden; ellers 422. |
+| `F6-08` | Registerets søgning, sortering og cursor | LØST (fortolkning) | Tech Lead | Intet | Lukket | Se CR; keyset-cursor; slettede udelades; kladder/lukkede vises. |
+| `F6-09` | Ratings på `RiskSummary`/`RiskDetail` | LØST (fortolkning) | Tech Lead | Intet | Lukket | Ejerenhedens seneste vurdering; `savedColor` gemt, `currentColor` fra aktuel matrix. |
+| `F6-10` | `v_effective_matrix_versions` har samme NULL-først-fejl som F5-13 | FORESLÅET | Produktejer | Fase 8 (hvis viewet bruges) | Fastsættes af produktejer | Fase 6 bruger ikke viewet. Forslag: ret viewet i 02 + ny Alembic-revision. Se CR. |
+| `F6-11` | UX-016 kræver »slettet af/tidspunkt«; `RiskSummary` mangler felterne | TODO-CONTRACT | Produktejer | UX-016 (to kolonner) | Fastsættes af produktejer | Kolonnerne er udeladt i papirkurven; intet felt opfundet. Forslag: valgfri `deletedAt`/`deletedBy` på `RiskSummary` i 04. |
+| `F6-12` | Kladdesemantik (`PUT`, `If-Match: *`) | LØST (fortolkning) | Tech Lead | Intet | Lukket | Fuld erstatning; `*` kun ved oprettelse; forældet matrix 422; klienten kasserer kladden efter gemt vurdering. |
+| `F6-13` | `saveRiskAssessment`-regler | LØST (fortolkning) | Tech Lead | Intet | Lukket | Serveren vælger matrix (409 hvis ingen); Target kræver ≥1 handling (422). |
+| `F6-14` | Audit-handlingstyper | LØST (fortolkning) | Tech Lead | Intet | Lukket | `risk.*` og `risk_assessment.saved` i samme transaktion. |
+| `F6-15` | Exit-kriterium om dashboard/rapport | LØST (fortolkning) | Tech Lead | Intet | Lukket | `reportable_risk_criteria()` testet; genbruges i Fase 8/10. |
+| `F6-16` | UX-afgrænsning | LØST (fortolkning) | Tech Lead | Intet | Lukket | Tilknyttede risici, handlinger, opfølgning, dokumenter, overførsel og auditspor i Fase 7/8; neutral tom tilstand. |
+| `F6-17` | `createRiskDraft` 409 | LØST (fortolkning) | Tech Lead | Intet | Lukket | Kun ved genbrugt `Idempotency-Key`; Risk ID tildeles af DB. |
+| `F6-18` | Target Risk i UI før handlinger findes | LØST (fortolkning) | Tech Lead | Intet | Lukket | Target kan gemmes i kladde; »Gem vurdering« deaktiveret med forklaring, til handlingsvælgeren kommer i Fase 7. |
 
 ## 3. Gate A-status ved Fase 0-afslutning
 

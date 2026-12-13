@@ -15,3 +15,13 @@ def parse_if_match(value: str) -> int:
             "header.If-Match", "If-Match must be a positive integer version, optionally quoted"
         )
     return int(match.group(1))
+
+
+def parse_if_match_or_star(value: str) -> int | None:
+    """`upsertAssessmentDraft` (04 beskrivelse): `*` ved første oprettelse, ellers version.
+
+    Returnerer `None` for `*`. Kun denne operation accepterer `*` (F6-12).
+    """
+    if value.strip() == "*":
+        return None
+    return parse_if_match(value)

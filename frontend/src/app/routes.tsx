@@ -9,6 +9,10 @@ import { RequireTenantAdmin } from '../features/auth/RequireTenantAdmin';
 import { TenantCatalogPage, UnitCatalogPage } from '../features/catalogs/CatalogPage';
 import { TenantMatrixPage, UnitMatrixPage } from '../features/matrix/MatrixPages';
 import { TenantMembersPage } from '../features/members/TenantMembersPage';
+import { CreateRiskPage } from '../features/risks/CreateRiskPage';
+import { RiskDetailPage } from '../features/risks/RiskDetailPage';
+import { RiskRegisterPage } from '../features/risks/RiskRegisterPage';
+import { TrashPage } from '../features/risks/TrashPage';
 import { UnitMembersPage } from '../features/members/UnitMembersPage';
 import { SelectUnitPage } from '../features/units/SelectUnitPage';
 import { StartRedirect } from '../features/units/StartRedirect';
@@ -44,6 +48,10 @@ export const routes: RouteObject[] = [
                     element: <UnitLayout />,
                     children: [
                       { path: 'dashboard', element: <UnitHomePage /> },
+                      { path: 'risks', element: <RiskRegisterPage /> },
+                      { path: 'risks/new', element: <CreateRiskPage /> },
+                      { path: 'risks/:riskUuid/:section?', element: <RiskDetailPage /> },
+                      { path: 'trash', element: <TrashPage /> },
                       { path: 'settings/members', element: <UnitMembersPage /> },
                       { path: 'settings/objectives', element: <UnitCatalogPage kind="objectives" /> },
                       { path: 'settings/categories', element: <UnitCatalogPage kind="categories" /> },

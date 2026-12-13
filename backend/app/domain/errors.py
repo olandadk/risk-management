@@ -4,6 +4,9 @@ Persistence-laget oversætter databasefejl hertil uden SQL-tekst, constraint-nav
 værdier i beskeden (06 §7.3). HTTP-mapping til `Problem` sker i API-laget fra Fase 3.
 """
 
+from collections.abc import Sequence
+from dataclasses import dataclass
+
 
 class DomainError(Exception):
     """Basisklasse. `message` er en neutral, ikke-lækkende tekst."""
@@ -79,14 +82,32 @@ class NoActiveProfileError(DomainError):
     default_message = "No active profile"
 
 
+@dataclass(frozen=True, slots=True)
+class FieldIssue:
+    """Én feltfejl (04 FieldError `path`/`message`)."""
+
+    path: str
+    message: str
+
+
 class RequestValidationFailedError(DomainError):
-    """Domænevalidering af input fejlede → 422 med feltfejl."""
+    """Domænevalidering af input fejlede → 422 med én eller flere feltfejl."""
 
     default_message = "Request validation failed"
 
     def __init__(self, path: str, message: str) -> None:
         super().__init__(message)
         self.path = path
+        self.issues: tuple[FieldIssue, ...] = (FieldIssue(path, message),)
+
+    @classmethod
+    def many(cls, issues: Sequence[FieldIssue]) -> "RequestValidationFailedError":
+        """Flere feltfejl i ét svar (F6-06 aktiveringstjekliste)."""
+        if not issues:
+            raise ValueError("issues må ikke være tom")
+        error = cls(issues[0].path, cls.default_message if len(issues) > 1 else issues[0].message)
+        error.issues = tuple(issues)
+        return error
 
 
 class IdempotencyKeyReusedError(ConflictError):

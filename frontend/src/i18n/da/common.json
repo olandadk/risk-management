@@ -102,7 +102,9 @@
     "unitMatrix": "Risikomatrice",
     "adminObjectives": "Fælles Risk Objectives",
     "adminCategories": "Fælles risikokategorier",
-    "adminMatrix": "Standardrisikomatrice"
+    "adminMatrix": "Standardrisikomatrice",
+    "risks": "Risici",
+    "trash": "Papirkurv"
   },
   "form": {
     "required": "obligatorisk",
@@ -367,5 +369,208 @@
       "return": "Enheden arver allerede tenantstandarden."
     },
     "published": "Publiceret {{date}}"
+  },
+  "risk": {
+    "status": {
+      "DRAFT": "Kladde",
+      "OPEN": "Open",
+      "MITIGATING": "Mitigating",
+      "ACCEPTED": "Accepted",
+      "CLOSED": "Lukket"
+    },
+    "notAssessed": "Ikke vurderet",
+    "overdue": "Revurdering overskredet",
+    "notSelected": "Ikke valgt",
+    "register": {
+      "title": "Risikoregister",
+      "create": "Opret risiko",
+      "tabs": "Risikovisninger",
+      "tab": {
+        "owned": "Egne risici",
+        "linked": "Tilknyttede risici"
+      },
+      "linkedLater": "Tilknyttede risici kommer senere",
+      "linkedLaterBody": "Risici, som andre enheder har tilknyttet denne enhed, vises her, når tværgående risici er implementeret.",
+      "search": "Søg i Risk ID, titel, Risk Event, Cause og Consequence",
+      "searchButton": "Søg",
+      "statusFilter": "Status",
+      "allStatuses": "Alle statusser",
+      "noResults": "Ingen risici matcher søgningen",
+      "noResultsBody": "Prøv en anden søgning, eller ryd filtrene.",
+      "clearSearch": "Ryd søgning og filtre",
+      "empty": "Ingen risici endnu",
+      "emptyBody": "Opret den første risiko som kladde. Den får et permanent Risk ID med det samme.",
+      "firstPage": "Første side",
+      "nextPage": "Næste side"
+    },
+    "column": {
+      "riskCode": "Risk ID",
+      "title": "Titel",
+      "objective": "Risk Objective",
+      "category": "Kategori",
+      "residual": "Residual Risk",
+      "status": "Status",
+      "owner": "Risikoansvarlig",
+      "nextReview": "Næste revurdering"
+    },
+    "action": {
+      "trash": "Flyt til papirkurv",
+      "restore": "Gendan",
+      "changeStatus": "Skift status",
+      "close": "Luk risiko",
+      "reopen": "Genåbn",
+      "activate": "Aktivér risiko",
+      "saveChanges": "Gem ændringer"
+    },
+    "field": {
+      "status": "Ny status",
+      "title": "Titel",
+      "riskEventDraft": "Foreløbig Risk Event",
+      "ownerUnit": "Ansvarlig enhed",
+      "objective": "Risk Objective",
+      "category": "Risikokategori",
+      "riskEvent": "Risk Event",
+      "cause": "Cause",
+      "consequence": "Consequence",
+      "owner": "Risikoansvarlig",
+      "nextReview": "Næste revurdering"
+    },
+    "help": {
+      "riskEvent": "Hvad kan ske? Beskriv hændelsen.",
+      "cause": "Hvorfor kan hændelsen ske?",
+      "consequence": "Hvad bliver følgen, hvis hændelsen sker?"
+    },
+    "create": {
+      "title": "Opret risikokladde",
+      "help": "Opret risikoen hurtigt. Resten af oplysningerne kan udfyldes senere.",
+      "unitLocked": "Risikoen oprettes i den valgte enhed.",
+      "submit": "Opret kladde"
+    },
+    "feedback": {
+      "created": "Risikoen {{code}} er oprettet som kladde.",
+      "statusChanged": "Status er ændret til {{status}}.",
+      "closed": "Risikoen er lukket.",
+      "reopened": "Risikoen er genåbnet med status Open.",
+      "trashed": "Risikoen er flyttet til papirkurven.",
+      "restored": "Risikoen er gendannet.",
+      "activated": "Risikoen {{code}} er aktiveret."
+    },
+    "error": {
+      "transition": "Handlingen er ikke tilladt for risikoens aktuelle status. Genindlæs siden, og prøv igen."
+    },
+    "validation": {
+      "closedOnFuture": "Lukkedatoen må ikke ligge i fremtiden."
+    },
+    "dialog": {
+      "reasonOptional": "Begrundelse (valgfri)",
+      "status": {
+        "title": "Skift status for {{code}}",
+        "body": "Vælg ny status for {{code}} {{title}}. Ændringen gemmes i statushistorikken.",
+        "confirm": "Skift status"
+      },
+      "close": {
+        "title": "Luk {{code}}",
+        "body": "{{code}} {{title}} lukkes. Historikken bevares, og risikoen kan genåbnes senere.",
+        "confirm": "Luk risiko",
+        "reason": "Begrundelse for lukning",
+        "date": "Lukkedato"
+      },
+      "reopen": {
+        "title": "Genåbn {{code}}",
+        "body": "{{code}} {{title}} genåbnes med status Open. Ingen historik overskrives.",
+        "confirm": "Genåbn"
+      },
+      "trash": {
+        "title": "Flyt {{code}} til papirkurven",
+        "body": "{{code}} {{title}} flyttes til papirkurven og vises ikke i register, dashboard eller rapporter. Den kan gendannes.",
+        "confirm": "Flyt til papirkurv",
+        "reason": "Begrundelse"
+      },
+      "restore": {
+        "title": "Gendan {{code}}",
+        "body": "{{code}} {{title}} gendannes med status {{status}}. Alle relationer og al historik bevares.",
+        "confirm": "Gendan"
+      }
+    },
+    "ownedBy": "Ejet af {{unit}}",
+    "linkedFrom": "Tilknyttet fra {{unit}}",
+    "inTrash": "I papirkurven",
+    "updatedAt": "Senest ændret {{date}}",
+    "deletedBanner": "Risikoen ligger i papirkurven (flyttet {{date}}). Den kan kun læses, indtil den er gendannet.",
+    "createdBanner": "Risk ID {{code}} er tildelt.",
+    "draftBanner": "Kladde – udfyld de obligatoriske oplysninger og vurderinger for at aktivere risikoen.",
+    "closedBanner": "Lukket {{date}}: {{reason}}",
+    "sections": "Risikosektioner",
+    "section": {
+      "overview": "Overblik",
+      "assessment": "Vurdering",
+      "actions": "Handlinger",
+      "followup": "Opfølgning",
+      "documents": "Dokumenter",
+      "history": "Historik",
+      "later": "Kommer i fase {{phase}}",
+      "laterBody": "Denne sektion er endnu ikke tilgængelig."
+    },
+    "activation": {
+      "title": "Klar til aktivering?",
+      "done": "opfyldt",
+      "missing": "mangler",
+      "item": {
+        "objective": "Risk Objective valgt",
+        "riskEvent": "Risk Event udfyldt",
+        "cause": "Cause udfyldt",
+        "consequence": "Consequence udfyldt",
+        "category": "Kategori valgt",
+        "inherent": "Inherent Risk gemt",
+        "residual": "Residual Risk gemt"
+      }
+    },
+    "trash": {
+      "title": "Papirkurv",
+      "help": "Risici i papirkurven kan gendannes med samme status som før. Der er ingen permanent sletning.",
+      "restoredLink": "{{code}} er gendannet.",
+      "openRisk": "Åbn {{code}}",
+      "empty": "Papirkurven er tom",
+      "emptyBody": "Der er ingen slettede risici i denne enhed.",
+      "listTitle": "Slettede risici",
+      "previousStatus": "Tidligere status"
+    }
+  },
+  "assessment": {
+    "kind": {
+      "inherent": "Inherent Risk",
+      "residual": "Residual Risk",
+      "target": "Target Risk"
+    },
+    "pi": "P{{probability}} × I{{impact}}",
+    "savedZone": "Ved gemning",
+    "currentAppetite": "Aktuel risikoappetit",
+    "notSet": "Ikke angivet",
+    "chooseBoth": "Vælg Probability og Impact for at se farvezonen.",
+    "rationale": "Begrundelse",
+    "current": "Aktuel vurdering",
+    "continueDraft": "Fortsæt kladde",
+    "new": "Opret ny vurdering",
+    "meta": "Version {{version}} · {{date}} af {{user}} · {{unit}}.",
+    "matrixCurrent": "Gældende matrix (version {{number}}).",
+    "matrixOlder": "Vurderet med en tidligere matrixversion.",
+    "none": "Risikoen er endnu ikke vurderet.",
+    "draftSaved": "Kladden er gemt.",
+    "draftDiscarded": "Kladden er kasseret.",
+    "saved": "Vurderingen er gemt og gælder nu.",
+    "newTitle": "Ny vurdering",
+    "immutableNotice": "En gemt vurdering bliver gældende med det samme og kan ikke redigeres efterfølgende.",
+    "draftStaleMatrix": "Kladden blev oprettet med en tidligere matrix. Farverne vises efter den gældende matrix.",
+    "addTarget": "Tilføj Target Risk",
+    "targetNeedsActions": "Target Risk kræver mindst én planlagt mitigerende handling. Handlinger kommer i fase 7; indtil da kan Target Risk kun gemmes i kladden.",
+    "noMatrix": "Der findes ingen gældende risikomatrice for enheden.",
+    "discardDraft": "Kassér kladde",
+    "saveDraft": "Gem kladde",
+    "save": "Gem vurdering",
+    "history": "Vurderingshistorik",
+    "historyEmpty": "Ingen vurderinger endnu",
+    "historyEmptyBody": "Gemte vurderinger vises her som uforanderlige versioner.",
+    "historySummary": "Version {{version}} · {{date}} · {{user}} · {{unit}}",
+    "matrixVersionId": "Matrixversion: {{id}}"
   }
 }

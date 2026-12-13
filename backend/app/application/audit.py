@@ -46,3 +46,17 @@ ACTION_UNIT_MATRIX_RETURNED = "matrix_configuration.deactivated"
 OBJECT_MATRIX_VERSION = "matrix_version"
 OBJECT_MATRIX_CONFIGURATION = "matrix_configuration"
 ACTION_TENANT_TEMPLATE_INSTANTIATED = "tenant_template.instantiated"
+
+# Fase 6 (RSK-011, RSK-033, DEL-006, 01 §12.3): risikolivscyklus og gemte vurderinger.
+# CR-2026-12-12-fase6-risks (F6-14). Vurderingskladder auditlogges ikke (F6-12).
+ACTION_RISK_CREATED = "risk.created"
+ACTION_RISK_UPDATED = "risk.updated"
+ACTION_RISK_ACTIVATED = "risk.activated"
+ACTION_RISK_STATUS_CHANGED = "risk.status_changed"
+ACTION_RISK_CLOSED = "risk.closed"
+ACTION_RISK_REOPENED = "risk.reopened"
+ACTION_RISK_DELETED = "risk.deleted"
+ACTION_RISK_RESTORED = "risk.restored"
+OBJECT_RISK = "risk"
+ACTION_RISK_ASSESSMENT_SAVED = "risk_assessment.saved"
+OBJECT_RISK_ASSESSMENT = "risk_assessment"

@@ -188,7 +188,7 @@ async def _domain_error_handler(_: Request, exc: Exception) -> Response:
         return problem_response(build_problem(500))
     code = NO_ACTIVE_PROFILE if isinstance(exc, NoActiveProfileError) else None
     errors = (
-        [FieldError(path=exc.path, message=exc.message)]
+        [FieldError(path=issue.path, message=issue.message) for issue in exc.issues]
         if isinstance(exc, RequestValidationFailedError)
         else None
     )
