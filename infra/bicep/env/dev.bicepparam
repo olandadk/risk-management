@@ -1,0 +1,45 @@
+// dev – ingen secrets. Images og administratorpassword leveres ved deploy (se ../README.md).
+using '../main.bicep'
+
+param environmentName = 'dev'
+param acrName = readEnvironmentVariable('RISK_ACR_NAME', 'riskmvpacr')
+param acrResourceGroup = readEnvironmentVariable('RISK_ACR_RESOURCE_GROUP', 'rg-risk-shared')
+
+// Digest-referencer sættes af release-workflowet (-p backendImage=... frontendImage=...).
+param backendImage = readEnvironmentVariable('RISK_BACKEND_IMAGE', '')
+param frontendImage = readEnvironmentVariable('RISK_FRONTEND_IMAGE', '')
+param postgresAdministratorPassword = readEnvironmentVariable('RISK_POSTGRES_ADMIN_PASSWORD', '')
+
+param vnetAddressPrefix = '10.40.0.0/16'
+param containerAppsSubnetPrefix = '10.40.0.0/23'
+param postgresSubnetPrefix = '10.40.2.0/26'
+param containerAppsZoneRedundant = false
+param logRetentionInDays = 30
+
+param keyVaultPurgeProtection = false
+param keyVaultSoftDeleteRetentionInDays = 7
+
+param postgresSkuName = 'Standard_B1ms'
+param postgresSkuTier = 'Burstable'
+param postgresStorageSizeGB = 32
+param postgresBackupRetentionDays = 7
+param postgresGeoRedundantBackup = false
+param postgresHighAvailability = false
+param postgresPrivateAccess = true
+
+param entraAudience = 'api://risk-management'
+param entraAllowedTenantIds = []
+param corsAllowedOrigins = []
+param logLevel = 'DEBUG'
+param backendCpu = '1.0'
+param backendMemory = '2Gi'
+param backendMinReplicas = 0
+param backendMaxReplicas = 1
+param backendConcurrentRequests = 10
+
+param entraClientId = readEnvironmentVariable('RISK_ENTRA_CLIENT_ID', '00000000-0000-0000-0000-000000000000')
+param entraAuthority = 'https://login.microsoftonline.com/organizations'
+param entraApiScope = 'api://risk-management/access_as_user'
+param cspConnectExtra = ''
+param frontendMinReplicas = 0
+param frontendMaxReplicas = 1

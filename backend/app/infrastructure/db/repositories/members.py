@@ -11,10 +11,31 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Select, and_, delete, exists, func, literal, select, text, tuple_, update
+from sqlalchemy import (
+    Select,
+    String,
+    and_,
+    cast,
+    delete,
+    exists,
+    func,
+    insert,
+    literal,
+    select,
+    text,
+    tuple_,
+    update,
+)
+from sqlalchemy.dialects.postgresql import JSONB
 
 from app.infrastructure.db.enums import TenantRole, UserStatus
-from app.infrastructure.db.models import Tenant, TenantUserRole, User
+from app.infrastructure.db.models import (
+    IdempotencyKey,
+    Tenant,
+    TenantUserRole,
+    User,
+    UserAnonymizationEvent,
+)
 from app.infrastructure.db.repository import CasOutcome, CasResult
 from app.infrastructure.db.tenant_session import TenantSession
 
@@ -199,6 +220,75 @@ class TenantMemberRepository:
             )
         )
         await self._tx.session.flush()
+
+    async def anonymize(
+        self, user_id: uuid.UUID, *, display_name: str, performed_by: uuid.UUID, reason: str
+    ) -> bool:
+        """Irreversibel anonymisering (IAM-014, 02 ck_user_lifecycle/ck_anonymized_identity).
+
+        E-mail og UPN fjernes, visningsnavnet erstattes (F12-02), og Entra-OID erstattes af en
+        tilfældig UUID, så koblingen til identiteten brydes (F12-03). En aktiv profil deaktiveres
+        samtidig. `users.id` bevares som anonym reference for historik og audit.
+        Returnerer False, hvis profilen ikke findes eller allerede er anonymiseret.
+        """
+        updated = await self._tx.session.scalar(
+            update(User)
+            .where(
+                User.tenant_id == self._tenant_id,
+                User.id == user_id,
+                User.status != UserStatus.ANONYMIZED,
+            )
+            .values(
+                status=UserStatus.ANONYMIZED,
+                anonymized_at=func.now(),
+                deactivated_at=func.coalesce(User.deactivated_at, func.now()),
+                email=None,
+                user_principal_name=None,
+                display_name=display_name,
+                entra_object_id=func.gen_random_uuid(),
+            )
+            .returning(User.id)
+            .execution_options(synchronize_session=False)
+        )
+        if updated is None:
+            return False
+        await self._tx.session.execute(
+            insert(UserAnonymizationEvent).values(
+                tenant_id=self._tenant_id,
+                user_id=user_id,
+                event_type="anonymized",
+                reason=reason,
+                performed_by=performed_by,
+            )
+        )
+        return True
+
+    async def scrub_stored_responses(
+        self, user_id: uuid.UUID, *, display_name: str, email: str | None, label: str
+    ) -> None:
+        """Fjern personoplysninger fra gemte idempotenssvar (24 t TTL), der omtaler brugeren.
+
+        Svarene bevares, så et retry med samme nøgle stadig afspilles uden ny mutation; kun
+        JSON-strengværdierne for navn og e-mail erstattes (label hhv. null).
+        """
+
+        def json_token(value: str) -> Any:
+            return cast(func.to_jsonb(literal(value, String)), String)
+
+        body_text = cast(IdempotencyKey.response_body, String)
+        replaced: Any = func.replace(body_text, json_token(display_name), json_token(label))
+        if email:
+            replaced = func.replace(replaced, json_token(email), literal("null", String))
+        await self._tx.session.execute(
+            update(IdempotencyKey)
+            .where(
+                IdempotencyKey.tenant_id == self._tenant_id,
+                IdempotencyKey.response_body.is_not(None),
+                body_text.contains(str(user_id)),
+            )
+            .values(response_body=cast(replaced, JSONB))
+            .execution_options(synchronize_session=False)
+        )
 
     async def now(self) -> datetime:
         value = await self._tx.session.scalar(select(func.now()))

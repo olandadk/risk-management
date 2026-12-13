@@ -75,8 +75,18 @@ def _pptx_text(data: bytes) -> str:
 
 
 def _ids(text: str, candidates: list[str]) -> set[str]:
-    # Risk ID'er kan være præfikser af hinanden (R-1/R-10); match hele ord.
-    return {c for c in candidates if re.search(rf"(?<![\w-]){re.escape(c)}(?![\w-])", text)}
+    """Risk ID'er, der forekommer som hele ord i den udtrukne tekst.
+
+    Risk ID'er kan være præfikser af hinanden (R-1/R-10), derfor ordgrænser. pypdf indsætter
+    afhængigt af glyfafstanden af og til et mellemrum inde i et ID (fx »UF9 1D40-003«). Det
+    afhænger af den tilfældige enhedskode og gjorde testen periodisk ustabil (F12-10). Derfor
+    tolereres ét mellemrum mellem ID'ets tegn.
+    """
+
+    def pattern(code: str) -> str:
+        return r"\s?".join(re.escape(ch) for ch in code)
+
+    return {c for c in candidates if re.search(rf"(?<![\w-]){pattern(c)}(?![\w-])", text)}
 
 
 async def _audit_count(factory: Factory, env: Env) -> int:
@@ -266,8 +276,8 @@ async def test_program_report_excludes_risks_of_its_projects(
     )
     _assert_binary_contract(openapi_spec, response, PDF)
     text = _pdf_text(response.content)
-    assert program["code"] in text
-    assert child_risk["riskCode"] not in text and "Projektets risiko" not in text
+    assert _ids(text, [program["code"]]) == {program["code"]}
+    assert not _ids(text, [child_risk["riskCode"]]) and "Projektets risiko" not in text
 
 
 async def test_no_effective_matrix_is_409(

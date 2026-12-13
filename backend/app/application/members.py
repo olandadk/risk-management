@@ -1,4 +1,5 @@
-"""Tenantmedlemmer: listTenantMembers, createTenantMember, updateTenantMember (06 §6 Fase 4).
+"""Tenantmedlemmer: listTenantMembers, createTenantMember, updateTenantMember (06 §6 Fase 4)
+og anonymizeTenantUser (06 §6 Fase 12, F4-06; CR-2026-12-13-fase12-security-release).
 
 Regler: CR-2026-12-12-fase4-organization (F4-01 version, F4-03 Entra tenant-ID, F4-05 læseadgang,
 F4-07 sidste administrator) og F4-02 (`memberId` = `users.id`). Policy, CAS, idempotency og audit
@@ -11,6 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.application.audit import (
+    ACTION_TENANT_MEMBER_ANONYMIZED,
     ACTION_TENANT_MEMBER_CREATED,
     ACTION_TENANT_MEMBER_UPDATED,
     OBJECT_TENANT_MEMBER,
@@ -30,6 +32,7 @@ from app.domain.organization import (
     AlreadyMemberError,
     AnonymizedProfileError,
     MemberState,
+    anonymized_display_name,
     ensure_tenant_keeps_admin,
     require_non_blank,
 )
@@ -68,6 +71,10 @@ class TenantMemberChanges:
 def _snapshot(record: TenantMemberRecord) -> dict[str, Any]:
     # Ingen personoplysninger i audit (IAM-014); objekt-ID identificerer profilen.
     return {"role": api_role(record.role).value, "isActive": record.is_active}
+
+
+def _lifecycle_snapshot(record: TenantMemberRecord) -> dict[str, Any]:
+    return {**_snapshot(record), "status": record.status.value}
 
 
 async def _audit(
@@ -207,3 +214,64 @@ class TenantMemberService:
                 _snapshot(after),
             )
             return after
+
+    async def anonymize_member(
+        self,
+        identity: EntraIdentity,
+        selected_tenant_id: uuid.UUID,
+        tenant_id: uuid.UUID,
+        user_id: uuid.UUID,
+        request: IdempotentRequest,
+        reason: str,
+    ) -> MutationResponse:
+        """Irreversibel GDPR-anonymisering af en tenantbruger (IAM-014, UX-018, F4-06).
+
+        Kun virksomhedsadministrator. Allerede anonymiseret eller sidste aktive TENANT_ADMIN →
+        409 (F12-01). Profil, `user_anonymization_events` og audit ændres i samme transaktion;
+        historik bevarer `users.id` som anonym reference. Begrundelsen gemmes kun i
+        `user_anonymization_events` (F12-04).
+        """
+        async with self._contexts.open(identity, selected_tenant_id) as (tx, principal):
+            if tenant_id != principal.scope.tenant_id:
+                raise NotFoundError()
+            require(principal, Permission.TENANT_MEMBERS_MANAGE)
+            clean_reason = require_non_blank(reason, "body.reason").strip()
+
+            async def mutate() -> tuple[int, JsonBody]:
+                repo = TenantMemberRepository(tx)
+                await repo.lock_admin_changes()
+                before = await repo.get(user_id)
+                if before is None:
+                    raise NotFoundError()
+                if before.status == UserStatus.ANONYMIZED:
+                    raise AnonymizedProfileError()
+                ensure_tenant_keeps_admin(
+                    await repo.active_admin_ids(),
+                    user_id,
+                    MemberState(api_role(before.role), is_active=False),
+                )
+                label = anonymized_display_name(user_id)
+                if not await repo.anonymize(
+                    user_id,
+                    display_name=label,
+                    performed_by=principal.user_id,
+                    reason=clean_reason,
+                ):  # pragma: no cover – udelukket af lås og statuskontrol ovenfor
+                    raise AnonymizedProfileError()
+                await repo.scrub_stored_responses(
+                    user_id, display_name=before.display_name, email=before.email, label=label
+                )
+                after = await repo.get(user_id)
+                if after is None:  # pragma: no cover
+                    raise NotFoundError()
+                await _audit(
+                    tx,
+                    principal,
+                    ACTION_TENANT_MEMBER_ANONYMIZED,
+                    user_id,
+                    _lifecycle_snapshot(before),
+                    _lifecycle_snapshot(after),
+                )
+                return 200, {"success": True}
+
+            return await run_idempotent(tx, request, principal.user_id, mutate)

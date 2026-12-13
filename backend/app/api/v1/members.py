@@ -1,4 +1,5 @@
-"""Tenantmedlemmer (04: /tenants/{tenantId}/members[/{memberId}])."""
+"""Tenantmedlemmer (04: /tenants/{tenantId}/members[/{memberId}]) og GDPR-anonymisering
+(04: POST /tenants/{tenantId}/users/{userId}/anonymize = anonymizeTenantUser, Fase 12)."""
 
 import uuid
 from typing import Annotated, Any
@@ -21,6 +22,8 @@ from app.api.v1.common import (
     require_properties,
 )
 from app.api.v1.schemas import (
+    AnonymizationRequestIn,
+    OperationResultOut,
     PageMetaOut,
     TenantMemberCreateIn,
     TenantMemberListOut,
@@ -37,9 +40,11 @@ from app.domain.policy import TenantRoleName
 from app.infrastructure.db.repositories.members import TenantMemberRecord
 
 router = APIRouter(prefix="/tenants/{tenantId}/members", tags=["Tenants"])
+users_router = APIRouter(prefix="/tenants/{tenantId}/users", tags=["Tenants"])
 
 TenantIdPath = Annotated[uuid.UUID, Path(alias="tenantId")]
 MemberIdPath = Annotated[uuid.UUID, Path(alias="memberId")]
+UserIdPath = Annotated[uuid.UUID, Path(alias="userId")]
 
 
 def to_member_out(record: TenantMemberRecord) -> TenantMemberOut:
@@ -132,3 +137,30 @@ async def update_tenant_member(
         identity, x_tenant_id, tenant_id, member_id, expected_version, changes
     )
     return to_member_out(record)
+
+
+@users_router.post(
+    "/{userId}/anonymize",
+    operation_id="anonymizeTenantUser",
+    response_model=OperationResultOut,
+    response_class=JSONResponse,
+)
+async def anonymize_tenant_user(
+    tenant_id: TenantIdPath,
+    user_id: UserIdPath,
+    x_tenant_id: TenantHeader,
+    idempotency_key: IdempotencyKeyHeader,
+    body: AnonymizationRequestIn,
+    identity: IdentityDep,
+    service: TenantMemberServiceDep,
+) -> JSONResponse:
+    request = idempotent_request(
+        idempotency_key,
+        "anonymizeTenantUser",
+        {"tenantId": str(tenant_id), "userId": str(user_id)},
+        body,
+    )
+    result = await service.anonymize_member(
+        identity, x_tenant_id, tenant_id, user_id, request, body.reason
+    )
+    return mutation_response(result)

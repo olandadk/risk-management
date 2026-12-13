@@ -1,0 +1,182 @@
+# Release – Risk Management MVP (06 Fase 12, Gate E og Gate F »Samme image digest promoveres mellem miljøer«).
+#
+# Bygger backend- og frontend-image ÉN gang, scanner (Trivy) og laver SBOM (Syft), pusher til ACR og
+# deployer derefter de SAMME @sha256-digests til dev → test → prod. Ingen rebuild pr. miljø.
+#
+# Azure-login sker med OIDC (federated credentials) – ingen client secrets i repository:
+#   secrets.AZURE_CLIENT_ID, secrets.AZURE_TENANT_ID, secrets.AZURE_SUBSCRIPTION_ID (kun ID'er, pr. environment)
+#   vars.ACR_NAME, vars.ACR_RESOURCE_GROUP (repository), vars.AZURE_RESOURCE_GROUP og vars.ENTRA_CLIENT_ID (pr. environment)
+# GitHub environments: `release-build` (push til ACR), `dev`, `test`, `prod` (prod: required reviewers).
+# Federated credential-subjects: repo:<org>/<repo>:environment:<navn> for hvert environment.
+name: release
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  TRIVY_IMAGE: aquasec/trivy:0.77.0
+
+jobs:
+  build:
+    name: Build, scan, SBOM og push (én gang)
+    runs-on: ubuntu-latest
+    environment: release-build
+    outputs:
+      backend-image: ${{ steps.digests.outputs.backend-image }}
+      frontend-image: ${{ steps.digests.outputs.frontend-image }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Image-referencer
+        id: refs
+        run: |
+          test -n "${{ vars.ACR_NAME }}" || { echo "vars.ACR_NAME mangler"; exit 1; }
+          registry="${{ vars.ACR_NAME }}.azurecr.io"
+          {
+            echo "registry=$registry"
+            echo "backend=$registry/risk-backend:${GITHUB_SHA}"
+            echo "frontend=$registry/risk-frontend:${GITHUB_SHA}"
+          } >> "$GITHUB_OUTPUT"
+      - run: docker build --pull -t "${{ steps.refs.outputs.backend }}" backend
+      - run: docker build --pull -t "${{ steps.refs.outputs.frontend }}" frontend
+      - name: Kontrollér non-root
+        run: |
+          for image in "${{ steps.refs.outputs.backend }}" "${{ steps.refs.outputs.frontend }}"; do
+            test "$(docker run --rm --entrypoint id "$image" -u)" != "0"
+          done
+      - name: SBOM backend (Syft, CycloneDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ steps.refs.outputs.backend }}
+          format: cyclonedx-json
+          output-file: sbom/risk-backend.cdx.json
+          upload-artifact: false
+          syft-version: v1.57.2
+      - name: SBOM frontend (Syft, CycloneDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ steps.refs.outputs.frontend }}
+          format: cyclonedx-json
+          output-file: sbom/risk-frontend.cdx.json
+          upload-artifact: false
+          syft-version: v1.57.2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-sbom-cyclonedx
+          path: sbom/
+      - name: Trivy image scan (HIGH/CRITICAL, ignore-unfixed) – før push
+        run: |
+          rc=0
+          for image in "${{ steps.refs.outputs.backend }}" "${{ steps.refs.outputs.frontend }}"; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" \
+              image --quiet --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$image" || rc=1
+          done
+          exit "$rc"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - run: az acr login --name "${{ vars.ACR_NAME }}"
+      - name: Push og bestem digests
+        id: digests
+        run: |
+          for kind in backend frontend; do
+            ref_var="${kind^^}_REF"; ref="${!ref_var}"
+            docker push "$ref"
+            # RepoDigests giver <registry>/<repo>@sha256:<digest> for det pushede manifest.
+            digest_ref="$(docker inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "$ref" \
+              | grep "^${REGISTRY}/risk-${kind}@sha256:" | head -n1)"
+            [[ "$digest_ref" =~ ^[a-z0-9.-]+\.azurecr\.io/risk-${kind}@sha256:[a-f0-9]{64}$ ]] \
+              || { echo "Ugyldig digest for $kind: '$digest_ref'"; exit 1; }
+            echo "$kind-image=$digest_ref" >> "$GITHUB_OUTPUT"
+            echo "- \`risk-$kind\`: \`$digest_ref\`" >> "$GITHUB_STEP_SUMMARY"
+          done
+        env:
+          REGISTRY: ${{ steps.refs.outputs.registry }}
+          BACKEND_REF: ${{ steps.refs.outputs.backend }}
+          FRONTEND_REF: ${{ steps.refs.outputs.frontend }}
+
+  deploy-dev:
+    name: Deploy dev
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: dev
+      url: ${{ steps.deploy.outputs.frontend-url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - run: az extension add --name containerapp --upgrade --yes
+      - name: Migration → apps → smoke test
+        id: deploy
+        run: infra/bicep/deploy.sh dev "${{ vars.AZURE_RESOURCE_GROUP }}" "$BACKEND_IMAGE" "$FRONTEND_IMAGE"
+        env:
+          BACKEND_IMAGE: ${{ needs.build.outputs.backend-image }}
+          FRONTEND_IMAGE: ${{ needs.build.outputs.frontend-image }}
+          RISK_ACR_NAME: ${{ vars.ACR_NAME }}
+          RISK_ACR_RESOURCE_GROUP: ${{ vars.ACR_RESOURCE_GROUP }}
+          RISK_ENTRA_CLIENT_ID: ${{ vars.ENTRA_CLIENT_ID }}
+
+  deploy-test:
+    name: Deploy test
+    needs: [build, deploy-dev]
+    runs-on: ubuntu-latest
+    environment:
+      name: test
+      url: ${{ steps.deploy.outputs.frontend-url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - run: az extension add --name containerapp --upgrade --yes
+      - name: Migration → apps → smoke test
+        id: deploy
+        run: infra/bicep/deploy.sh test "${{ vars.AZURE_RESOURCE_GROUP }}" "$BACKEND_IMAGE" "$FRONTEND_IMAGE"
+        env:
+          BACKEND_IMAGE: ${{ needs.build.outputs.backend-image }}
+          FRONTEND_IMAGE: ${{ needs.build.outputs.frontend-image }}
+          RISK_ACR_NAME: ${{ vars.ACR_NAME }}
+          RISK_ACR_RESOURCE_GROUP: ${{ vars.ACR_RESOURCE_GROUP }}
+          RISK_ENTRA_CLIENT_ID: ${{ vars.ENTRA_CLIENT_ID }}
+
+  deploy-prod:
+    name: Deploy prod (kræver godkendelse)
+    needs: [build, deploy-test]
+    runs-on: ubuntu-latest
+    environment:
+      name: prod
+      url: ${{ steps.deploy.outputs.frontend-url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+      - run: az extension add --name containerapp --upgrade --yes
+      - name: Migration → apps → smoke test
+        id: deploy
+        run: infra/bicep/deploy.sh prod "${{ vars.AZURE_RESOURCE_GROUP }}" "$BACKEND_IMAGE" "$FRONTEND_IMAGE"
+        env:
+          BACKEND_IMAGE: ${{ needs.build.outputs.backend-image }}
+          FRONTEND_IMAGE: ${{ needs.build.outputs.frontend-image }}
+          RISK_ACR_NAME: ${{ vars.ACR_NAME }}
+          RISK_ACR_RESOURCE_GROUP: ${{ vars.ACR_RESOURCE_GROUP }}
+          RISK_ENTRA_CLIENT_ID: ${{ vars.ENTRA_CLIENT_ID }}

@@ -1,6 +1,6 @@
 /**
  * Tenant- og enhedsmedlemmer via den typed klient (04: listTenantMembers, createTenantMember,
- * updateTenantMember, listUnitMembers, createUnitMember, updateUnitMember).
+ * updateTenantMember, anonymizeTenantUser, listUnitMembers, createUnitMember, updateUnitMember).
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ifMatch } from '../../api/client';
@@ -17,6 +17,7 @@ export type UnitMember = components['schemas']['UnitMember'];
 export type UnitMemberCreate = components['schemas']['UnitMemberCreate'];
 export type UnitMemberUpdate = components['schemas']['UnitMemberUpdate'];
 export type TenantRole = components['schemas']['TenantRole'];
+export type AnonymizationRequest = components['schemas']['AnonymizationRequest'];
 export type UnitRole = components['schemas']['UnitRole'];
 
 export const TENANT_ROLES: readonly TenantRole[] = ['TENANT_ADMIN', 'MEMBER'];
@@ -80,6 +81,37 @@ export function useUpdateTenantMember(tenantId: string) {
       ),
     // Medlemskabsændringer påvirker også enhedsmedlemslister (aktiv-status).
     onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.tenantRoot }),
+  });
+}
+
+/**
+ * anonymizeTenantUser (Fase 12, UX-018, IAM-014): irreversibel. Kun virksomhedsadministrator;
+ * 409 ved allerede anonymiseret profil eller sidste aktive administrator (F12-01).
+ * Navnet kan optræde overalt (ejere, vurderinger, handlinger, audit), så hele tenantgrenen
+ * invalideres.
+ */
+export function useAnonymizeTenantUser(tenantId: string) {
+  const { api } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async ({
+      userId,
+      body,
+      idempotencyKey,
+    }: {
+      userId: string;
+      body: AnonymizationRequest;
+      idempotencyKey: string;
+    }) =>
+      required(
+        (
+          await api.POST('/tenants/{tenantId}/users/{userId}/anonymize', {
+            params: { header: { 'X-Tenant-ID': tenantId, 'Idempotency-Key': idempotencyKey }, path: { tenantId, userId } },
+            body,
+          })
+        ).data,
+      ),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: [...queryKeys.tenantRoot, tenantId] }),
   });
 }
 

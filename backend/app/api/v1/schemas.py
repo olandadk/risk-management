@@ -127,6 +127,14 @@ class OnboardingCompletionIn(BaseModel):
     skipped: StrictBool = Field(alias="skipped")
 
 
+class AnonymizationRequestIn(BaseModel):
+    """04 `AnonymizationRequest` (anonymizeTenantUser): `reason` påkrævet, minLength 1."""
+
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    reason: Annotated[str, StringConstraints(min_length=1)] = Field(alias="reason")
+
+
 class TenantMemberCreateIn(BaseModel):
     model_config = ConfigDict(extra="ignore", populate_by_name=True)
 

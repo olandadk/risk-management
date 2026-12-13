@@ -24,3 +24,6 @@ frontend/.vite/
 .DS_Store
 .vscode/
 .idea/
+
+# Lokale scan- og SBOM-artefakter (scripts/security-scan.sh)
+build/

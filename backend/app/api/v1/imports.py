@@ -7,11 +7,12 @@ Preview og bekræftelse kører synkront (SYNC-001).
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Path, Query, UploadFile
+from fastapi import APIRouter, Depends, Path, Query, UploadFile
 from fastapi.responses import JSONResponse, Response
 
 from app.api.auth import IdentityDep
 from app.api.dependencies import ImportServiceDep
+from app.api.rate_limit import limit_imports
 from app.api.v1.common import (
     IdempotencyKeyHeader,
     TenantHeader,
@@ -127,6 +128,7 @@ async def download_import_template(
 @router.post(
     "/units/{unitType}/{unitId}/imports/preview",
     operation_id="previewRiskImport",
+    dependencies=[Depends(limit_imports)],
     response_model=ImportPreviewOut,
 )
 async def preview_risk_import(
@@ -176,6 +178,7 @@ async def get_import_preview(
 @router.post(
     "/imports/batches/{batchId}/confirm",
     operation_id="confirmRiskImport",
+    dependencies=[Depends(limit_imports)],
     response_model=ImportResultOut,
 )
 async def confirm_risk_import(

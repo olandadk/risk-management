@@ -1,0 +1,726 @@
+{
+ "date": "2026-12-13",
+ "passed": true,
+ "environment": {
+  "hw_model": "Mac16,10",
+  "cpu": "Apple M4",
+  "cpu_count": "10",
+  "ram_gib": 16.0,
+  "os": "macOS-27.2.1-arm64-arm-64bit",
+  "python": "3.12.16",
+  "docker_cpus": "10",
+  "docker_mem_gib": 7.8,
+  "docker_version": "29.8.2",
+  "postgres": "PostgreSQL 16.16 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit",
+  "uvicorn_workers": 2
+ },
+ "config": {
+  "tenants": 50,
+  "full_tenants": 50,
+  "risks": 5000,
+  "light_risks": 200,
+  "users": 100,
+  "programs": 5,
+  "projects": 30,
+  "largest_unit_risks": 900,
+  "seed_jobs": 6,
+  "workers": 2,
+  "vus": 20,
+  "multi_tenants": 3,
+  "warmup": 30.0,
+  "duration": 180.0,
+  "think_min": 0.5,
+  "think_max": 2.0
+ },
+ "seed": {
+  "seconds": 109.2,
+  "counts": {
+   "tenants": 50,
+   "users": 5000,
+   "organizational_units": 1750,
+   "unit_memberships": 21650,
+   "risks": 250000,
+   "risk_assessments": 379894,
+   "risk_assessment_values": 759788,
+   "risk_unit_links": 24228,
+   "mitigating_actions": 499582,
+   "mitigating_action_history": 499582,
+   "follow_up_entries": 118792,
+   "risk_status_history": 250000
+  },
+  "tenant_seconds": [
+   64.31,
+   65.32,
+   65.81,
+   63.3,
+   63.07,
+   63.91,
+   4.65,
+   4.93,
+   4.82,
+   4.84,
+   5.02,
+   5.08,
+   5.23,
+   5.32,
+   5.26,
+   5.3,
+   5.4,
+   5.4,
+   5.03,
+   5.13,
+   5.11,
+   5.05,
+   4.79,
+   4.81,
+   4.82,
+   4.71,
+   4.59,
+   4.63,
+   4.7,
+   4.62,
+   5.01,
+   5.06,
+   5.15,
+   5.37,
+   6.62,
+   6.75,
+   6.65,
+   6.77,
+   6.73,
+   6.38,
+   5.85,
+   5.8,
+   5.61,
+   5.13,
+   6.07,
+   5.96,
+   5.25,
+   5.07,
+   5.3,
+   5.16
+  ]
+ },
+ "phases": [
+  {
+   "name": "single",
+   "description": "20 samtidige brugere i 1 tenant",
+   "window": [
+    1797181548.157537,
+    1797181728.157537
+   ],
+   "scenarios": {
+    "dashboard": {
+     "samples": 619,
+     "errors": 0,
+     "p50": 39.9,
+     "p95": 90.8,
+     "p99": 108.3,
+     "max": 131.4,
+     "target_ms": 3000.0,
+     "passed": true,
+     "breakdown": {
+      "unit": {
+       "samples": 619,
+       "errors": 0,
+       "p50": 39.9,
+       "p95": 90.8,
+       "p99": 108.3,
+       "max": 131.4
+      },
+      "largest_unit": {
+       "samples": 357,
+       "errors": 0,
+       "p50": 50.0,
+       "p95": 97.1,
+       "p99": 122.5,
+       "max": 131.4
+      },
+      "other_units": {
+       "samples": 262,
+       "errors": 0,
+       "p50": 20.0,
+       "p95": 43.3,
+       "p99": 56.7,
+       "max": 97.6
+      }
+     },
+     "error_examples": []
+    },
+    "open": {
+     "samples": 1009,
+     "errors": 0,
+     "p50": 19.0,
+     "p95": 44.2,
+     "p99": 74.5,
+     "max": 130.7,
+     "target_ms": 2000.0,
+     "passed": true,
+     "breakdown": {
+      "overview": {
+       "samples": 1009,
+       "errors": 0,
+       "p50": 19.0,
+       "p95": 44.2,
+       "p99": 74.5,
+       "max": 130.7
+      },
+      "largest_unit": {
+       "samples": 633,
+       "errors": 0,
+       "p50": 18.8,
+       "p95": 46.0,
+       "p99": 72.8,
+       "max": 130.7
+      },
+      "other_units": {
+       "samples": 376,
+       "errors": 0,
+       "p50": 19.3,
+       "p95": 43.1,
+       "p99": 78.3,
+       "max": 109.7
+      }
+     },
+     "error_examples": []
+    },
+    "register": {
+     "samples": 710,
+     "errors": 0,
+     "p50": 18.4,
+     "p95": 35.9,
+     "p99": 55.5,
+     "max": 94.1,
+     "target_ms": 2000.0,
+     "passed": true,
+     "breakdown": {
+      "default": {
+       "samples": 498,
+       "errors": 0,
+       "p50": 17.3,
+       "p95": 34.7,
+       "p99": 59.6,
+       "max": 94.1
+      },
+      "residualScore": {
+       "samples": 108,
+       "errors": 0,
+       "p50": 21.7,
+       "p95": 40.5,
+       "p99": 61.1,
+       "max": 70.7
+      },
+      "search": {
+       "samples": 104,
+       "errors": 0,
+       "p50": 19.5,
+       "p95": 34.9,
+       "p99": 39.9,
+       "max": 53.9
+      },
+      "largest_unit": {
+       "samples": 410,
+       "errors": 0,
+       "p50": 20.3,
+       "p95": 38.5,
+       "p99": 59.6,
+       "max": 72.7
+      },
+      "other_units": {
+       "samples": 300,
+       "errors": 0,
+       "p50": 15.4,
+       "p95": 27.4,
+       "p99": 53.9,
+       "max": 94.1
+      }
+     },
+     "error_examples": []
+    },
+    "save": {
+     "samples": 244,
+     "errors": 0,
+     "p50": 17.0,
+     "p95": 34.2,
+     "p99": 69.4,
+     "max": 91.3,
+     "target_ms": 2000.0,
+     "passed": true,
+     "breakdown": {
+      "owner": {
+       "samples": 244,
+       "errors": 0,
+       "p50": 17.0,
+       "p95": 34.2,
+       "p99": 69.4,
+       "max": 91.3
+      },
+      "largest_unit": {
+       "samples": 177,
+       "errors": 0,
+       "p50": 16.6,
+       "p95": 31.7,
+       "p99": 86.8,
+       "max": 91.3
+      },
+      "other_units": {
+       "samples": 67,
+       "errors": 0,
+       "p50": 17.8,
+       "p95": 44.8,
+       "p99": 69.4,
+       "max": 69.4
+      }
+     },
+     "error_examples": []
+    },
+    "save_assessment": {
+     "samples": 245,
+     "errors": 0,
+     "p50": 22.0,
+     "p95": 42.4,
+     "p99": 96.1,
+     "max": 130.0,
+     "target_ms": 2000.0,
+     "passed": true,
+     "breakdown": {
+      "owner": {
+       "samples": 245,
+       "errors": 0,
+       "p50": 22.0,
+       "p95": 42.4,
+       "p99": 96.1,
+       "max": 130.0
+      },
+      "largest_unit": {
+       "samples": 175,
+       "errors": 0,
+       "p50": 21.2,
+       "p95": 42.4,
+       "p99": 129.2,
+       "max": 130.0
+      },
+      "other_units": {
+       "samples": 70,
+       "errors": 0,
+       "p50": 22.4,
+       "p95": 45.0,
+       "p99": 75.9,
+       "max": 75.9
+      }
+     },
+     "error_examples": []
+    }
+   },
+   "server_routes": {
+    "GET /api/v1/risks/{riskId}": {
+     "samples": 1009,
+     "errors": 0,
+     "p50": 7.8,
+     "p95": 17.9,
+     "p99": 39.6,
+     "max": 108.8
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/dashboard/actions-due": {
+     "samples": 619,
+     "errors": 0,
+     "p50": 23.0,
+     "p95": 61.8,
+     "p99": 72.4,
+     "max": 96.8
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/dashboard/matrix": {
+     "samples": 619,
+     "errors": 0,
+     "p50": 17.2,
+     "p95": 58.9,
+     "p99": 72.6,
+     "max": 83.9
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/dashboard/reviews-due": {
+     "samples": 619,
+     "errors": 0,
+     "p50": 11.6,
+     "p95": 27.4,
+     "p99": 53.1,
+     "max": 93.1
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/dashboard/summary": {
+     "samples": 618,
+     "errors": 0,
+     "p50": 36.3,
+     "p95": 86.9,
+     "p99": 101.2,
+     "max": 124.2
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/matrix": {
+     "samples": 619,
+     "errors": 0,
+     "p50": 12.1,
+     "p95": 29.0,
+     "p99": 54.4,
+     "max": 81.0
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/members": {
+     "samples": 1009,
+     "errors": 0,
+     "p50": 5.7,
+     "p95": 11.6,
+     "p99": 26.8,
+     "max": 62.4
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/risk-categories": {
+     "samples": 1009,
+     "errors": 0,
+     "p50": 6.0,
+     "p95": 11.5,
+     "p99": 18.1,
+     "max": 85.7
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/risk-objectives": {
+     "samples": 1009,
+     "errors": 0,
+     "p50": 6.1,
+     "p95": 11.5,
+     "p99": 17.6,
+     "max": 87.1
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/risks": {
+     "samples": 711,
+     "errors": 0,
+     "p50": 16.7,
+     "p95": 33.5,
+     "p99": 49.8,
+     "max": 86.8
+    },
+    "PATCH /api/v1/risks/{riskId}": {
+     "samples": 244,
+     "errors": 0,
+     "p50": 15.5,
+     "p95": 29.8,
+     "p99": 62.4,
+     "max": 87.8
+    },
+    "POST /api/v1/risks/{riskId}/assessments": {
+     "samples": 245,
+     "errors": 0,
+     "p50": 20.4,
+     "p95": 40.5,
+     "p99": 94.7,
+     "max": 127.8
+    }
+   }
+  },
+  {
+   "name": "multi",
+   "description": "3 tenants \u00d7 20 samtidige brugere",
+   "window": [
+    1797181760.857861,
+    1797181940.857861
+   ],
+   "scenarios": {
+    "dashboard": {
+     "samples": 1761,
+     "errors": 0,
+     "p50": 38.2,
+     "p95": 99.3,
+     "p99": 135.9,
+     "max": 193.8,
+     "target_ms": 3000.0,
+     "passed": true,
+     "breakdown": {
+      "unit": {
+       "samples": 1761,
+       "errors": 0,
+       "p50": 38.2,
+       "p95": 99.3,
+       "p99": 135.9,
+       "max": 193.8
+      },
+      "largest_unit": {
+       "samples": 990,
+       "errors": 0,
+       "p50": 47.6,
+       "p95": 109.5,
+       "p99": 154.8,
+       "max": 193.8
+      },
+      "other_units": {
+       "samples": 771,
+       "errors": 0,
+       "p50": 22.4,
+       "p95": 66.4,
+       "p99": 102.6,
+       "max": 171.1
+      }
+     },
+     "error_examples": []
+    },
+    "open": {
+     "samples": 3142,
+     "errors": 0,
+     "p50": 21.7,
+     "p95": 75.4,
+     "p99": 112.7,
+     "max": 209.0,
+     "target_ms": 2000.0,
+     "passed": true,
+     "breakdown": {
+      "overview": {
+       "samples": 3142,
+       "errors": 0,
+       "p50": 21.7,
+       "p95": 75.4,
+       "p99": 112.7,
+       "max": 209.0
+      },
+      "largest_unit": {
+       "samples": 1963,
+       "errors": 0,
+       "p50": 21.9,
+       "p95": 74.9,
+       "p99": 112.3,
+       "max": 149.3
+      },
+      "other_units": {
+       "samples": 1179,
+       "errors": 0,
+       "p50": 21.1,
+       "p95": 79.1,
+       "p99": 114.4,
+       "max": 209.0
+      }
+     },
+     "error_examples": []
+    },
+    "register": {
+     "samples": 2123,
+     "errors": 0,
+     "p50": 16.7,
+     "p95": 40.6,
+     "p99": 71.2,
+     "max": 111.5,
+     "target_ms": 2000.0,
+     "passed": true,
+     "breakdown": {
+      "default": {
+       "samples": 1486,
+       "errors": 0,
+       "p50": 16.0,
+       "p95": 42.4,
+       "p99": 70.2,
+       "max": 111.5
+      },
+      "residualScore": {
+       "samples": 319,
+       "errors": 0,
+       "p50": 19.1,
+       "p95": 38.4,
+       "p99": 75.0,
+       "max": 106.3
+      },
+      "search": {
+       "samples": 318,
+       "errors": 0,
+       "p50": 17.1,
+       "p95": 35.7,
+       "p99": 70.8,
+       "max": 78.1
+      },
+      "largest_unit": {
+       "samples": 1182,
+       "errors": 0,
+       "p50": 17.9,
+       "p95": 42.4,
+       "p99": 73.9,
+       "max": 106.3
+      },
+      "other_units": {
+       "samples": 941,
+       "errors": 0,
+       "p50": 14.7,
+       "p95": 38.7,
+       "p99": 63.9,
+       "max": 111.5
+      }
+     },
+     "error_examples": []
+    },
+    "save": {
+     "samples": 704,
+     "errors": 0,
+     "p50": 16.6,
+     "p95": 43.9,
+     "p99": 81.5,
+     "max": 140.5,
+     "target_ms": 2000.0,
+     "passed": true,
+     "breakdown": {
+      "owner": {
+       "samples": 704,
+       "errors": 0,
+       "p50": 16.6,
+       "p95": 43.9,
+       "p99": 81.5,
+       "max": 140.5
+      },
+      "largest_unit": {
+       "samples": 522,
+       "errors": 0,
+       "p50": 16.6,
+       "p95": 45.1,
+       "p99": 81.5,
+       "max": 92.9
+      },
+      "other_units": {
+       "samples": 182,
+       "errors": 0,
+       "p50": 16.5,
+       "p95": 34.0,
+       "p99": 90.6,
+       "max": 140.5
+      }
+     },
+     "error_examples": []
+    },
+    "save_assessment": {
+     "samples": 701,
+     "errors": 0,
+     "p50": 20.7,
+     "p95": 55.3,
+     "p99": 96.0,
+     "max": 153.9,
+     "target_ms": 2000.0,
+     "passed": true,
+     "breakdown": {
+      "owner": {
+       "samples": 701,
+       "errors": 0,
+       "p50": 20.7,
+       "p95": 55.3,
+       "p99": 96.0,
+       "max": 153.9
+      },
+      "largest_unit": {
+       "samples": 498,
+       "errors": 0,
+       "p50": 20.2,
+       "p95": 55.6,
+       "p99": 96.2,
+       "max": 118.3
+      },
+      "other_units": {
+       "samples": 203,
+       "errors": 0,
+       "p50": 22.1,
+       "p95": 53.9,
+       "p99": 85.0,
+       "max": 153.9
+      }
+     },
+     "error_examples": []
+    }
+   },
+   "server_routes": {
+    "GET /api/v1/risks/{riskId}": {
+     "samples": 3142,
+     "errors": 0,
+     "p50": 7.3,
+     "p95": 22.1,
+     "p99": 60.1,
+     "max": 99.6
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/dashboard/actions-due": {
+     "samples": 1761,
+     "errors": 0,
+     "p50": 19.6,
+     "p95": 63.7,
+     "p99": 91.9,
+     "max": 153.1
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/dashboard/matrix": {
+     "samples": 1761,
+     "errors": 0,
+     "p50": 15.5,
+     "p95": 52.9,
+     "p99": 80.1,
+     "max": 135.4
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/dashboard/reviews-due": {
+     "samples": 1761,
+     "errors": 0,
+     "p50": 12.8,
+     "p95": 41.2,
+     "p99": 70.0,
+     "max": 134.8
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/dashboard/summary": {
+     "samples": 1761,
+     "errors": 0,
+     "p50": 30.8,
+     "p95": 82.8,
+     "p99": 115.8,
+     "max": 170.2
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/matrix": {
+     "samples": 1761,
+     "errors": 0,
+     "p50": 14.0,
+     "p95": 49.7,
+     "p99": 77.3,
+     "max": 134.7
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/members": {
+     "samples": 3142,
+     "errors": 0,
+     "p50": 5.8,
+     "p95": 17.5,
+     "p99": 50.7,
+     "max": 95.5
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/risk-categories": {
+     "samples": 3142,
+     "errors": 0,
+     "p50": 5.9,
+     "p95": 18.6,
+     "p99": 44.7,
+     "max": 101.4
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/risk-objectives": {
+     "samples": 3142,
+     "errors": 0,
+     "p50": 5.7,
+     "p95": 16.8,
+     "p99": 39.3,
+     "max": 108.8
+    },
+    "GET /api/v1/units/{unitType}/{unitId}/risks": {
+     "samples": 2123,
+     "errors": 0,
+     "p50": 14.4,
+     "p95": 31.6,
+     "p99": 61.2,
+     "max": 107.7
+    },
+    "PATCH /api/v1/risks/{riskId}": {
+     "samples": 704,
+     "errors": 0,
+     "p50": 14.4,
+     "p95": 35.0,
+     "p99": 70.5,
+     "max": 88.1
+    },
+    "POST /api/v1/risks/{riskId}/assessments": {
+     "samples": 701,
+     "errors": 0,
+     "p50": 18.4,
+     "p95": 47.6,
+     "p99": 92.2,
+     "max": 150.2
+    }
+   }
+  }
+ ],
+ "json_file": "backend/perf/results/results-20261213-180327.json",
+ "samples_file": "backend/perf/results/samples-20261213-180327.jsonl"
+}

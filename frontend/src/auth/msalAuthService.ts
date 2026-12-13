@@ -19,11 +19,23 @@ interface EntraConfig {
   apiScope: string;
 }
 
-export function entraConfigFromEnv(env: ImportMetaEnv): EntraConfig {
+/**
+ * Runtime-konfiguration (Fase 12, 01 §23.3): `/config.js` genereres af nginx fra miljøvariabler,
+ * så samme image digest kan promoveres mellem miljøer og bruges til SaaS og dedikeret
+ * installation (IAM-015). Tomme runtime-værdier falder tilbage til `VITE_ENTRA_*` (lokal udvikling).
+ */
+export interface RuntimeConfig {
+  entraClientId?: string;
+  entraAuthority?: string;
+  entraApiScope?: string;
+}
+
+export function entraConfigFromEnv(env: ImportMetaEnv, runtime: RuntimeConfig = {}): EntraConfig {
   return {
-    clientId: env.VITE_ENTRA_CLIENT_ID || undefined,
-    authority: env.VITE_ENTRA_AUTHORITY || 'https://login.microsoftonline.com/organizations',
-    apiScope: env.VITE_ENTRA_API_SCOPE || 'api://risk-management/access_as_user',
+    clientId: runtime.entraClientId || env.VITE_ENTRA_CLIENT_ID || undefined,
+    authority:
+      runtime.entraAuthority || env.VITE_ENTRA_AUTHORITY || 'https://login.microsoftonline.com/organizations',
+    apiScope: runtime.entraApiScope || env.VITE_ENTRA_API_SCOPE || 'api://risk-management/access_as_user',
   };
 }
 

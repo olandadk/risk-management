@@ -26,6 +26,8 @@ def correlation_reference() -> tuple[uuid.UUID | None, str | None]:
 # personoplysninger (navn/e-mail), så auditsporet ikke hindrer senere anonymisering (IAM-014).
 ACTION_TENANT_MEMBER_CREATED = "tenant_member.created"
 ACTION_TENANT_MEMBER_UPDATED = "tenant_member.updated"
+# Fase 12 (IAM-014, F4-06): anonymisering. Begrundelsen ligger kun i user_anonymization_events.
+ACTION_TENANT_MEMBER_ANONYMIZED = "tenant_member.anonymized"
 OBJECT_TENANT_MEMBER = "tenant_member"
 ACTION_UNIT_CREATED = "unit.created"
 ACTION_UNIT_UPDATED = "unit.updated"

@@ -1,0 +1,57 @@
+# SPA + reverse proxy til API'et (Fase 12). Skabelonen udfyldes ved containerstart af
+# nginx-imagets envsubst-trin fra miljøvariabler (se Dockerfile for standardværdier), så det
+# samme image digest kan bruges i dev/test/prod og ved dedikeret installation (01 §23.3).
+#
+# CSP (F3-07): connect-src/frame-src/form-action tillader Entra-authority (MSAL: token-kald og
+# skjult iframe til tavs fornyelse); img-src https: tillader tenantens eksterne logo-URL.
+# API-kald er same-origin via /api/, så backendens CORS-allowlist normalt er tom.
+server {
+    listen 8080;
+    server_name _;
+    root /usr/share/nginx/html;
+    server_tokens off;
+    # Excel-import er højst 5 MB (F9-06) + multipart-overhead; større afvises her med 413.
+    client_max_body_size 6m;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location /api/ {
+        # Upstream slås op pr. request (resolver fra /etc/resolv.conf via imagets
+        # 15-local-resolvers), så nginx kan starte, før backendens DNS-navn findes.
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=30s ipv6=off;
+        set $api_upstream ${RISK_API_UPSTREAM};
+        proxy_pass $api_upstream;
+        proxy_http_version 1.1;
+        # Container Apps' interne ingress router på værtsnavnet.
+        proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_ssl_server_name on;
+        # Synkron PDF/PPTX og import (SYNC-001/004): backendens grænse er 60 s.
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+
+    location = /config.js {
+        alias /etc/nginx/conf.d/config.js;
+        default_type application/javascript;
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-store" always;
+    }
+
+    location /assets/ {
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    location / {
+        include /etc/nginx/conf.d/security-headers.inc;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;
+    }
+}

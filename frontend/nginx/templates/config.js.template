@@ -1,0 +1,7 @@
+// Genereret ved containerstart fra miljøvariabler (Fase 12). Værdierne er ID'er/URL'er uden
+// anførselstegn; tomme værdier betyder standard (se src/auth/msalAuthService.ts).
+window.__RISK_CONFIG__ = {
+  entraClientId: "${RISK_ENTRA_CLIENT_ID}",
+  entraAuthority: "${RISK_ENTRA_AUTHORITY}",
+  entraApiScope: "${RISK_ENTRA_API_SCOPE}"
+};

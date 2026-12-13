@@ -1,0 +1,3 @@
+# Gitleaks-undtagelser (fingerprint = commit:fil:regel:linje). Hver undtagelse skal begrundes.
+# Testkonstant "Idempotency-Key": "key-12345678" i kontrakttest – ingen credential (generic-api-key falsk positiv).
+93b52265fca98ffe062262b6d25898ba1016cdb3:backend/tests/contract/test_openapi_contract.py:generic-api-key:124

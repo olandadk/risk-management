@@ -42,6 +42,15 @@ class UnitCodeTakenError(ConflictError):
     default_message = "The unit code is already in use in this tenant"
 
 
+# F12-02 (produktejer 2026-12-13): fast label + kort reference til den anonyme `users.id`, så
+# flere anonymiserede brugere kan skelnes i historikken uden personoplysninger (IAM-014).
+ANONYMIZED_DISPLAY_NAME_PREFIX = "Anonymiseret bruger"
+
+
+def anonymized_display_name(user_id: uuid.UUID) -> str:
+    return f"{ANONYMIZED_DISPLAY_NAME_PREFIX} {user_id.hex[:8]}"
+
+
 @dataclass(frozen=True, slots=True)
 class MemberState:
     role: TenantRoleName

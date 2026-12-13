@@ -229,6 +229,14 @@
     "restoreAccessFor": "Giv {{name}} adgang igen",
     "restoreAccessTitle": "Giv adgang igen",
     "restoreAccessBody": "{{name}} får igen adgang til {{unit}}.",
+    "anonymize": "Anonymisér",
+    "anonymizeFor": "Anonymisér {{name}}",
+    "anonymizeTitle": "Anonymisér bruger permanent",
+    "anonymizeWarning": "Navn, e-mail og koblingen til Microsoft Entra ID for {{name}} fjernes permanent. Handlingen kan ikke fortrydes. Historik, vurderinger og auditspor bevares med en anonym reference.",
+    "anonymizeReason": "Begrundelse",
+    "anonymizeReasonHelp": "Fx en henvisning til anmodningen om sletning. Begrundelsen gemmes i anonymiseringsloggen.",
+    "anonymizeConfirm": "Anonymisér permanent",
+    "anonymizedNotice": "Brugeren er anonymiseret.",
     "tenant": {
       "title": "Brugere og roller",
       "help": "Administrér virksomhedens brugere og deres virksomhedsrolle.",
@@ -250,7 +258,8 @@
       "tenantCreate": "Brugeren findes allerede i virksomheden.",
       "tenantUpdate": "Ændringen kan ikke gennemføres: virksomheden skal have mindst én aktiv virksomhedsadministrator.",
       "unitCreate": "Brugeren er allerede medlem af enheden.",
-      "unitUpdate": "Ændringen kan ikke gennemføres: enhedens primære administrator kan ikke fjernes eller nedgraderes."
+      "unitUpdate": "Ændringen kan ikke gennemføres: enhedens primære administrator kan ikke fjernes eller nedgraderes.",
+      "anonymize": "Brugeren kan ikke anonymiseres: profilen er allerede anonymiseret, eller brugeren er virksomhedens sidste aktive virksomhedsadministrator."
     }
   },
   "catalog": {

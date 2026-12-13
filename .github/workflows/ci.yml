@@ -74,7 +74,7 @@ jobs:
       - run: npm --prefix frontend run build
 
   images:
-    name: Images – build og non-root
+    name: Images – build, non-root, Trivy og SBOM
     runs-on: ubuntu-latest
     needs: [backend, frontend]
     steps:
@@ -88,3 +88,80 @@ jobs:
             echo "$image uid=$uid"
             test "$uid" != "0"
           done
+      # SBOM genereres før scanningen, så den også uploades, når Trivy fejler.
+      - name: SBOM backend (Syft, CycloneDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: risk-backend:ci
+          format: cyclonedx-json
+          output-file: sbom/risk-backend.cdx.json
+          upload-artifact: false
+          syft-version: v1.57.2
+      - name: SBOM frontend (Syft, CycloneDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: risk-frontend:ci
+          format: cyclonedx-json
+          output-file: sbom/risk-frontend.cdx.json
+          upload-artifact: false
+          syft-version: v1.57.2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx
+          path: sbom/
+      - name: Trivy image scan (HIGH/CRITICAL, ignore-unfixed)
+        run: |
+          rc=0
+          for image in risk-backend:ci risk-frontend:ci; do
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" \
+              image --quiet --exit-code 1 --severity HIGH,CRITICAL --ignore-unfixed "$image" || rc=1
+          done
+          exit "$rc"
+        env:
+          TRIVY_IMAGE: aquasec/trivy:0.77.0
+
+  security:
+    name: Gate E – secrets, SAST og dependency audit
+    runs-on: ubuntu-latest
+    # Scannerversioner er fastlåst og identiske med scripts/security-scan.sh.
+    env:
+      GITLEAKS_IMAGE: zricethezav/gitleaks:v8.30.1
+      SEMGREP_IMAGE: semgrep/semgrep:1.188.0
+      TRIVY_IMAGE: aquasec/trivy:0.77.0
+      PIP_AUDIT_VERSION: '2.10.1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks (hele git-historikken)
+        run: |
+          set -o pipefail
+          docker run --rm -v "$PWD:/repo:ro" -w /repo \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo \
+            "$GITLEAKS_IMAGE" git /repo --redact --no-banner --no-color 2>&1 | tee gitleaks.log
+          # gitleaks returnerer 0, hvis git-historikken ikke kunne læses.
+          ! grep -q " ERR \| 0 commits scanned" gitleaks.log
+      - name: Semgrep (SAST)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src "$SEMGREP_IMAGE" \
+            semgrep scan --metrics=off --error \
+            --config p/python --config p/typescript --config p/react --config p/dockerfile \
+            --exclude frontend/src/api/generated --exclude frontend/dist --exclude build \
+            --exclude node_modules --exclude .venv
+      - uses: astral-sh/setup-uv@v5
+      - name: pip-audit (backend/uv.lock uden dev)
+        run: |
+          uv export --frozen --no-dev --no-emit-project --format requirements-txt \
+            --project backend -o backend-requirements.txt
+          uvx --from "pip-audit==$PIP_AUDIT_VERSION" pip-audit -r backend-requirements.txt \
+            --strict --no-deps --disable-pip --progress-spinner off
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: npm audit (produktion, high+)
+        run: npm --prefix frontend audit --omit=dev --audit-level=high
+      - name: Trivy config (Dockerfiles/IaC)
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" "$TRIVY_IMAGE" \
+            config --quiet --exit-code 1 --severity HIGH,CRITICAL \
+            --skip-dirs /repo/frontend/node_modules --skip-dirs /repo/backend/.venv /repo

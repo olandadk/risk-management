@@ -1,0 +1,9 @@
+# Sikkerhedsheaders for SPA'en (03 »CSP, HSTS«; Gate E; F3-07). Inkluderes i hver SPA-location,
+# fordi nginx ikke arver add_header ind i locations med egne add_header-direktiver.
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' ${RISK_ENTRA_LOGIN_ORIGIN} ${RISK_CSP_CONNECT_EXTRA}; frame-src ${RISK_ENTRA_LOGIN_ORIGIN}; form-action 'self' ${RISK_ENTRA_LOGIN_ORIGIN}; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests" always;
+add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Frame-Options "DENY" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Cross-Origin-Opener-Policy "same-origin-allow-popups" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;

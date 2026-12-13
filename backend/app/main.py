@@ -5,8 +5,10 @@ from contextlib import asynccontextmanager
 from functools import partial
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.problem import UnhandledErrorMiddleware, install_problem_handlers
+from app.api.rate_limit import RateLimits
 from app.api.v1.router import api_router
 from app.application.actions import ActionService
 from app.application.assessments import AssessmentService
@@ -29,7 +31,10 @@ from app.application.units import UnitService
 from app.core.config import Settings, get_settings
 from app.core.correlation import CorrelationIdMiddleware
 from app.core.logging import configure_logging
+from app.core.rate_limit import ConcurrencyLimiter, SlidingWindowLimiter
 from app.core.request_timing import RequestTimingMiddleware
+from app.core.security_headers import SecurityHeadersMiddleware
+from app.core.telemetry import configure_telemetry
 from app.infrastructure.auth.entra import EntraTokenValidator, JwksKeyProvider
 from app.infrastructure.database import create_engine, create_session_factory, ping
 from app.infrastructure.excel.safety import UploadLimits
@@ -119,13 +124,45 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             render_timeout_seconds=settings.report_render_timeout_seconds,
         ),
     )
+    app.state.rate_limits = RateLimits(
+        imports=SlidingWindowLimiter(settings.rate_limit_import_per_minute, 60),
+        reports=SlidingWindowLimiter(settings.rate_limit_report_per_minute, 60),
+        report_concurrency=ConcurrencyLimiter(settings.report_max_concurrent),
+    )
     install_problem_handlers(app)
     # Sidst tilføjet = yderst: korrelation omslutter måling, som omslutter fejlhåndtering, så
-    # også 500-svar får varighed og korrelations-ID (F8-12).
+    # også 500-svar får varighed og korrelations-ID (F8-12). Sikkerhedsheaders og CORS ligger
+    # yderst, så også 401/404/500 og preflight-svar får dem (Fase 12).
     app.add_middleware(UnhandledErrorMiddleware)
     app.add_middleware(RequestTimingMiddleware)
     app.add_middleware(CorrelationIdMiddleware)
+    if settings.cors_allowed_origins:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_allowed_origins,
+            allow_credentials=False,  # kun Bearer-tokens, aldrig cookies (03)
+            allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+            allow_headers=[
+                "Authorization",
+                "Content-Type",
+                "X-Tenant-ID",
+                "If-Match",
+                "Idempotency-Key",
+                "X-Correlation-ID",
+            ],
+            expose_headers=["Content-Disposition", "X-Correlation-ID", "Retry-After", "ETag"],
+            max_age=600,
+        )
+    app.add_middleware(
+        SecurityHeadersMiddleware, hsts_max_age_seconds=settings.hsts_max_age_seconds
+    )
     app.include_router(api_router)
+    connection_string = settings.applicationinsights_connection_string
+    configure_telemetry(
+        app,
+        connection_string.get_secret_value() if connection_string is not None else None,
+        settings.environment,
+    )
     return app
 
 

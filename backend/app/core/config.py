@@ -2,13 +2,18 @@
 
 import uuid
 from functools import lru_cache
+from typing import Self
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# F12-06: miljøer, hvor ufuldstændig sikkerhedskonfiguration skal stoppe opstarten.
+HARDENED_ENVIRONMENTS = frozenset({"test", "prod"})
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="RISK_", extra="ignore")
+    # Inputværdier (fx database-URL'er med adgangskode) må aldrig stå i fejlbeskeder eller logs.
+    model_config = SettingsConfigDict(env_prefix="RISK_", extra="ignore", hide_input_in_errors=True)
 
     environment: str = Field(default="local", max_length=32)
     log_level: str = Field(default="INFO", pattern="^(DEBUG|INFO|WARNING|ERROR)$")
@@ -42,6 +47,42 @@ class Settings(BaseSettings):
     # Fase 10 (SYNC-004, F10-13): grænser for synkron rapportgenerering.
     report_max_risks: int = Field(default=1_000, gt=0)
     report_render_timeout_seconds: float = Field(default=60.0, gt=0)
+
+    # Fase 12 (03 »CSP, HSTS, CORS allowlist, rate limits«; F12-05/F12-06).
+    # CORS: tom liste = ingen CORS-headers (SPA'en kalder same-origin via nginx-proxy).
+    cors_allowed_origins: list[str] = Field(default_factory=list)
+    hsts_max_age_seconds: int = Field(default=31_536_000, ge=0)
+    # Rate limits pr. valideret identitet og proces på de operationer, der deklarerer 429.
+    rate_limit_import_per_minute: int = Field(default=20, gt=0)
+    rate_limit_report_per_minute: int = Field(default=10, gt=0)
+    report_max_concurrent: int = Field(default=2, gt=0)
+    # Azure Application Insights (OpenTelemetry). Standardnavnet fra Azure, uden RISK_-præfiks.
+    applicationinsights_connection_string: SecretStr | None = Field(
+        default=None, validation_alias="APPLICATIONINSIGHTS_CONNECTION_STRING"
+    )
+
+    @model_validator(mode="after")
+    def _require_hardened_configuration(self) -> Self:
+        """F12-06: fail fast i test/prod frem for at starte usikkert eller halvt konfigureret."""
+        if self.environment not in HARDENED_ENVIRONMENTS:
+            return self
+        missing = [
+            name
+            for name, value in (
+                ("RISK_ENTRA_AUDIENCE", self.entra_audience),
+                ("RISK_DATABASE_URL", self.database_url),
+                ("RISK_IDENTITY_RESOLVER_DATABASE_URL", self.identity_resolver_database_url),
+            )
+            if not value
+        ]
+        if missing:
+            raise ValueError(f"Mangler konfiguration for {self.environment}: {', '.join(missing)}")
+        for origin in self.cors_allowed_origins:
+            if origin == "*" or not origin.startswith("https://"):
+                raise ValueError("RISK_CORS_ALLOWED_ORIGINS må kun indeholde https-origins")
+        if self.hsts_max_age_seconds < 31_536_000:
+            raise ValueError("RISK_HSTS_MAX_AGE_SECONDS skal være mindst ét år i test/prod")
+        return self
 
 
 @lru_cache

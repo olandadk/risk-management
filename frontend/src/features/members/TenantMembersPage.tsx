@@ -16,6 +16,7 @@ import { describedBy, hasQueryState, isPreconditionFailed, mutationMessage } fro
 import { useSession } from '../../contexts/session';
 import {
   TENANT_ROLES,
+  useAnonymizeTenantUser,
   useCreateTenantMember,
   useTenantMembers,
   useUpdateTenantMember,
@@ -34,13 +35,18 @@ const createSchema = z.object({
 });
 type CreateValues = z.infer<typeof createSchema>;
 
-type Action = { kind: 'role' | 'toggle'; member: TenantMember } | null;
+type Action = { kind: 'role' | 'toggle' | 'anonymize'; member: TenantMember } | null;
+
+const anonymizeSchema = z.object({ reason: z.string().trim().min(1, 'required') });
+type AnonymizeValues = z.infer<typeof anonymizeSchema>;
 
 /**
  * UX-018 tenantniveau (virksomhedsadministrator): tenantprofil og tenantrolle; søg efter bruger,
  * tilføj bruger med Entra objekt-ID (createTenantMember), skift rolle og deaktivér/genaktivér
  * profil med bekræftelse. Selvtilmelding vises ikke.
- * F4-06: anonymisering (anonymizeTenantUser) er ikke allokeret til Fase 4.
+ * Fase 12 (F4-06): irreversibel anonymisering (anonymizeTenantUser) med obligatorisk begrundelse
+ * og advarsel (05 »Admin user page: privileged anonymization action with irreversible-action
+ * warning«). Backend leverer den anonyme label, som derefter vises historisk (05 §15).
  */
 export function TenantMembersPage() {
   const { t } = useTranslation();
@@ -166,6 +172,14 @@ export function TenantMembersPage() {
                           >
                             {t(member.isActive ? 'members.deactivate' : 'members.reactivate')}
                           </button>
+                          <button
+                            type="button"
+                            className="button button--small button--danger"
+                            aria-label={t('members.anonymizeFor', { name: member.user.displayName })}
+                            onClick={() => setAction({ kind: 'anonymize', member })}
+                          >
+                            {t('members.anonymize')}
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -213,6 +227,9 @@ export function TenantMembersPage() {
           onConfirm={() => void save(action.member, { isActive: !action.member.isActive })}
           onCancel={close}
         />
+      ) : null}
+      {action?.kind === 'anonymize' ? (
+        <AnonymizeDialog tenantId={tenantId} member={action.member} onClose={() => setAction(null)} />
       ) : null}
     </>
   );
@@ -315,6 +332,72 @@ function AddTenantMemberDialog({ tenantId, onClose }: { tenantId: string; onClos
           </button>
           <button type="submit" className="button button--primary" disabled={create.isPending}>
             {t('members.tenant.addSubmit')}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+function AnonymizeDialog({
+  tenantId,
+  member,
+  onClose,
+}: {
+  tenantId: string;
+  member: TenantMember;
+  onClose(): void;
+}) {
+  const { t } = useTranslation();
+  const { notify } = useFeedback();
+  const anonymize = useAnonymizeTenantUser(tenantId);
+  const idempotency = useIdempotencyKey();
+  const form = useForm<AnonymizeValues>({ resolver: zodResolver(anonymizeSchema), defaultValues: { reason: '' } });
+  const server = fieldErrors(anonymize.error);
+  const reasonKey = form.formState.errors.reason?.message;
+  const reasonError = reasonKey ? t(`form.validation.${reasonKey}`) : server.reason;
+  const id = 'member-anonymize-reason';
+
+  async function submit(values: AnonymizeValues) {
+    await anonymize.mutateAsync({
+      userId: member.id,
+      body: { reason: values.reason.trim() },
+      idempotencyKey: idempotency.key,
+    });
+    idempotency.renew();
+    notify(t('members.anonymizedNotice'));
+    onClose();
+  }
+
+  return (
+    <Modal
+      title={t('members.anonymizeTitle')}
+      description={t('members.anonymizeWarning', { name: member.user.displayName })}
+      onClose={onClose}
+    >
+      <form className="form" noValidate onSubmit={form.handleSubmit((v) => submit(v).catch(() => undefined))}>
+        <FormErrorSummary
+          idPrefix="member-anonymize"
+          labels={{ reason: t('members.anonymizeReason') }}
+          submitCount={form.formState.submitCount}
+          errors={{ reason: reasonError }}
+          message={anonymize.error ? mutationMessage(anonymize.error, t, 'members.conflict.anonymize') : null}
+        />
+        <Field id={id} label={t('members.anonymizeReason')} required help={t('members.anonymizeReasonHelp')} error={reasonError}>
+          <textarea
+            id={id}
+            className="textarea"
+            rows={3}
+            {...form.register('reason')}
+            {...describedBy(id, { help: true, error: reasonError })}
+          />
+        </Field>
+        <div className="form-actions">
+          <button type="button" className="button" onClick={onClose}>
+            {t('common.cancel')}
+          </button>
+          <button type="submit" className="button button--danger" disabled={anonymize.isPending}>
+            {t('members.anonymizeConfirm')}
           </button>
         </div>
       </form>

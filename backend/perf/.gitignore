@@ -1,0 +1,5 @@
+# Lokale artefakter fra perf.run (database.json indeholder adgangskoder).
+results/database.json
+results/seed-manifest.json
+results/server-*.log
+results/samples-*.jsonl

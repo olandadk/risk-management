@@ -160,11 +160,14 @@ PHASE10_OPERATIONS = {"createRiskReport"}
 # 06 §6 Fase 11: opsætningsguiden (UX-022), allokeret ved F5-11.
 PHASE11_OPERATIONS = {"completeTenantOnboarding"}
 
+# 06 §6 Fase 12: GDPR-anonymisering (UX-018), allokeret ved F4-06.
+PHASE12_OPERATIONS = {"anonymizeTenantUser"}
+
 # CLAUDE.md §3: operationer uden If-Match i 04.
 NO_IF_MATCH = {"updateMyPreferences", "deleteRiskUnitLink", "deleteDocumentLink"}
 
 
-def test_implemented_operations_are_exactly_phase_1_to_11() -> None:
+def test_implemented_operations_are_exactly_phase_1_to_12() -> None:
     assert (
         set(_implemented_operations().values())
         == PHASE3_OPERATIONS
@@ -176,7 +179,28 @@ def test_implemented_operations_are_exactly_phase_1_to_11() -> None:
         | PHASE9_OPERATIONS
         | PHASE10_OPERATIONS
         | PHASE11_OPERATIONS
+        | PHASE12_OPERATIONS
     )
+
+
+def test_all_contract_operations_are_implemented(openapi_spec: dict[str, Any]) -> None:
+    """06 §14: alle 78 OpenAPI-operationer er implementeret efter Fase 12."""
+    declared = {
+        op["operationId"]
+        for item in openapi_spec["paths"].values()
+        for op in item.values()
+        if isinstance(op, dict) and "operationId" in op
+    }
+    assert len(declared) == 78
+    assert set(_implemented_operations().values()) == declared
+
+
+def test_anonymize_tenant_user_declares_conflict(openapi_spec: dict[str, Any]) -> None:
+    """CR-2026-12-13-fase12-security-release (F12-01)."""
+    responses = openapi_spec["paths"]["/tenants/{tenantId}/users/{userId}/anonymize"]["post"][
+        "responses"
+    ]
+    assert set(responses) == {"200", "401", "403", "404", "409"}
 
 
 @pytest.mark.parametrize("schema", ["TenantMember", "UnitMember"])
@@ -187,7 +211,7 @@ def test_member_schemas_expose_required_version(openapi_spec: dict[str, Any], sc
     assert member["properties"]["version"]["type"] == "integer"
 
 
-def test_phase4_to_11_operations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
+def test_phase4_to_12_operations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
     """POST kræver Idempotency-Key og PATCH/PUT/DELETE If-Match (06 »Kontraktremediering«,
     ADR-0001) – undtagen CLAUDE.md §3-undtagelserne. Livscyklus-POST kræver begge (04)."""
     lifecycle = {
@@ -207,6 +231,7 @@ def test_phase4_to_11_operations_declare_contract_headers(openapi_spec: dict[str
         | PHASE9_OPERATIONS
         | PHASE10_OPERATIONS
         | PHASE11_OPERATIONS
+        | PHASE12_OPERATIONS
     )
     for path, item in openapi_spec["paths"].items():
         for method, operation in item.items():

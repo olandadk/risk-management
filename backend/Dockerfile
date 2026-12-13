@@ -14,7 +14,9 @@ COPY --from=build /app/.venv /app/.venv
 # F10-03: headless Chromium til PDF-rapporter (Playwright) inkl. systembiblioteker og skrifttyper.
 # Installeres som root i en delt sti og køres af den ikke-privilegerede app-bruger.
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+# Fase 12 (Gate E, Trivy): seneste sikkerhedsopdateringer af base-imagets OS-pakker.
 RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
     && apt-get install -y --no-install-recommends libatomic1 \
     && playwright install --with-deps --only-shell chromium \
     && chmod -R a+rX /opt/ms-playwright \

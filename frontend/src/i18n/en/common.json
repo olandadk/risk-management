@@ -229,6 +229,14 @@
     "restoreAccessFor": "Restore access for {{name}}",
     "restoreAccessTitle": "Restore access",
     "restoreAccessBody": "{{name}} will regain access to {{unit}}.",
+    "anonymize": "Anonymise",
+    "anonymizeFor": "Anonymise {{name}}",
+    "anonymizeTitle": "Permanently anonymise user",
+    "anonymizeWarning": "The name, email address and Microsoft Entra ID link of {{name}} will be removed permanently. This cannot be undone. History, assessments and audit trail are kept with an anonymous reference.",
+    "anonymizeReason": "Reason",
+    "anonymizeReasonHelp": "For example a reference to the erasure request. The reason is stored in the anonymisation log.",
+    "anonymizeConfirm": "Anonymise permanently",
+    "anonymizedNotice": "The user has been anonymised.",
     "tenant": {
       "title": "Users and roles",
       "help": "Manage the company's users and their company role.",
@@ -250,7 +258,8 @@
       "tenantCreate": "The user already exists in the company.",
       "tenantUpdate": "The change cannot be made: the company must have at least one active company administrator.",
       "unitCreate": "The user is already a member of the unit.",
-      "unitUpdate": "The change cannot be made: the unit's primary administrator cannot be removed or downgraded."
+      "unitUpdate": "The change cannot be made: the unit's primary administrator cannot be removed or downgraded.",
+      "anonymize": "The user cannot be anonymised: the profile is already anonymised, or the user is the company's last active company administrator."
     }
   },
   "catalog": {

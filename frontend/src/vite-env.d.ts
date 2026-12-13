@@ -12,3 +12,8 @@ interface ImportMetaEnv {
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }
+
+interface Window {
+  /** Runtime-konfiguration fra `/config.js` (nginx, Fase 12). */
+  __RISK_CONFIG__?: import('./auth/msalAuthService').RuntimeConfig;
+}
