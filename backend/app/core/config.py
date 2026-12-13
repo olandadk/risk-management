@@ -39,6 +39,9 @@ class Settings(BaseSettings):
     import_max_compression_ratio: int = Field(default=100, gt=1)
     import_max_risks: int = Field(default=1_000, gt=0)
     import_max_actions: int = Field(default=5_000, gt=0)
+    # Fase 10 (SYNC-004, F10-13): grænser for synkron rapportgenerering.
+    report_max_risks: int = Field(default=1_000, gt=0)
+    report_render_timeout_seconds: float = Field(default=60.0, gt=0)
 
 
 @lru_cache

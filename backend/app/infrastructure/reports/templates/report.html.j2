@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+{#- Fælles standardlayout (REP-006, UX-023): kun tenantnavn og primærfarve varierer (F10-01, F10-11).
+    Al tekst er autoescaped; ingen eksterne ressourcer eller scripts (F10-01). -#}
+<html lang="{{ report.language }}">
+<head>
+<meta charset="utf-8">
+<title>{{ t('report_title') }} – {{ report.unit.name }}</title>
+<style>
+  @page { size: A4; margin: 16mm 14mm 18mm 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Inter", "Segoe UI", "Helvetica Neue", Arial, "DejaVu Sans", sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.45;
+    color: {{ dark }};
+  }
+  h1, h2, h3 { margin: 0 0 8pt; line-height: 1.2; }
+  h2 { font-size: 15pt; color: {{ primary }}; border-bottom: 2pt solid {{ primary }}; padding-bottom: 4pt; }
+  h3 { font-size: 11pt; margin-top: 12pt; }
+  p { margin: 0 0 6pt; }
+  .muted { color: #486581; }
+  .page { break-before: page; }
+  .cover {
+    height: 250mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .cover__band {
+    background: {{ primary }};
+    color: {{ on_primary }};
+    padding: 28mm 14mm 18mm;
+    border-radius: 6pt;
+  }
+  .cover__tenant { font-size: 12pt; font-weight: 600; letter-spacing: 0.02em; }
+  .cover__title { font-size: 30pt; font-weight: 700; margin: 10pt 0 6pt; }
+  .cover__unit { font-size: 16pt; font-weight: 600; }
+  .cover__meta { padding: 0 2mm; }
+  .cards { display: flex; gap: 8pt; margin: 6pt 0 12pt; }
+  .card {
+    flex: 1;
+    border: 1pt solid #E2E8F0;
+    border-radius: 6pt;
+    padding: 6pt 8pt;
+    break-inside: avoid;
+  }
+  .card__value { font-size: 15pt; font-weight: 700; }
+  .card__label { font-size: 8pt; color: #486581; }
+  table { width: 100%; border-collapse: collapse; margin-bottom: 10pt; }
+  th, td { text-align: left; vertical-align: top; padding: 4pt 5pt; border-bottom: 0.75pt solid #E2E8F0; }
+  thead th { background: {{ primary }}; color: {{ on_primary }}; font-weight: 600; font-size: 8.5pt; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  .register td { font-size: 8.5pt; }
+  .matrix { table-layout: fixed; width: 100%; }
+  .matrix th { background: #F1F4F8; color: {{ dark }}; font-size: 8pt; border: 0.75pt solid #FFFFFF; }
+  .matrix td { height: 22mm; border: 1.5pt solid #FFFFFF; font-size: 8pt; }
+  .matrix__score { font-weight: 700; }
+  .matrix__ids { display: block; margin-top: 2pt; word-break: break-word; }
+  .matrix__axis { font-weight: 600; font-size: 8pt; color: #486581; }
+  .zone { display: inline-block; padding: 0 5pt; border-radius: 8pt; font-weight: 600; white-space: nowrap; }
+  {% for zone, colors in zone_colors.items() -%}
+  .zone--{{ zone }} { background: {{ colors[0] }}; color: {{ colors[1] }}; }
+  {% endfor -%}
+  .risk__header {
+    background: {{ primary }};
+    color: {{ on_primary }};
+    padding: 8pt 10pt;
+    border-radius: 6pt;
+    margin-bottom: 10pt;
+  }
+  .risk__id { font-size: 10pt; font-weight: 600; opacity: 0.9; }
+  .risk__title { font-size: 15pt; font-weight: 700; }
+  dl.fields { display: grid; grid-template-columns: 38mm 1fr; gap: 3pt 10pt; margin: 0 0 8pt; }
+  dl.fields dt { font-weight: 600; color: #486581; }
+  dl.fields dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .actions td, .rationale { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .ratings td { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="cover__band">
+    <div class="cover__tenant">{{ report.branding.tenant_name }}</div>
+    <div class="cover__title">{{ t('report_title') }}</div>
+    <div class="cover__unit">{{ t('unit_type.' ~ report.unit.unit_type) }} {{ report.unit.code }} · {{ report.unit.name }}</div>
+  </div>
+  <div class="cover__meta">
+    <p>{{ t('generated', when=generated) }}</p>
+    <p>{{ t('risk_count', count=report.risks|length) }}</p>
+    <p class="muted">{{ t('scope') }}</p>
+  </div>
+</section>
+
+<section class="page" id="part1">
+  <h2>{{ t('part1') }}</h2>
+  <h3>{{ t('matrix') }}</h3>
+  <p class="muted">{{ t('matrix_note', version=report.matrix.version_no) }}</p>
+  <table class="matrix" aria-label="{{ t('matrix') }}">
+    <thead>
+      <tr>
+        <th class="matrix__axis">{{ t('probability') }} ↓ / {{ t('impact') }} →</th>
+        {% for i in levels %}<th>{{ i }} · {{ report.matrix.impact_labels[i] }}</th>{% endfor %}
+      </tr>
+    </thead>
+    <tbody>
+      {% for p in levels|reverse %}
+      <tr>
+        <th>{{ p }} · {{ report.matrix.probability_labels[p] }}</th>
+        {% for i in levels %}
+        {% set zone = report.matrix.zone(p, i) %}
+        {% set ids = markers.get((p, i), []) %}
+        <td class="zone--{{ zone }}">
+          <span class="matrix__score">{{ p * i }}</span> · {{ t('zone.' ~ zone) }}
+          <span class="matrix__ids">{{ t('count') }}: {{ ids|length }}</span>
+        </td>
+        {% endfor %}
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if placements %}
+  <h3>{{ t('placement') }}</h3>
+  <table class="register">
+    <thead><tr><th style="width: 45mm">{{ t('placement.cell') }}</th><th>{{ t('col.risk_id') }}</th></tr></thead>
+    <tbody>
+      {% for place in placements %}
+      <tr><td><span class="zone zone--{{ place.zone }}">{{ place.label }}</span></td><td>{{ place.risk_ids|join(', ') }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endif %}
+
+  <h3>{{ t('zone_distribution') }}</h3>
+  <div class="cards">
+    {% for zone, count in zone_counts.items() %}
+    <div class="card"><div class="card__value">{{ count }}</div><div class="card__label"><span class="zone zone--{{ zone }}">{{ t('zone.' ~ zone) }}</span></div></div>
+    {% endfor %}
+  </div>
+
+  <h3>{{ t('status_distribution') }}</h3>
+  <div class="cards">
+    {% for status, count in status_counts.items() %}
+    <div class="card"><div class="card__value">{{ count }}</div><div class="card__label">{{ t('status.' ~ status) }}</div></div>
+    {% endfor %}
+  </div>
+
+  <h3>{{ t('action_distribution') }}</h3>
+  <div class="cards">
+    {% for status, count in action_counts.items() %}
+    <div class="card"><div class="card__value">{{ count }}</div><div class="card__label">{{ t('action_status.' ~ status) }}</div></div>
+    {% endfor %}
+  </div>
+
+  <h3>{{ t('register') }}</h3>
+  {% if report.risks %}
+  <table class="register">
+    <thead>
+      <tr>
+        <th>{{ t('col.risk_id') }}</th><th>{{ t('col.title') }}</th><th>{{ t('col.status') }}</th>
+        <th>{{ t('col.category') }}</th><th>{{ t('col.owner') }}</th><th>{{ t('col.inherent') }}</th>
+        <th>{{ t('col.residual') }}</th><th>{{ t('col.target') }}</th><th>{{ t('col.next_review') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for risk in report.risks %}
+      <tr>
+        <td>{{ risk.business_id }}</td>
+        <td>{{ risk.title }}</td>
+        <td>{{ t('status.' ~ risk.status) }}</td>
+        <td>{{ risk.category or none }}</td>
+        <td>{{ risk.owner or none }}</td>
+        {% for type in assessment_types %}
+        {% set rating = risk.rating(type) %}
+        <td>{% if rating %}<span class="zone zone--{{ rating.zone }}">{{ rating.score }} · {{ t('zone.' ~ rating.zone) }}</span>{% else %}{{ none }}{% endif %}</td>
+        {% endfor %}
+        <td>{{ fmt_date(risk.next_review_date) or none }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{{ t('no_risks') }}</p>
+  {% endif %}
+</section>
+
+{% if report.risks %}
+<section class="page" id="part2"><h2>{{ t('part2') }}</h2></section>
+{% for risk in report.risks %}
+<article class="page risk" data-risk-id="{{ risk.business_id }}">
+  <header class="risk__header">
+    <div class="risk__id">{{ risk.business_id }}</div>
+    <div class="risk__title">{{ risk.title }}</div>
+  </header>
+  <dl class="fields">
+    {% for f in fields(risk) %}<dt>{{ f.label }}</dt><dd>{{ f.value }}</dd>{% endfor %}
+  </dl>
+
+  <h3>{{ t('assessment') }}</h3>
+  <table class="ratings">
+    <tbody>
+      {% for type in assessment_types %}
+      {% set rating = risk.rating(type) %}
+      <tr>
+        <th style="width: 30mm">{{ t('type.' ~ type) }}</th>
+        <td>
+          {% if rating %}<span class="zone zone--{{ rating.zone }}">{{ rating_line(rating) }}</span>
+          <div><strong>{{ t('rating.rationale') }}:</strong> <span class="rationale">{{ rating.rationale }}</span></div>
+          {% else %}{{ t('rating.none') }}{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h3>{{ t('actions') }}</h3>
+  {% if risk.actions %}
+  <table class="actions">
+    <thead>
+      <tr>
+        <th>{{ t('action.description') }}</th><th>{{ t('action.expected_effect') }}</th>
+        <th>{{ t('action.responsible') }}</th><th>{{ t('action.deadline') }}</th><th>{{ t('action.status') }}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for action in risk.actions %}
+      <tr>
+        <td>{{ action.description }}</td>
+        <td>{{ action.expected_effect }}</td>
+        <td>{{ action.responsible or none }}</td>
+        <td>{{ fmt_date(action.deadline) }}</td>
+        <td>{{ t('action_status.' ~ action.status) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p>{{ t('no_actions') }}</p>
+  {% endif %}
+</article>
+{% endfor %}
+{% endif %}
+</body>
+</html>

@@ -22,6 +22,8 @@ import { RouteError } from './RouteError';
 import { AuditLogPage } from '../features/audit/AuditLogPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
 import { ImportWizardPage } from '../features/imports/ImportWizardPage';
+import { ReportsPage } from '../features/reports/ReportsPage';
+import { BrandingPage } from '../features/tenants/BrandingPage';
 
 /**
  * Routes fra 05 §4.4. Fejlgrænsen ligger inden i shellen, så navigation og sprogvalg bevares.
@@ -56,6 +58,7 @@ export const routes: RouteObject[] = [
                       { path: 'trash', element: <TrashPage /> },
                       { path: 'imports/new', element: <ImportWizardPage /> },
                       { path: 'imports/:batchId', element: <ImportWizardPage /> },
+                      { path: 'reports', element: <ReportsPage /> },
                       { path: 'settings/members', element: <UnitMembersPage /> },
                       { path: 'settings/objectives', element: <UnitCatalogPage kind="objectives" /> },
                       { path: 'settings/categories', element: <UnitCatalogPage kind="categories" /> },
@@ -70,6 +73,7 @@ export const routes: RouteObject[] = [
                       { path: 'users', element: <TenantMembersPage /> },
                       { path: 'catalogs/:type', element: <TenantCatalogPage /> },
                       { path: 'matrix', element: <TenantMatrixPage /> },
+                      { path: 'branding', element: <BrandingPage /> },
                       { path: 'audit', element: <AuditLogPage /> },
                     ],
                   },

@@ -847,3 +847,13 @@ class ImportResultOut(_Out):
     created_risk_count: int
     created_action_count: int
     draft_count: int
+
+
+# ---------------------------------------------------------------------------- Fase 10: rapport
+
+
+class ReportRequestIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    format: Literal["PDF", "PPTX"] = Field(alias="format")
+    language: Language = Field(alias="language")

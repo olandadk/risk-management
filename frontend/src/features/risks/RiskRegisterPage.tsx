@@ -84,6 +84,9 @@ export function RiskRegisterPage() {
             <Link className="button" to={`/u/${unit.id}/imports/new`}>
               {t('risk.register.import')}
             </Link>
+            <Link className="button" to={`/u/${unit.id}/reports`}>
+              {t('risk.register.report')}
+            </Link>
           </>
         }
       />

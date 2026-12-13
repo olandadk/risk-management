@@ -11,6 +11,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PATH="/app/.venv/bin:$PATH"
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app --no-create-home app
 WORKDIR /app
 COPY --from=build /app/.venv /app/.venv
+# F10-03: headless Chromium til PDF-rapporter (Playwright) inkl. systembiblioteker og skrifttyper.
+# Installeres som root i en delt sti og køres af den ikke-privilegerede app-bruger.
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && playwright install --with-deps --only-shell chromium \
+    && chmod -R a+rX /opt/ms-playwright \
+    && rm -rf /var/lib/apt/lists/*
 COPY app ./app
 COPY migrations ./migrations
 COPY alembic.ini ./

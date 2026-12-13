@@ -19,6 +19,7 @@ from app.application.identity import IdentityService
 from app.application.imports import ImportLimits, ImportService
 from app.application.matrix import MatrixService
 from app.application.members import TenantMemberService
+from app.application.reports import ReportLimits, ReportService
 from app.application.risk_links import RiskLinkService
 from app.application.risks import RiskService
 from app.application.tenant_context import TenantContextFactory
@@ -109,6 +110,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             ),
             max_risks=settings.import_max_risks,
             max_actions=settings.import_max_actions,
+        ),
+    )
+    app.state.report_service = ReportService(
+        contexts,
+        ReportLimits(
+            max_risks=settings.report_max_risks,
+            render_timeout_seconds=settings.report_render_timeout_seconds,
         ),
     )
     install_problem_handlers(app)

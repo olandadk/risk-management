@@ -107,7 +107,9 @@
     "risks": "Risici",
     "trash": "Papirkurv",
     "adminAudit": "Auditlog",
-    "import": "Import"
+    "import": "Import",
+    "reports": "Rapporter",
+    "adminBranding": "Rapportbranding"
   },
   "form": {
     "required": "obligatorisk",
@@ -401,7 +403,8 @@
       "nextPage": "Næste side",
       "linkedEmpty": "Ingen tilknyttede risici",
       "linkedEmptyBody": "Risici, som andre enheder ejer og har tilknyttet denne enhed, vises her. De tælles kun hos den ansvarlige enhed.",
-      "import": "Importér Excel"
+      "import": "Importér Excel",
+      "report": "Generér rapport"
     },
     "column": {
       "riskCode": "Risk ID",
@@ -909,6 +912,65 @@
       "drafts": "Heraf kladder",
       "register": "Gå til risikoregisteret",
       "another": "Importér en fil mere"
+    }
+  },
+  "report": {
+    "title": "Rapporter",
+    "help": "Generér en samlet rapport for enhedens egne risici som PDF eller redigerbar PowerPoint.",
+    "form": {
+      "title": "Generér rapport",
+      "unit": "Enhed",
+      "format": "Format",
+      "language": "Sprog for systemtekster"
+    },
+    "format": {
+      "PDF": "PDF",
+      "PPTX": "PowerPoint (.pptx)"
+    },
+    "languages": {
+      "da": "Dansk",
+      "en": "Engelsk"
+    },
+    "scope": {
+      "title": "Omfang",
+      "body": "Alle aktiverede, ikke-slettede risici, som enheden ejer. Lukkede risici medtages, og kladder udelades. Der er ingen filtre."
+    },
+    "contents": {
+      "title": "Rapporten indeholder",
+      "overview": "Samlet risikooverblik med matrix (Residual Risk), register, farvefordeling og handlingsstatus.",
+      "details": "Detaljeret gennemgang af hver risiko på egen side eller slide.",
+      "overflow": "Automatisk ekstra side eller slide, når en risiko ikke kan være på én – intet indhold afkortes."
+    },
+    "branding": {
+      "title": "Branding",
+      "noLogo": "Rapporterne bruger virksomhedens navn og primærfarve. Logoet indgår ikke i rapporterne."
+    },
+    "preview": {
+      "title": "Risikorapport",
+      "unitPlaceholder": "Program eller projekt",
+      "pdf": "PDF-forside",
+      "pptx": "PowerPoint-titelslide"
+    },
+    "generate": "Generér rapport",
+    "generatingShort": "Genererer …",
+    "generating": "Rapporten genereres. Det kan tage op til et minut – luk ikke siden.",
+    "downloaded": "Rapporten er hentet: {{fileName}}",
+    "retry": "Prøv igen",
+    "conflict": "Rapporten kan ikke genereres lige nu: enheden mangler en gældende risikomatrice eller har for mange risici til én rapport."
+  },
+  "branding": {
+    "title": "Rapportbranding",
+    "help": "Logo og primærfarve for virksomhedens rapporter. Branding ændrer ikke rapportens struktur eller layout.",
+    "form": "Branding",
+    "logoUrl": "Logo (https-adresse)",
+    "logoHelp": "Ekstern https-adresse til logoet. Der uploades ingen filer.",
+    "primaryColor": "Primærfarve",
+    "colorHelp": "Hex-farve i formatet #RRGGBB. Tom = standardfarve.",
+    "preview": "Forhåndsvisning",
+    "saving": "Gemmer …",
+    "errors": {
+      "logoUrl": "Angiv en gyldig adresse, der starter med https://.",
+      "primaryColor": "Angiv en farve i formatet #RRGGBB."
     }
   }
 }

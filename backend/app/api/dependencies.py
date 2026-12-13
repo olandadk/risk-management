@@ -15,6 +15,7 @@ from app.application.identity import IdentityService
 from app.application.imports import ImportService
 from app.application.matrix import MatrixService
 from app.application.members import TenantMemberService
+from app.application.reports import ReportService
 from app.application.risk_links import RiskLinkService
 from app.application.risks import RiskService
 from app.application.tenants import TenantService
@@ -152,3 +153,12 @@ def get_import_service(request: Request) -> ImportService:
 
 
 ImportServiceDep = Annotated[ImportService, Depends(get_import_service)]
+
+
+def get_report_service(request: Request) -> ReportService:
+    service = request.app.state.report_service
+    assert isinstance(service, ReportService)  # noqa: S101
+    return service
+
+
+ReportServiceDep = Annotated[ReportService, Depends(get_report_service)]

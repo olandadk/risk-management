@@ -6,7 +6,7 @@
 
 Statusværdier i dette register: `LØST`, `ÅBEN`, `FORESLÅET` (løsning beskrevet, ikke godkendt), `TODO-CONTRACT` (hul eller modstrid, som kræver change request).
 
-Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Fase 6-punkter F6-01–F6-18 registreret ved `CR-2026-12-12-fase6-risks` (F6-10 og F6-11 godkendt og lukket 2026-12-13). Fase 7-punkter F7-01–F7-17 registreret ved `CR-2026-12-13-fase7-crossunit` (F7-09 og F7-11 godkendt og lukket 2026-12-13 med ændring af 04 og 05). Fase 8-punkter F8-01–F8-12 registreret ved `CR-2026-12-13-fase8-dashboard-audit` (F8-06 afgjort af produktejer 2026-12-13; ingen kontraktændring). Fase 9-punkter F9-01–F9-13 registreret ved `CR-2026-12-13-fase9-excel-import` (F9-01–F9-04 afgjort af produktejer 2026-12-13; ingen kontraktændring). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
+Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Fase 6-punkter F6-01–F6-18 registreret ved `CR-2026-12-12-fase6-risks` (F6-10 og F6-11 godkendt og lukket 2026-12-13). Fase 7-punkter F7-01–F7-17 registreret ved `CR-2026-12-13-fase7-crossunit` (F7-09 og F7-11 godkendt og lukket 2026-12-13 med ændring af 04 og 05). Fase 8-punkter F8-01–F8-12 registreret ved `CR-2026-12-13-fase8-dashboard-audit` (F8-06 afgjort af produktejer 2026-12-13; ingen kontraktændring). Fase 9-punkter F9-01–F9-13 registreret ved `CR-2026-12-13-fase9-excel-import` (F9-01–F9-04 afgjort af produktejer 2026-12-13; ingen kontraktændring). Fase 10-punkter F10-01–F10-16 registreret ved `CR-2026-12-13-fase10-reports` (F10-01–F10-03 afgjort af produktejer 2026-12-13; ingen kontraktændring). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
 
 ---
 
@@ -195,6 +195,29 @@ Registreret 2026-12-13 i `docs/change-requests/plan-Fase 9.md`; detaljer i `docs
 | `F9-11` | Importerede handlinger | LØST (fortolkning) | Tech Lead | Intet | Lukket | `COMMON`, ejet af ansvarlig enhed; reference skal findes i `Risks`. |
 | `F9-12` | Audit for import | LØST (fortolkning) | Tech Lead | Intet | Lukket | `import_batch.previewed/completed` (kun metadata) + eksisterende objektkoder. |
 | `F9-13` | Tidligere importdato i dubletvisning | LØST (fortolkning) | Tech Lead | Intet | Lukket | Vises ikke; 04 leverer den ikke. |
+
+## 2j. Nye fund fra Fase 10
+
+Registreret 2026-12-13 i `docs/change-requests/plan-Fase 10.md`; detaljer i `docs/change-requests/CR-2026-12-13-fase10-reports.md`.
+
+| ID | Titel | Status | Ejer | Blokerer | Frist | Beskrivelse og reference |
+|---|---|---|---|---|---|---|
+| `F10-01` | Logo i rapporter | LØST | Produktejer (afgjort 2026-12-13) | Intet | Lukket | Logo hentes aldrig; tenantnavn + primærfarve. Godkendt afvigelse fra REP-006 for logoet. |
+| `F10-02` | Matrixtype i rapport | LØST | Produktejer (afgjort 2026-12-13) | Intet | Lukket | Residual; lukkede udeladt af matrix og farvefordeling. |
+| `F10-03` | Chromium-kilde | LØST | Produktejer (afgjort 2026-12-13) | Intet | Lukket | Playwright-Chromium lokalt og i Dockerfile. |
+| `F10-04` | Adgang til rapport | LØST (fortolkning) | Tech Lead | Intet | Lukket | Synlig enhed; ellers 404; virksomhedsadmin uden medlemskab må generere. |
+| `F10-05` | Konsistent snapshot | LØST (fortolkning) | Tech Lead | Intet | Lukket | `REPEATABLE READ`; rendering efter commit. |
+| `F10-06` | Idempotency for binære svar | LØST (fortolkning) | Tech Lead | Intet | Lukket | Kun metadata gemmes; gentagelse regenererer uden ny audit; anden payload → 409. |
+| `F10-07` | Audit for rapport | LØST (fortolkning) | Tech Lead | Intet | Lukket | `report.generated` på enheden; kun metadata. |
+| `F10-08` | Indhold i del 1 | LØST (fortolkning) | Tech Lead | Intet | Lukket | Residual-matrix med antal pr. celle + placeringsliste; register; fordelinger. |
+| `F10-09` | Indhold i del 2 | LØST (fortolkning) | Tech Lead | Intet | Lukket | Fast feltrækkefølge; CAT-007-forælder; aktuel zone; handlinger efter deadline. |
+| `F10-10` | Overflow | LØST (fortolkning) | Tech Lead | Intet | Lukket | Fortsættelsessider/-slides; intet afkortes. |
+| `F10-11` | Brandingkontrast | LØST (fortolkning) | Tech Lead | Intet | Lukket | Tekstfarve efter WCAG-kontrast. |
+| `F10-12` | Filnavn | LØST (fortolkning) | Tech Lead | Intet | Lukket | `risikorapport-`/`risk-report-<KODE>-<dato>`; `filename` + `filename*`. |
+| `F10-13` | Grænser | LØST (fortolkning) | Tech Lead | Intet | Lukket | 1.000 risici → 409; 60 s → 500; ingen matrix → 409. |
+| `F10-14` | Rapporthistorik | LØST (fortolkning) | Tech Lead | Intet | Lukket | Ingen historik (03 forbyder artefakter; 04 har intet endpoint). |
+| `F10-15` | UX-015 detaljer | LØST (fortolkning) | Tech Lead | Intet | Lukket | Se plan §6. |
+| `F10-16` | UX-023 detaljer | LØST (fortolkning) | Tech Lead | Intet | Lukket | `If-Match`; 412-konflikt; HTML-preview; logo-note. |
 
 ## 3. Gate A-status ved Fase 0-afslutning
 

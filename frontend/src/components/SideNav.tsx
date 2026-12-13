@@ -53,6 +53,11 @@ function TenantNav() {
               </NavLink>
             </li>
             <li>
+              <NavLink className="sidenav__link" to={`/u/${unit.id}/reports`}>
+                {t('nav.reports')}
+              </NavLink>
+            </li>
+            <li>
               <NavLink className="sidenav__link" to={`/u/${unit.id}/trash`}>
                 {t('nav.trash')}
               </NavLink>
@@ -102,6 +107,11 @@ function TenantNav() {
               <li>
                 <NavLink className="sidenav__link" to="/admin/matrix">
                   {t('nav.adminMatrix')}
+                </NavLink>
+              </li>
+              <li>
+                <NavLink className="sidenav__link" to="/admin/branding">
+                  {t('nav.adminBranding')}
                 </NavLink>
               </li>
               <li>

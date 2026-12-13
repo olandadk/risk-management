@@ -35,12 +35,16 @@ class TenantContextFactory:
 
     @asynccontextmanager
     async def open(
-        self, identity: EntraIdentity, selected_tenant_id: uuid.UUID
+        self,
+        identity: EntraIdentity,
+        selected_tenant_id: uuid.UUID,
+        *,
+        isolation_level: str | None = None,
     ) -> AsyncIterator[tuple[TenantSession, Principal]]:
         if self._session_factory is None:
             raise RuntimeError("Runtime-databasen er ikke konfigureret")
         async with selected_tenant_transaction(
-            self._session_factory, selected_tenant_id
+            self._session_factory, selected_tenant_id, isolation_level=isolation_level
         ) as session:
             record = await find_active_membership(session, selected_tenant_id, identity)
             if record is None:

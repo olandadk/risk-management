@@ -49,7 +49,10 @@ async def _translated_errors() -> AsyncIterator[None]:
 
 @asynccontextmanager
 async def selected_tenant_transaction(
-    session_factory: async_sessionmaker[AsyncSession], selected_tenant_id: uuid.UUID
+    session_factory: async_sessionmaker[AsyncSession],
+    selected_tenant_id: uuid.UUID,
+    *,
+    isolation_level: str | None = None,
 ) -> AsyncIterator[AsyncSession]:
     """Transaktion med tenantkontekst for en *klientvalgt, endnu ikke valideret* tenant.
 
@@ -61,6 +64,10 @@ async def selected_tenant_transaction(
     if not isinstance(selected_tenant_id, uuid.UUID):
         raise TypeError("selected_tenant_id skal være en uuid.UUID")
     async with _translated_errors(), session_factory() as session, session.begin():
+        if isolation_level is not None:
+            # Skal ske, før første forespørgsel tager et snapshot (fx REPEATABLE READ til et
+            # konsistent rapportsnapshot, F10-05). SQLAlchemy nulstiller niveauet ved retur.
+            await session.connection(execution_options={"isolation_level": isolation_level})
         await session.execute(_SET_TENANT, {"tenant_id": str(selected_tenant_id)})
         yield session
 

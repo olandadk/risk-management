@@ -107,7 +107,9 @@
     "risks": "Risks",
     "trash": "Trash",
     "adminAudit": "Audit log",
-    "import": "Import"
+    "import": "Import",
+    "reports": "Reports",
+    "adminBranding": "Report branding"
   },
   "form": {
     "required": "required",
@@ -401,7 +403,8 @@
       "nextPage": "Next page",
       "linkedEmpty": "No linked risks",
       "linkedEmptyBody": "Risks owned by other units and linked to this unit appear here. They are counted only by the owning unit.",
-      "import": "Import Excel"
+      "import": "Import Excel",
+      "report": "Generate report"
     },
     "column": {
       "riskCode": "Risk ID",
@@ -909,6 +912,65 @@
       "drafts": "Of which drafts",
       "register": "Go to the risk register",
       "another": "Import another file"
+    }
+  },
+  "report": {
+    "title": "Reports",
+    "help": "Generate a complete report of the unit's own risks as PDF or editable PowerPoint.",
+    "form": {
+      "title": "Generate report",
+      "unit": "Unit",
+      "format": "Format",
+      "language": "Language for system text"
+    },
+    "format": {
+      "PDF": "PDF",
+      "PPTX": "PowerPoint (.pptx)"
+    },
+    "languages": {
+      "da": "Danish",
+      "en": "English"
+    },
+    "scope": {
+      "title": "Scope",
+      "body": "All activated, non-deleted risks owned by the unit. Closed risks are included and drafts are excluded. There are no filters."
+    },
+    "contents": {
+      "title": "The report contains",
+      "overview": "Risk overview with matrix (Residual Risk), register, colour distribution and action status.",
+      "details": "Detailed review of each risk on its own page or slide.",
+      "overflow": "An extra page or slide is added automatically when a risk does not fit – no content is cut."
+    },
+    "branding": {
+      "title": "Branding",
+      "noLogo": "Reports use the company name and primary colour. The logo is not included in reports."
+    },
+    "preview": {
+      "title": "Risk report",
+      "unitPlaceholder": "Programme or project",
+      "pdf": "PDF cover",
+      "pptx": "PowerPoint title slide"
+    },
+    "generate": "Generate report",
+    "generatingShort": "Generating …",
+    "generating": "The report is being generated. This can take up to a minute – do not close the page.",
+    "downloaded": "The report was downloaded: {{fileName}}",
+    "retry": "Try again",
+    "conflict": "The report cannot be generated right now: the unit has no effective risk matrix or too many risks for one report."
+  },
+  "branding": {
+    "title": "Report branding",
+    "help": "Logo and primary colour for the company's reports. Branding does not change the report structure or layout.",
+    "form": "Branding",
+    "logoUrl": "Logo (https address)",
+    "logoHelp": "External https address of the logo. No files are uploaded.",
+    "primaryColor": "Primary colour",
+    "colorHelp": "Hex colour in the format #RRGGBB. Empty = default colour.",
+    "preview": "Preview",
+    "saving": "Saving …",
+    "errors": {
+      "logoUrl": "Enter a valid address that starts with https://.",
+      "primaryColor": "Enter a colour in the format #RRGGBB."
     }
   }
 }
