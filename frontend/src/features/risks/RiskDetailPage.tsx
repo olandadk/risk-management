@@ -13,6 +13,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { QueryState } from '../../components/QueryState';
 import { useSession } from '../../contexts/session';
 import { AssessmentHistory } from '../assessments/AssessmentHistory';
+import { RiskAuditTrail } from '../audit/RiskAuditTrail';
 import { AssessmentSection } from '../assessments/AssessmentSection';
 import { ActionsSection } from '../actions/ActionsSection';
 import { useCatalog } from '../catalogs/api';
@@ -135,7 +136,7 @@ function RiskDetailView({ risk, section }: { risk: RiskDetail; section: Section 
       ) : (
         <>
           <AssessmentHistory risk={risk} />
-          {/* UX-013 visning 2 (F7-15): opfølgningsloggen read-only; auditspor følger i Fase 8. */}
+          {/* UX-013 visning 2 (F7-15): opfølgningsloggen read-only. */}
           <section className="panel" aria-labelledby="history-followup-title">
             <div className="panel__header">
               <h2 id="history-followup-title" className="panel__title">
@@ -144,6 +145,8 @@ function RiskDetailView({ risk, section }: { risk: RiskDetail; section: Section 
             </div>
             <FollowUpLog risk={risk} />
           </section>
+          {/* UX-013 visning 3 (F8-10): kun virksomhedsadministrator. */}
+          <RiskAuditTrail riskId={risk.id} />
         </>
       )}
 

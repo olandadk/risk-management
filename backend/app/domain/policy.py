@@ -44,6 +44,8 @@ class Permission(StrEnum):
     TENANT_CATALOGS_READ = "tenant-catalogs:read"
     TENANT_CATALOGS_MANAGE = "tenant-catalogs:manage"
     TENANT_MATRIX_MANAGE = "tenant-matrix:manage"
+    # CR-2026-12-13-fase8-dashboard-audit (F8-08); 04 listAuditEvents, 01 §27.
+    AUDIT_READ = "audit:read"
 
 
 @dataclass(frozen=True, slots=True)
@@ -86,8 +88,10 @@ def is_allowed(principal: Principal, permission: Permission) -> bool:
             | Permission.UNITS_MANAGE
             | Permission.TENANT_CATALOGS_MANAGE
             | Permission.TENANT_MATRIX_MANAGE
+            | Permission.AUDIT_READ
         ):
-            # ORG-012, IAM-003, CAT-001, MAT-016, 05 §3.3: kun virksomhedsadministrator.
+            # ORG-012, IAM-003, CAT-001, MAT-016, 05 §3.3 og tenant-audit (04): kun
+            # virksomhedsadministrator; enhedsadministratorer har ingen tenantbred audit.
             return principal.is_tenant_admin
 
 

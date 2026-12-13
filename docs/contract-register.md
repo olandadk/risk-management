@@ -6,7 +6,7 @@
 
 Statusværdier i dette register: `LØST`, `ÅBEN`, `FORESLÅET` (løsning beskrevet, ikke godkendt), `TODO-CONTRACT` (hul eller modstrid, som kræver change request).
 
-Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Fase 6-punkter F6-01–F6-18 registreret ved `CR-2026-12-12-fase6-risks` (F6-10 og F6-11 godkendt og lukket 2026-12-13). Fase 7-punkter F7-01–F7-17 registreret ved `CR-2026-12-13-fase7-crossunit` (F7-09 og F7-11 godkendt og lukket 2026-12-13 med ændring af 04 og 05). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
+Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Fase 6-punkter F6-01–F6-18 registreret ved `CR-2026-12-12-fase6-risks` (F6-10 og F6-11 godkendt og lukket 2026-12-13). Fase 7-punkter F7-01–F7-17 registreret ved `CR-2026-12-13-fase7-crossunit` (F7-09 og F7-11 godkendt og lukket 2026-12-13 med ændring af 04 og 05). Fase 8-punkter F8-01–F8-12 registreret ved `CR-2026-12-13-fase8-dashboard-audit` (F8-06 afgjort af produktejer 2026-12-13; ingen kontraktændring). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
 
 ---
 
@@ -155,6 +155,25 @@ Registreret 2026-12-13 i `docs/change-requests/plan-Fase 7.md`; detaljer i `docs
 | `F7-15` | Opfølgningslog i Historik | LØST (fortolkning) | Tech Lead | Intet | Lukket | Read-only visning i UX-013; auditspor i Fase 8. |
 | `F7-16` | Ejer- vs. tilknyttet kontekst | LØST (fortolkning) | Tech Lead | Intet | Lukket | Bestemmes af enheden i URL'en; fælles kontroller skjules; API håndhæver. |
 | `F7-17` | Ejerskifte af aktiv risiko | LØST (fortolkning) | Tech Lead | Intet | Lukket | Ny ejer skal selv have gemt Inherent+Residual (02 `validate_risk_activation_assessment`); ellers 422 `body.newOwnerUnitId`. |
+
+## 2h. Nye fund fra Fase 8
+
+Registreret 2026-12-13 i `docs/change-requests/plan-Fase 8.md`; detaljer i `docs/change-requests/CR-2026-12-13-fase8-dashboard-audit.md`.
+
+| ID | Titel | Status | Ejer | Blokerer | Frist | Beskrivelse og reference |
+|---|---|---|---|---|---|---|
+| `F8-01` | Dashboardadgang | LØST (fortolkning) | Tech Lead | Intet | Lukket | Synlig enhed påkrævet; ellers neutral 404 (UX-A03). |
+| `F8-02` | Dashboardgrundlag (DSH-002/003/011) | LØST (fortolkning) | Tech Lead | Intet | Lukket | Egne, aktiverede, ikke-slettede risici; CLOSED kun i statusfordeling; tilknyttede tælles aldrig; seneste vurdering tæller én gang. |
+| `F8-03` | `riskType` og aktuel farve | LØST (fortolkning) | Tech Lead | Intet | Lukket | Ejerenhedens seneste vurdering; farve fra gældende matrix (DSH-010); manglende type udelades; ingen matrix → 409. |
+| `F8-04` | Handlingsscope | LØST (fortolkning) | Tech Lead | Intet | Lukket | Fælles + enhedens egne lokale handlinger; statusfordeling inkl. lukkede risici. |
+| `F8-05` | Forfald | LØST (fortolkning) | Tech Lead | Intet | Lukket | Åbne handlinger/revurderinger på aktive, ikke-lukkede risici; overskredet = dato < i dag (UTC). |
+| `F8-06` | »Kommende« deadlines/revurderinger uden vindue | LØST | Produktejer (afgjort 2026-12-13) | Intet | Lukket | »Alle fremtidige«: dato ≥ i dag, ingen øvre grænse. Intet vindue opfundet. |
+| `F8-07` | Sortering af forfaldslister | LØST (fortolkning) | Tech Lead | Intet | Lukket | Overskredne først, nærmeste dato, Risk ID, id; ingen paginering. |
+| `F8-08` | `listAuditEvents` | LØST (fortolkning) | Tech Lead | Intet | Lukket | Nyeste først, keyset-cursor; `from` inkl., `to` ekskl.; `from` > `to` → 422 (jf. F3-06); `correlationId`-reserve. |
+| `F8-09` | Ingen secrets i audit | LØST (fortolkning) | Tech Lead | Intet | Lukket | `source_ip`/`user_agent`/`request_id` udelades; følsomme nøgler maskeres `***`. |
+| `F8-10` | UX-013 Auditspor | LØST (fortolkning) | Tech Lead | Intet | Lukket | `objectType=risk`, kun `TENANT_ADMIN`. |
+| `F8-11` | Import/rapport på dashboard | LØST (fortolkning) | Tech Lead | Intet | Lukket | Leveres i Fase 9/10. |
+| `F8-12` | Svartidsmåling | LØST (fortolkning) | Tech Lead | Intet | Lukket | Request-timing-log (rute-template, status, `durationMs`); p95-verifikation i Fase 12. |
 
 ## 3. Gate A-status ved Fase 0-afslutning
 

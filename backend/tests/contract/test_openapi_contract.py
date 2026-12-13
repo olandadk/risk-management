@@ -140,11 +140,19 @@ PHASE7_OPERATIONS = {
     "saveLinkedUnitAssessment",
 }
 
+PHASE8_OPERATIONS = {
+    "getDashboardSummary",
+    "getDashboardMatrix",
+    "listDashboardActionsDue",
+    "listDashboardReviewsDue",
+    "listAuditEvents",
+}
+
 # CLAUDE.md §3: operationer uden If-Match i 04.
 NO_IF_MATCH = {"updateMyPreferences", "deleteRiskUnitLink", "deleteDocumentLink"}
 
 
-def test_implemented_operations_are_exactly_phase_1_to_7() -> None:
+def test_implemented_operations_are_exactly_phase_1_to_8() -> None:
     assert (
         set(_implemented_operations().values())
         == PHASE3_OPERATIONS
@@ -152,6 +160,7 @@ def test_implemented_operations_are_exactly_phase_1_to_7() -> None:
         | PHASE5_OPERATIONS
         | PHASE6_OPERATIONS
         | PHASE7_OPERATIONS
+        | PHASE8_OPERATIONS
     )
 
 
@@ -163,7 +172,7 @@ def test_member_schemas_expose_required_version(openapi_spec: dict[str, Any], sc
     assert member["properties"]["version"]["type"] == "integer"
 
 
-def test_phase4_to_7_mutations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
+def test_phase4_to_8_operations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
     """POST kræver Idempotency-Key og PATCH/PUT/DELETE If-Match (06 »Kontraktremediering«,
     ADR-0001) – undtagen CLAUDE.md §3-undtagelserne. Livscyklus-POST kræver begge (04)."""
     lifecycle = {
@@ -174,7 +183,13 @@ def test_phase4_to_7_mutations_declare_contract_headers(openapi_spec: dict[str, 
         "restoreRisk",
         "transferRiskOwnership",
     }
-    phases = PHASE4_OPERATIONS | PHASE5_OPERATIONS | PHASE6_OPERATIONS | PHASE7_OPERATIONS
+    phases = (
+        PHASE4_OPERATIONS
+        | PHASE5_OPERATIONS
+        | PHASE6_OPERATIONS
+        | PHASE7_OPERATIONS
+        | PHASE8_OPERATIONS
+    )
     for path, item in openapi_spec["paths"].items():
         for method, operation in item.items():
             operation_id = operation.get("operationId")
@@ -370,6 +385,12 @@ PROTECTED = [
     ("DELETE", f"/risks/{_ID}/document-links/{_ID}", "delete", {"headers": _TH}),
     ("GET", f"/units/PROJECT/{_ID}/linked-risks/{_ID}/assessment", "get", {"headers": _TH}),
     ("POST", f"/units/PROJECT/{_ID}/linked-risks/{_ID}/assessment", "post", {"headers": _POST}),
+    # Fase 8
+    ("GET", f"/units/PROJECT/{_ID}/dashboard/summary", "get", {"headers": _TH}),
+    ("GET", f"/units/PROJECT/{_ID}/dashboard/matrix?riskType=RESIDUAL", "get", {"headers": _TH}),
+    ("GET", f"/units/PROJECT/{_ID}/dashboard/actions-due", "get", {"headers": _TH}),
+    ("GET", f"/units/PROJECT/{_ID}/dashboard/reviews-due", "get", {"headers": _TH}),
+    ("GET", f"/tenants/{_TENANT}/audit-events", "get", {"headers": _TH}),
 ]
 
 

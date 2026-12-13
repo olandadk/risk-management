@@ -87,7 +87,8 @@
     "saved": "The change has been saved.",
     "status": "Status",
     "active": "Active",
-    "inactive": "Inactive"
+    "inactive": "Inactive",
+    "close": "Close"
   },
   "nav": {
     "label": "Main navigation",
@@ -104,7 +105,8 @@
     "adminCategories": "Shared risk categories",
     "adminMatrix": "Default risk matrix",
     "risks": "Risks",
-    "trash": "Trash"
+    "trash": "Trash",
+    "adminAudit": "Audit log"
   },
   "form": {
     "required": "required",
@@ -165,10 +167,6 @@
         "body": "No programmes or projects match the search.",
         "clear": "Clear search"
       }
-    },
-    "home": {
-      "title": "The overview is coming later",
-      "body": "The risk overview for this unit will be available in a later version."
     },
     "admin": {
       "title": "Programmes and projects",
@@ -699,5 +697,80 @@
     "added": "The document link has been added.",
     "removed": "The document link has been removed.",
     "readOnly": "Only the owning unit can add and remove document links."
+  },
+  "dashboard": {
+    "updatedAt": "Data updated {{date}}",
+    "scope": "Shows only the unit's own activated risks. Drafts, deleted and linked risks are not included.",
+    "riskType": {
+      "INHERENT": "Inherent",
+      "RESIDUAL": "Residual",
+      "TARGET": "Target"
+    },
+    "kpi": {
+      "label": "Key figures",
+      "active": "Active risks",
+      "red": "Red active risks ({{type}})",
+      "overdueReviews": "Overdue reviews",
+      "overdueActions": "Overdue actions"
+    },
+    "matrix": {
+      "title": "Risk matrix – {{type}} Risk",
+      "typeLegend": "Assessment type",
+      "targetNote": "The Target view omits risks that have no Target Risk assessment.",
+      "caption": "Risk matrix for {{type}} Risk with {{count}} active risks",
+      "empty": "No active risks with this assessment type.",
+      "count_one": "{{count}} risk",
+      "count_other": "{{count}} risks",
+      "cellTitle": "Risks in {{cell}}"
+    },
+    "distribution": {
+      "color": "Colour distribution – active risks ({{type}})",
+      "status": "Risk status (incl. closed)",
+      "actions": "Action status"
+    },
+    "due": {
+      "actionsTitle": "Action deadlines",
+      "actionsHelp": "Open actions (Not Started and In Progress). Overdue items first.",
+      "actionsEmpty": "No open actions",
+      "reviewsTitle": "Reviews",
+      "reviewsHelp": "Active risks with a planned review. Overdue items first.",
+      "reviewsEmpty": "No planned reviews",
+      "emptyBody": "There is nothing to follow up on right now.",
+      "overdue": "Overdue",
+      "lastAssessed": "Last assessed {{date}}",
+      "neverAssessed": "Not assessed by the unit"
+    }
+  },
+  "audit": {
+    "title": "Audit log",
+    "help": "Technical, immutable trail of changes and actions in the company. Entries cannot be edited or deleted.",
+    "filters": "Filter audit log",
+    "from": "From date",
+    "to": "To date (inclusive)",
+    "apply": "Filter",
+    "clear": "Clear filters",
+    "invalidObjectId": "Enter a valid object ID (UUID).",
+    "empty": "No audit entries",
+    "emptyBody": "No entries match the filters.",
+    "system": "System",
+    "unknownUnit": "Unavailable unit",
+    "details": "Details",
+    "detailsFor": "Details for {{action}} {{date}}",
+    "detailTitle": "Audit entry: {{action}}",
+    "before": "Before",
+    "after": "After",
+    "column": {
+      "occurredAt": "Time",
+      "actor": "Actor",
+      "action": "Action type",
+      "objectType": "Object type",
+      "objectId": "Object ID",
+      "unit": "Unit",
+      "unitId": "Unit ID",
+      "correlationId": "Correlation ID"
+    },
+    "trailTitle": "Audit trail",
+    "trailHelp": "Technical changes to the risk. Assessments, actions and other objects are in the full audit log.",
+    "trailEmpty": "There are no audit entries for this risk."
   }
 }

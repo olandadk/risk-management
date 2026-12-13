@@ -57,7 +57,12 @@ export function useActions(tenantId: string, riskId: string) {
 
 function useInvalidate(tenantId: string, riskId: string) {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: queryKeys.actions(tenantId, riskId) });
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.actions(tenantId, riskId) }),
+      // 05 §13.2: handling → dashboarddeadline/-status.
+      queryClient.invalidateQueries({ queryKey: queryKeys.dashboardRoot(tenantId) }),
+    ]);
 }
 
 export function useCreateAction(tenantId: string, riskId: string) {

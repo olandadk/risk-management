@@ -6,7 +6,9 @@ from fastapi import Depends, Request
 
 from app.application.actions import ActionService
 from app.application.assessments import AssessmentService
+from app.application.audit_log import AuditLogService
 from app.application.catalogs import CatalogService
+from app.application.dashboard import DashboardService
 from app.application.follow_up import DocumentLinkService, FollowUpService
 from app.application.health import ReadinessService
 from app.application.identity import IdentityService
@@ -124,3 +126,19 @@ RiskLinkServiceDep = Annotated[RiskLinkService, Depends(get_risk_link_service)]
 ActionServiceDep = Annotated[ActionService, Depends(get_action_service)]
 FollowUpServiceDep = Annotated[FollowUpService, Depends(get_follow_up_service)]
 DocumentLinkServiceDep = Annotated[DocumentLinkService, Depends(get_document_link_service)]
+
+
+def get_dashboard_service(request: Request) -> DashboardService:
+    service = request.app.state.dashboard_service
+    assert isinstance(service, DashboardService)  # noqa: S101
+    return service
+
+
+def get_audit_log_service(request: Request) -> AuditLogService:
+    service = request.app.state.audit_log_service
+    assert isinstance(service, AuditLogService)  # noqa: S101
+    return service
+
+
+DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]
+AuditLogServiceDep = Annotated[AuditLogService, Depends(get_audit_log_service)]

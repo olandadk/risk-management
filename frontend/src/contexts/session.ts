@@ -44,6 +44,16 @@ export const queryKeys = {
   actions: (tenantId: string, riskId: string) => ['tenant', tenantId, 'risks', 'actions', riskId] as const,
   followUps: (tenantId: string, riskId: string) => ['tenant', tenantId, 'risks', 'follow-up', riskId] as const,
   documents: (tenantId: string, riskId: string) => ['tenant', tenantId, 'risks', 'documents', riskId] as const,
+  /**
+   * Fase 8 (05 §13.2, DSH-010): dashboardet ligger under risikopræfikset, så vurdering, status,
+   * sletning/gendannelse og ejerskifte invaliderer det; handlinger og matrixpublicering
+   * invaliderer `dashboardRoot` eksplicit.
+   */
+  dashboardRoot: (tenantId: string) => ['tenant', tenantId, 'risks', 'dashboard'] as const,
+  dashboard: (tenantId: string, unitId: string, part: string, riskType?: string) =>
+    ['tenant', tenantId, 'risks', 'dashboard', unitId, part, riskType ?? null] as const,
+  auditRoot: (tenantId: string) => ['tenant', tenantId, 'audit'] as const,
+  auditEvents: (tenantId: string, params: object) => ['tenant', tenantId, 'audit', params] as const,
 };
 
 export interface Session {

@@ -76,7 +76,12 @@ export function usePublishTenantMatrix(tenantId: string) {
         ).data,
       ),
     // Matrixpublicering → matrix, dashboard og aktuelle risikofarver (05 §13.2).
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.matrixRoot(tenantId) }),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.matrixRoot(tenantId) }),
+        // Aktuelle farver i register, detalje og dashboard (DSH-010, MAT-021).
+        queryClient.invalidateQueries({ queryKey: queryKeys.risksRoot(tenantId) }),
+      ]),
   });
 }
 
@@ -103,6 +108,8 @@ export function useChangeUnitMatrix(tenantId: string, unitType: UnitType, unitId
     onSuccess: (data) => {
       queryClient.setQueryData(queryKeys.unitMatrix(tenantId, unitId), data);
       void queryClient.invalidateQueries({ queryKey: queryKeys.unitMatrix(tenantId, unitId) });
+      // Lokal matrix ændrer enhedens aktuelle farver (DSH-010, MAT-021).
+      void queryClient.invalidateQueries({ queryKey: queryKeys.risksRoot(tenantId) });
     },
   });
 }

@@ -10,7 +10,9 @@ from app.api.problem import UnhandledErrorMiddleware, install_problem_handlers
 from app.api.v1.router import api_router
 from app.application.actions import ActionService
 from app.application.assessments import AssessmentService
+from app.application.audit_log import AuditLogService
 from app.application.catalogs import CatalogKind, CatalogService
+from app.application.dashboard import DashboardService
 from app.application.follow_up import DocumentLinkService, FollowUpService
 from app.application.health import ReadinessService
 from app.application.identity import IdentityService
@@ -25,6 +27,7 @@ from app.application.units import UnitService
 from app.core.config import Settings, get_settings
 from app.core.correlation import CorrelationIdMiddleware
 from app.core.logging import configure_logging
+from app.core.request_timing import RequestTimingMiddleware
 from app.infrastructure.auth.entra import EntraTokenValidator, JwksKeyProvider
 from app.infrastructure.database import create_engine, create_session_factory, ping
 
@@ -92,9 +95,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.action_service = ActionService(contexts)
     app.state.follow_up_service = FollowUpService(contexts)
     app.state.document_link_service = DocumentLinkService(contexts)
+    app.state.dashboard_service = DashboardService(contexts)
+    app.state.audit_log_service = AuditLogService(contexts)
     install_problem_handlers(app)
-    # Sidst tilføjet = yderst: korrelation omslutter fejlhåndtering.
+    # Sidst tilføjet = yderst: korrelation omslutter måling, som omslutter fejlhåndtering, så
+    # også 500-svar får varighed og korrelations-ID (F8-12).
     app.add_middleware(UnhandledErrorMiddleware)
+    app.add_middleware(RequestTimingMiddleware)
     app.add_middleware(CorrelationIdMiddleware)
     app.include_router(api_router)
     return app

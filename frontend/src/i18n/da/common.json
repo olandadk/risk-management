@@ -87,7 +87,8 @@
     "saved": "Ændringen er gemt.",
     "status": "Status",
     "active": "Aktiv",
-    "inactive": "Inaktiv"
+    "inactive": "Inaktiv",
+    "close": "Luk"
   },
   "nav": {
     "label": "Hovednavigation",
@@ -104,7 +105,8 @@
     "adminCategories": "Fælles risikokategorier",
     "adminMatrix": "Standardrisikomatrice",
     "risks": "Risici",
-    "trash": "Papirkurv"
+    "trash": "Papirkurv",
+    "adminAudit": "Auditlog"
   },
   "form": {
     "required": "obligatorisk",
@@ -165,10 +167,6 @@
         "body": "Ingen programmer eller projekter matcher søgningen.",
         "clear": "Ryd søgning"
       }
-    },
-    "home": {
-      "title": "Overblikket kommer senere",
-      "body": "Risikooverblikket for enheden bliver tilgængeligt i en senere version."
     },
     "admin": {
       "title": "Programmer og projekter",
@@ -699,5 +697,80 @@
     "added": "Dokumentlinket er tilføjet.",
     "removed": "Dokumentlinket er fjernet.",
     "readOnly": "Kun den ansvarlige enhed kan tilføje og fjerne dokumentlinks."
+  },
+  "dashboard": {
+    "updatedAt": "Data opdateret {{date}}",
+    "scope": "Viser kun enhedens egne, aktiverede risici. Kladder, slettede og tilknyttede risici indgår ikke.",
+    "riskType": {
+      "INHERENT": "Inherent",
+      "RESIDUAL": "Residual",
+      "TARGET": "Target"
+    },
+    "kpi": {
+      "label": "Nøgletal",
+      "active": "Aktive risici",
+      "red": "Røde aktive risici ({{type}})",
+      "overdueReviews": "Overskredne revurderinger",
+      "overdueActions": "Overskredne handlinger"
+    },
+    "matrix": {
+      "title": "Risikomatrice – {{type}} Risk",
+      "typeLegend": "Vurderingstype",
+      "targetNote": "Target-visningen udelader risici, der ikke har en Target Risk-vurdering.",
+      "caption": "Risikomatrice for {{type}} Risk med {{count}} aktive risici",
+      "empty": "Ingen aktive risici med denne vurderingstype.",
+      "count_one": "{{count}} risiko",
+      "count_other": "{{count}} risici",
+      "cellTitle": "Risici i {{cell}}"
+    },
+    "distribution": {
+      "color": "Farvefordeling – aktive risici ({{type}})",
+      "status": "Risikostatus (inkl. lukkede)",
+      "actions": "Handlingsstatus"
+    },
+    "due": {
+      "actionsTitle": "Handlingsdeadlines",
+      "actionsHelp": "Åbne handlinger (Not Started og In Progress). Overskredne vises først.",
+      "actionsEmpty": "Ingen åbne handlinger",
+      "reviewsTitle": "Revurderinger",
+      "reviewsHelp": "Aktive risici med planlagt revurdering. Overskredne vises først.",
+      "reviewsEmpty": "Ingen planlagte revurderinger",
+      "emptyBody": "Der er intet at følge op på lige nu.",
+      "overdue": "Overskredet",
+      "lastAssessed": "Senest vurderet {{date}}",
+      "neverAssessed": "Ikke vurderet af enheden"
+    }
+  },
+  "audit": {
+    "title": "Auditlog",
+    "help": "Teknisk, uforanderligt spor over ændringer og handlinger i virksomheden. Poster kan ikke redigeres eller slettes.",
+    "filters": "Filtrér auditlog",
+    "from": "Fra dato",
+    "to": "Til og med dato",
+    "apply": "Filtrér",
+    "clear": "Ryd filtre",
+    "invalidObjectId": "Angiv et gyldigt objekt-ID (UUID).",
+    "empty": "Ingen auditposter",
+    "emptyBody": "Der er ingen poster, der matcher filtrene.",
+    "system": "System",
+    "unknownUnit": "Utilgængelig enhed",
+    "details": "Detaljer",
+    "detailsFor": "Detaljer for {{action}} {{date}}",
+    "detailTitle": "Auditpost: {{action}}",
+    "before": "Før",
+    "after": "Efter",
+    "column": {
+      "occurredAt": "Tidspunkt",
+      "actor": "Aktør",
+      "action": "Handlingstype",
+      "objectType": "Objekttype",
+      "objectId": "Objekt-ID",
+      "unit": "Enhed",
+      "unitId": "Enheds-ID",
+      "correlationId": "Korrelations-ID"
+    },
+    "trailTitle": "Auditspor",
+    "trailHelp": "Tekniske ændringer af risikoen. Vurderinger, handlinger og andre objekter findes i den samlede auditlog.",
+    "trailEmpty": "Der er ingen auditposter for risikoen."
   }
 }

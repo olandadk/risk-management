@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { LEVELS, RISK_COLORS, type RiskColor } from './api';
 import { cellAt, levelAt, useLevelLabel, ZONE_SYMBOL, type MatrixData } from './helpers';
@@ -7,13 +8,15 @@ interface MatrixGridProps {
   caption: string;
   /** Redigeringstilstand: farvevalg pr. celle via tastaturbetjent select (05 §7.21). */
   onColorChange?(probability: number, impact: number, color: RiskColor): void;
+  /** Ekstra celleindhold, fx Risk ID'er på dashboardet (UX-004, DSH-007). */
+  renderCell?(probability: number, impact: number): ReactNode;
 }
 
 /**
  * 5×5-matrix (UX-021): Probability lodret (5 øverst), Impact vandret. Hver celle viser `P×I`,
  * score og farvezone med tekst og symbol; farven kommer fra cellens data (MAT-007).
  */
-export function MatrixGrid({ matrix, caption, onColorChange }: MatrixGridProps) {
+export function MatrixGrid({ matrix, caption, onColorChange, renderCell }: MatrixGridProps) {
   const { t } = useTranslation();
   const label = useLevelLabel();
   const rows = [...LEVELS].reverse();
@@ -74,6 +77,7 @@ export function MatrixGrid({ matrix, caption, onColorChange }: MatrixGridProps) 
                           <span aria-hidden="true">{ZONE_SYMBOL[cell.color]}</span> {zone}
                         </span>
                       )}
+                      {renderCell ? renderCell(probability, impact) : null}
                     </td>
                   );
                 })}

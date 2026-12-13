@@ -16,10 +16,11 @@ import { TrashPage } from '../features/risks/TrashPage';
 import { UnitMembersPage } from '../features/members/UnitMembersPage';
 import { SelectUnitPage } from '../features/units/SelectUnitPage';
 import { StartRedirect } from '../features/units/StartRedirect';
-import { UnitHomePage } from '../features/units/UnitHomePage';
 import { UnitLayout } from '../features/units/UnitLayout';
 import { UnitsAdminPage } from '../features/units/UnitsAdminPage';
 import { RouteError } from './RouteError';
+import { AuditLogPage } from '../features/audit/AuditLogPage';
+import { DashboardPage } from '../features/dashboard/DashboardPage';
 
 /**
  * Routes fra 05 §4.4. Fejlgrænsen ligger inden i shellen, så navigation og sprogvalg bevares.
@@ -47,7 +48,7 @@ export const routes: RouteObject[] = [
                     path: 'u/:unitId',
                     element: <UnitLayout />,
                     children: [
-                      { path: 'dashboard', element: <UnitHomePage /> },
+                      { path: 'dashboard', element: <DashboardPage /> },
                       { path: 'risks', element: <RiskRegisterPage /> },
                       { path: 'risks/new', element: <CreateRiskPage /> },
                       { path: 'risks/:riskUuid/:section?', element: <RiskDetailPage /> },
@@ -66,6 +67,7 @@ export const routes: RouteObject[] = [
                       { path: 'users', element: <TenantMembersPage /> },
                       { path: 'catalogs/:type', element: <TenantCatalogPage /> },
                       { path: 'matrix', element: <TenantMatrixPage /> },
+                      { path: 'audit', element: <AuditLogPage /> },
                     ],
                   },
                 ],

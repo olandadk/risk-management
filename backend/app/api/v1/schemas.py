@@ -690,3 +690,94 @@ class LinkedUnitAssessmentOut(_Out):
     status: Literal["NOT_ASSESSED", "ASSESSED"]
     unit: UnitRefOut
     assessment: AssessmentOut | None
+
+
+# --------------------------------------------------------------------------- Fase 8: dashboard
+
+AssessmentTypeIO = Literal["INHERENT", "RESIDUAL", "TARGET"]
+
+
+class ColorCountOut(_Out):
+    color: RiskColorIO
+    count: int
+
+
+class StatusCountOut(_Out):
+    status: str
+    count: int
+
+
+class DashboardSummaryOut(_Out):
+    unit: UnitRefOut
+    risk_type: AssessmentTypeIO
+    color_distribution: list[ColorCountOut]
+    risk_status_distribution: list[StatusCountOut]
+    action_status_distribution: list[StatusCountOut]
+    overdue_actions: int
+    upcoming_actions: int
+    overdue_reviews: int
+    upcoming_reviews: int
+
+
+class MatrixRiskMarkerOut(_Out):
+    risk_id: uuid.UUID
+    risk_code: str
+    title: str
+    probability: int
+    impact: int
+    color: RiskColorIO
+
+
+class DashboardMatrixOut(_Out):
+    risk_type: AssessmentTypeIO
+    matrix_version_id: uuid.UUID
+    risks: list[MatrixRiskMarkerOut]
+
+
+class DashboardActionItemOut(_Out):
+    id: uuid.UUID
+    risk_id: uuid.UUID
+    risk_code: str
+    description: str
+    status: ActionStatusIO
+    deadline: date
+    is_overdue: bool
+    responsible: UserSummaryOut | None = None
+
+
+class DashboardActionListOut(_Out):
+    items: list[DashboardActionItemOut]
+
+
+class DashboardReviewItemOut(_Out):
+    risk_id: uuid.UUID
+    risk_code: str
+    title: str
+    next_review_date: date
+    is_overdue: bool
+    last_assessed_at: datetime | None = None
+
+
+class DashboardReviewListOut(_Out):
+    items: list[DashboardReviewItemOut]
+
+
+# --------------------------------------------------------------------------- Fase 8: audit
+
+
+class AuditEventOut(_Out):
+    id: str
+    actor: UserSummaryOut | None = None
+    action: str
+    object_type: str
+    object_id: uuid.UUID
+    before: dict[str, Any] | None = None
+    after: dict[str, Any] | None = None
+    occurred_at: datetime
+    correlation_id: str
+    unit_id: uuid.UUID | None = None
+
+
+class AuditEventListOut(_Out):
+    items: list[AuditEventOut]
+    meta: PageMetaOut

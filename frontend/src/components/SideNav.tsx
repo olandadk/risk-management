@@ -99,6 +99,11 @@ function TenantNav() {
                   {t('nav.adminMatrix')}
                 </NavLink>
               </li>
+              <li>
+                <NavLink className="sidenav__link" to="/admin/audit">
+                  {t('nav.adminAudit')}
+                </NavLink>
+              </li>
             </>
           ) : null}
         </ul>
