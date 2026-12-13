@@ -1,18 +1,21 @@
 # CR-2026-12-13-fase7-crossunit
 
-Status: **Registreret** (fortolkninger, ingen kontraktændring) · Fase: 7 · Dato: 2026-12-13 · Plan: `docs/change-requests/plan-Fase 7.md`.
+Status: **Godkendt** af produktejer 2026-12-13 · Fase: 7 · Dato: 2026-12-13 · Plan: `docs/change-requests/plan-Fase 7.md`.
 
-Kontraktændringer: **ingen**. 01, 02, 02b, 03, 04, 05 og 06 er uændrede. Der er ingen ny Alembic-migration, fordi alle tabeller, triggere og grants til Fase 7 findes i baseline `0001`.
+Kontraktændringer: **ja** (04 og 05, godkendt af produktejer 2026-12-13; se F7-09 og F7-11). 01, 02, 02b og 03 er uændrede; 06 er kun opdateret i §2.1 (hashes og provenans), og lockfilen `scripts/contract-lock.sha256` er opdateret. Der er ingen ny Alembic-migration, fordi alle tabeller, triggere og grants til Fase 7 findes i baseline `0001`.
+
+- **F7-09:** `'409': $ref: '#/components/responses/Conflict'` er tilføjet på `createFollowUpEntry`, `createDocumentLink` og `saveLinkedUnitAssessment` i 04. Den genererede frontendklient er regenereret.
+- **F7-11:** Kolonnen »Næste lokale revurdering« er fjernet fra UX-006 i 05, da MVP-datamodellen ikke har en lokal revurderingsdato pr. tilknyttet enhed.
 
 Fase 7 implementerer de 15 operationer under tværgående risici, handlinger, opfølgning og dokumentlinks i 04:
 `listLinkedRisks`, `transferRiskOwnership`, `listRiskUnitLinks`, `createRiskUnitLink`, `deleteRiskUnitLink`, `listMitigatingActions`, `createMitigatingAction`, `updateMitigatingAction`, `listFollowUpEntries`, `createFollowUpEntry`, `listDocumentLinks`, `createDocumentLink`, `deleteDocumentLink`, `getLinkedUnitAssessment` og `saveLinkedUnitAssessment`.
 
-## Åbne punkter til produktejer (ikke-blokerende TODO-CONTRACT)
+## Fund, der krævede beslutning (godkendt og lukket 2026-12-13)
 
-| ID | Hul | Midlertidig håndtering / forslag |
+| ID | Hul | Beslutning |
 |---|---|---|
-| `F7-09` | `createFollowUpEntry`, `createDocumentLink` og `saveLinkedUnitAssessment` deklarerer ikke 409. Genbrug af `Idempotency-Key` med en anden body giver alligevel 409 (F4-08). `saveLinkedUnitAssessment` uden gældende matrix giver 409 (F6-13). | Implementeret som 409 (`application/problem+json`), samme mønster som tidligere faser. **Forslag:** tilføj `409` til de tre operationer i 04. |
-| `F7-11` | UX-006 nævner kolonnen »Næste lokale revurdering« for tilknyttede risici. 02/04 har kun `risks.next_review_date` (fælles), ingen lokal revurderingsdato. | Kolonnen er udeladt, og intet felt er opfundet. »Lokal vurdering« hentes pr. række via `getLinkedUnitAssessment`. **Forslag:** fjern kolonnen fra UX-006, eller tilføj en lokal revurderingsdato i 02/04 (ny CR). |
+| `F7-09` | `createFollowUpEntry`, `createDocumentLink` og `saveLinkedUnitAssessment` deklarerer ikke 409. Genbrug af `Idempotency-Key` med en anden body giver alligevel 409 (F4-08). `saveLinkedUnitAssessment` uden gældende matrix giver 409 (F6-13). | Implementeret som 409 (`application/problem+json`). **Godkendt:** `409` tilføjet til de tre operationer i 04. LØST. |
+| `F7-11` | UX-006 nævner kolonnen »Næste lokale revurdering« for tilknyttede risici. 02/04 har kun `risks.next_review_date` (fælles), ingen lokal revurderingsdato. | Kolonnen er udeladt, og intet felt er opfundet. **Godkendt:** kolonnen fjernet fra UX-006 i 05. LØST. |
 
 ## Fortolkninger registreret uden kontraktændring
 
@@ -40,12 +43,9 @@ Fase 7 implementerer de 15 operationer under tværgående risici, handlinger, op
   - Path-enheden skal være tilknyttet, ellers 404; ejerenheden bruger `saveRiskAssessment`.
   - Body-felterne `assessmentUnitType`/`assessmentUnitId` skal matche path, ellers 422.
   - Øvrige regler som F6-13. `NOT_ASSESSED` returneres, indtil enheden selv har gemt (LNK-010). Ejerens vurdering kopieres aldrig.
-- **F7-09** **TODO-CONTRACT (ikke-blokerende):**
-  - `createFollowUpEntry`, `createDocumentLink` og `saveLinkedUnitAssessment` deklarerer ikke 409, men genbrug af `Idempotency-Key` giver 409 (F4-08).
-  - `saveLinkedUnitAssessment` uden gældende matrix giver 409 (F6-13).
-  - Forslag: tilføj 409 i 04.
+- **F7-09** **LØST (godkendt 2026-12-13):** `createFollowUpEntry`, `createDocumentLink` og `saveLinkedUnitAssessment` kan give 409 (genbrugt `Idempotency-Key` med anden body, F4-08; manglende matrix ved tilknyttet vurdering, F6-13). `409` er tilføjet til de tre operationer i 04.
 - **F7-10** `listLinkedRisks`: ikke-slettede risici, hvor enheden er tilknyttet (inkl. kladder og lukkede). Søgning og sortering som F6-08. `residual` og øvrige vurderingsfelter er ejerens (F6-09).
-- **F7-11** **TODO-CONTRACT (ikke-blokerende):** UX-006-kolonnen »Næste lokale revurdering« har ingen datakilde (02/04 har kun `risks.next_review_date`). Kolonnen udelades. Kolonnen »Lokal vurdering« hentes via `getLinkedUnitAssessment` pr. række.
+- **F7-11** **LØST (godkendt 2026-12-13):** Kolonnen »Næste lokale revurdering« er fjernet fra UX-006 i 05, da 02/04 kun har `risks.next_review_date` (fælles). Kolonnen »Lokal vurdering« hentes via `getLinkedUnitAssessment` pr. række.
 - **F7-12** Target-handlingsvælger (ophæver F6-18): »Gem vurdering« med Target kræver mindst én valgt handling. Vælgeren viser fælles handlinger og vurderingsenhedens lokale handlinger, undtagen `CANCELLED`. Serveren validerer fortsat F6-13.
 - **F7-13** UX-008 »Tilknyttede enheder« vises som et panel, der kalder `createRiskUnitLink`/`deleteRiskUnitLink` (ikke `updateRisk`). Valgmuligheder er de enheder, kalderen kan se.
 - **F7-14** Auditkoder:

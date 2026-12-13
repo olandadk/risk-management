@@ -38,8 +38,8 @@ Følgende filer udgør den godkendte baseline for denne vejledning:
 | `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `3a6806bda06da689896f6a66f6a1bc0cb217472604dc7119378bfa75646280a6` |
 | `02b-database-roles.sql` | PostgreSQL-rollebootstrap: identity definer/resolver og runtime-rolle | `ebcfb24af4c47fd1bfac8e404cd713a7db8f379b00c5a7e63eb9d9a1e5dfa1ed` |
 | `03-architecture.md` | Teknologistak, komponenter, sikkerhed, drift og deployment | `43fae6cd1c7f4651e31bf710e9f30bfb642d92711921af8409f9802e44e240af` |
-| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `fd7c0481e416a6e68818c73d8bbecbc0116e3998365e64b46706816d088880f6` |
-| `05-ux-spec.md` | Informationsarkitektur, skærme, interaktioner, brugerflows og UX-accept | `6c5dc878c46b02b396bce056232c1b86678db75865a0a288b56c917b2ce3498f` |
+| `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `08ec5c2474f1464ca3bf112973ea417a2291be95eb46208bf3a79b2fe24f6ff7` |
+| `05-ux-spec.md` | Informationsarkitektur, skærme, interaktioner, brugerflows og UX-accept | `33dd5067afc78a43b9c2d2e743a279734db157a03833f2cd7c00fc7caee70ef9` |
 
 Den konsoliderede `03-architecture.md` er eneste gældende arkitekturbaseline. De to tidligere versioner er historiske og må ikke bruges til kodegenerering. Referencer og hash er opdateret ved denne revision.
 
@@ -56,6 +56,8 @@ Hash for `04-api-spec.yaml` er genberegnet ved `CR-2026-12-12-fase4-organization
 Hash for `02-database-schema.sql` er genberegnet ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-13: `effective_matrix_version_id()` prioriterer en aktiv lokal matrixkonfiguration før tenantstandarden). Rettelsen rulles ud med Alembic-revision `0005`; revision `0001`–`0004` er uændrede. Samme CR allokerer opsætningsguiden (`UX-022`) og `completeTenantOnboarding` til Fase 11 (F5-11).
 
 Hashes for `02-database-schema.sql` og `04-api-spec.yaml` er genberegnet ved `CR-2026-12-12-fase6-risks` (godkendt af produktejer 2026-12-13). F6-10: `v_effective_matrix_versions` prioriterer en aktiv lokal matrixkonfiguration før tenantstandarden (samme logik som F5-13). Rettelsen rulles ud med Alembic-revision `0006`; revision `0001`–`0005` er uændrede. F6-11: valgfrie, nullable `deletedAt` og `deletedBy` på `RiskSummary` (arves af `RiskDetail`) til papirkurven (UX-016).
+
+Hashes for `04-api-spec.yaml` og `05-ux-spec.md` er genberegnet ved `CR-2026-12-13-fase7-crossunit` (godkendt af produktejer 2026-12-13). F7-09: `409` (`Conflict`) er tilføjet som fejlrespons på `createFollowUpEntry`, `createDocumentLink` og `saveLinkedUnitAssessment` (genbrugt `Idempotency-Key` med anden body; manglende gældende matrix ved tilknyttet vurdering). F7-11: kolonnen »Næste lokale revurdering« er fjernet fra UX-006, da MVP-datamodellen ikke har en lokal revurderingsdato pr. tilknyttet enhed. Ingen SQL- eller migrationsændring.
 
 ### 2.2 Kontraktbaseline
 

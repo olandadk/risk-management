@@ -36,7 +36,7 @@ const COLUMNS: Record<RegisterKind, Column[]> = {
     { key: 'owner' },
     { key: 'nextReview', sort: 'nextReviewDate' },
   ],
-  // UX-006. »Næste lokale revurdering« udelades: ingen datakilde i 02/04 (TODO-CONTRACT F7-11).
+  // UX-006 (F7-11: »Næste lokale revurdering« er fjernet fra 05).
   linked: [
     { key: 'riskCode', sort: 'riskCode' },
     { key: 'title', sort: 'title' },

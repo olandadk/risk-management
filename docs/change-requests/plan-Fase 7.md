@@ -2,7 +2,7 @@
 
 **Dato:** 2026-12-13 · **Gren:** `phase-7-crossunit-actions-followup` · **Grundlag:** 06 §6 Fase 7, §7.2, §9; 01 §5.3, §8, §9, §11–§13; 02 (`risk_unit_links`, `risk_ownership_history`, `mitigating_actions`, `action_unit_links`, `mitigating_action_history`, `assessment_target_actions`, `follow_up_entries`, `document_links`); 03; 04; 05 §3, §7.6, §7.8–§7.12.
 
-Kontraktændringer: **ingen**. Ingen ændring af 01–06, ingen ny migration (alle tabeller, triggere og grants findes i baseline `0001`). Fortolkninger registreres som F7-01–F7-17 i `CR-2026-12-13-fase7-crossunit.md` og i `contract-register.md` §2g.
+Kontraktændringer: **04 og 05** efter produktejergodkendelse af F7-09/F7-11 (2026-12-13); oprindeligt planlagt uden ændring af 01–06, ingen ny migration (alle tabeller, triggere og grants findes i baseline `0001`). Fortolkninger registreres som F7-01–F7-17 i `CR-2026-12-13-fase7-crossunit.md` og i `contract-register.md` §2g.
 
 ## 1. Sporbarhed
 
@@ -70,12 +70,9 @@ Se `CR-2026-12-13-fase7-crossunit.md` for fuld tekst. Kort:
   - Path-enheden skal være tilknyttet, ellers 404; ejerenheden bruger `saveRiskAssessment`.
   - Body-felterne `assessmentUnitType`/`assessmentUnitId` skal matche path, ellers 422.
   - Øvrige regler som F6-13. `NOT_ASSESSED` returneres, indtil enheden selv har gemt (LNK-010). Ejerens vurdering kopieres aldrig.
-- **F7-09** **TODO-CONTRACT (ikke-blokerende):**
-  - `createFollowUpEntry`, `createDocumentLink` og `saveLinkedUnitAssessment` deklarerer ikke 409, men genbrug af `Idempotency-Key` giver 409 (F4-08).
-  - `saveLinkedUnitAssessment` uden gældende matrix giver 409 (F6-13).
-  - Forslag: tilføj 409 i 04.
+- **F7-09** **LØST (godkendt 2026-12-13):** `createFollowUpEntry`, `createDocumentLink` og `saveLinkedUnitAssessment` kan give 409 (genbrugt `Idempotency-Key` med anden body, F4-08; manglende matrix ved tilknyttet vurdering, F6-13). `409` er tilføjet til de tre operationer i 04.
 - **F7-10** `listLinkedRisks`: ikke-slettede risici, hvor enheden er tilknyttet (inkl. kladder og lukkede). Søgning og sortering som F6-08. `residual` og øvrige vurderingsfelter er ejerens (F6-09).
-- **F7-11** **TODO-CONTRACT (ikke-blokerende):** UX-006-kolonnen »Næste lokale revurdering« har ingen datakilde (02/04 har kun `risks.next_review_date`). Kolonnen udelades. Kolonnen »Lokal vurdering« hentes via `getLinkedUnitAssessment` pr. række.
+- **F7-11** **LØST (godkendt 2026-12-13):** Kolonnen »Næste lokale revurdering« er fjernet fra UX-006 i 05, da 02/04 kun har `risks.next_review_date` (fælles). Kolonnen »Lokal vurdering« hentes via `getLinkedUnitAssessment` pr. række.
 - **F7-12** Target-handlingsvælger (ophæver F6-18): »Gem vurdering« med Target kræver mindst én valgt handling. Vælgeren viser fælles handlinger og vurderingsenhedens lokale handlinger, undtagen `CANCELLED`. Serveren validerer fortsat F6-13.
 - **F7-13** UX-008 »Tilknyttede enheder« vises som et panel, der kalder `createRiskUnitLink`/`deleteRiskUnitLink` (ikke `updateRisk`). Valgmuligheder er de enheder, kalderen kan se.
 - **F7-14** Auditkoder:
@@ -113,17 +110,17 @@ Se `CR-2026-12-13-fase7-crossunit.md` for fuld tekst. Kort:
 
 ## 7. Konflikter
 
-Ingen blokerende. To ikke-blokerende TODO-CONTRACT-punkter (F7-09, F7-11) rapporteres til produktejer.
+Ingen blokerende. F7-09 og F7-11 blev rapporteret som ikke-blokerende TODO-CONTRACT og er godkendt og lukket af produktejer 2026-12-13 (04 og 05 rettet, hashes opdateret).
 
 ## 9. Verifikation (2026-12-13)
 
 | Kontrol | Resultat |
 |---|---|
-| Gate A (`scripts/verify-contracts.sh`): hashes, operationId, `$ref`, path-parametre, register | OK. 01–06 og 07 er uændrede (hash-låst) |
+| Gate A (`scripts/verify-contracts.sh`): hashes, operationId, `$ref`, path-parametre, register | OK. Efter godkendelsen af F7-09/F7-11 er 04 og 05 ændret med nye hashes i 06 §2.1 og lockfil; 01, 02, 02b, 03 og 07 er uændrede |
 | `npx @redocly/cli lint docs/04-api-spec.yaml` | Gyldig, 25 advarsler (uændret baseline) |
 | `alembic upgrade head` på tom database | OK (0001 → 0006). Ingen ny migration. Databasen blev slettet bagefter |
 | `ruff check backend`, `black --check backend`, `mypy backend/app` | OK (97 filer) |
-| `pytest backend/tests` (PostgreSQL 16, FORCE RLS) | 684 bestået (Fase 6: 597) |
-| `npm run lint`, `npm run test`, `npm run build`, `npm run api:check` | OK. 137 tests (Fase 6: 119). Den genererede klient matcher 04 |
+| `pytest backend/tests` (PostgreSQL 16, FORCE RLS) | 685 bestået (Fase 6: 597), inkl. 409-kontrakttest for F7-09 |
+| `npm run lint`, `npm run test`, `npm run build`, `npm run api:check` | OK. 137 tests (Fase 6: 119). Den genererede klient er regenereret og matcher 04 |
 
-**Rollback:** `git checkout main`. Grenen `phase-7-crossunit-actions-followup` kan slettes. Der er ingen migration eller dataændring at rulle tilbage.
+**Rollback:** `git reset --hard 1527fcb` på `main` (lokal, intet pushet), eller `git revert` af de to Fase 7-commits. Der er ingen migration eller dataændring at rulle tilbage.

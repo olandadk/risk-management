@@ -3,7 +3,7 @@ dokumentlinks samt tilknyttede enheders egne vurderinger.
 
 Dækker 06 §6 Fase 7 (regler og exit-kriterier: tilknyttet risiko tælles kun hos ejeren;
 negative policy-tests for læse-/skriveforskellen; handlinger ændrer aldrig vurderinger),
-CR-2026-12-13-fase7-crossunit (F7-01–F7-16), Gate C (svar valideret mod 04) og Gate E
+CR-2026-12-13-fase7-crossunit (F7-01–F7-17), Gate C (svar valideret mod 04) og Gate E
 (cross-tenant via header, path og body-UUID'er).
 """
 
@@ -718,6 +718,59 @@ async def test_deleted_risk_blocks_phase7_mutations(
         f"{V}/units/PROJECT/{cross.b}/linked-risks", headers=cross.user_b.headers()
     )
     assert linked.json()["items"] == []
+
+
+async def test_declared_409_on_follow_up_document_and_linked_assessment(
+    api: httpx.AsyncClient, session_factory: Factory, openapi_spec: dict[str, Any]
+) -> None:
+    """F7-09 (godkendt): genbrugt Idempotency-Key med anden body giver 409, som 04 deklarerer."""
+    cross = await _cross(api, session_factory)
+    env = cross.env
+    risk = await _active_risk(api, env)
+    assert (await _link(api, cross, risk["id"])).status_code == 201
+    base = f"{V}/risks/{risk['id']}"
+    cases = [
+        (
+            f"{base}/follow-up-entries",
+            "/risks/{riskId}/follow-up-entries",
+            env.user,
+            {"entryType": "COMMENT", "text": "Første"},
+            {"entryType": "COMMENT", "text": "Anden"},
+        ),
+        (
+            f"{base}/document-links",
+            "/risks/{riskId}/document-links",
+            env.user,
+            {"title": "Analyse", "url": "https://firma.example/a"},
+            {"title": "Analyse", "url": "https://firma.example/b"},
+        ),
+        (
+            f"{V}/units/PROJECT/{cross.b}/linked-risks/{risk['id']}/assessment",
+            "/units/{unitType}/{unitId}/linked-risks/{riskId}/assessment",
+            cross.user_b,
+            {
+                "assessmentUnitType": "PROJECT",
+                "assessmentUnitId": cross.b,
+                "inherent": _rating(3, 3),
+                "residual": _rating(1, 2),
+            },
+            {
+                "assessmentUnitType": "PROJECT",
+                "assessmentUnitId": cross.b,
+                "inherent": _rating(4, 4),
+                "residual": _rating(1, 2),
+            },
+        ),
+    ]
+    for url, path, actor, body, other_body in cases:
+        key = f"key-{uuid.uuid4()}"
+        created = await api.post(url, headers=actor.post(key), json=body)
+        assert created.status_code == 201, created.text
+        replay = await api.post(url, headers=actor.post(key), json=body)
+        assert replay.status_code == 201 and replay.json() == created.json()
+        conflict = await api.post(url, headers=actor.post(key), json=other_body)
+        assert conflict.status_code == 409, path
+        _validate(openapi_spec, path, "post", conflict)
 
 
 async def test_cross_tenant_access_to_phase7_resources_is_404(

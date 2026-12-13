@@ -413,7 +413,6 @@ Efter valg åbnes enhedens dashboard.
 4. Fælles Residual Risk
 5. Lokal vurdering – score/farve eller **Ikke vurderet**
 6. Fælles status
-7. Næste lokale revurdering
 
 **Regler:**
 
