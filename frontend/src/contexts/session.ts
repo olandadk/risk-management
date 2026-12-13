@@ -54,6 +54,8 @@ export const queryKeys = {
     ['tenant', tenantId, 'risks', 'dashboard', unitId, part, riskType ?? null] as const,
   auditRoot: (tenantId: string) => ['tenant', tenantId, 'audit'] as const,
   auditEvents: (tenantId: string, params: object) => ['tenant', tenantId, 'audit', params] as const,
+  /** Fase 9: importpreview pr. batch (UX-014). */
+  importBatch: (tenantId: string, batchId: string) => ['tenant', tenantId, 'import', batchId] as const,
 };
 
 export interface Session {

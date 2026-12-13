@@ -114,3 +114,15 @@ class IdempotencyKeyReusedError(ConflictError):
     """Samme `Idempotency-Key` er brugt til en anden request (F4-08) → 409."""
 
     default_message = "Idempotency-Key was already used for a different request"
+
+
+class PayloadTooLargeError(DomainError):
+    """Upload over den konfigurerede grænse (04 `PayloadTooLarge`, F9-06)."""
+
+    default_message = "Uploaded file exceeds the configured limit"
+
+
+class UnsupportedMediaTypeError(DomainError):
+    """Filtypen understøttes ikke, fx ikke-XLSX eller makroer (04 `UnsupportedMediaType`)."""
+
+    default_message = "Unsupported media type"

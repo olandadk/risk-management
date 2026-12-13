@@ -24,9 +24,11 @@ from app.domain.errors import (
     InvalidReferenceError,
     NoActiveProfileError,
     NotFoundError,
+    PayloadTooLargeError,
     PersistencePermissionError,
     PreconditionFailedError,
     RequestValidationFailedError,
+    UnsupportedMediaTypeError,
 )
 
 logger = logging.getLogger(__name__)
@@ -169,6 +171,8 @@ _DOMAIN_STATUS: dict[type[DomainError], int] = {
     ConstraintViolationError: 422,
     InvalidReferenceError: 422,
     RequestValidationFailedError: 422,
+    PayloadTooLargeError: 413,
+    UnsupportedMediaTypeError: 415,
 }
 
 

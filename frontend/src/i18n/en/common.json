@@ -106,7 +106,8 @@
     "adminMatrix": "Default risk matrix",
     "risks": "Risks",
     "trash": "Trash",
-    "adminAudit": "Audit log"
+    "adminAudit": "Audit log",
+    "import": "Import"
   },
   "form": {
     "required": "required",
@@ -399,7 +400,8 @@
       "firstPage": "First page",
       "nextPage": "Next page",
       "linkedEmpty": "No linked risks",
-      "linkedEmptyBody": "Risks owned by other units and linked to this unit appear here. They are counted only by the owning unit."
+      "linkedEmptyBody": "Risks owned by other units and linked to this unit appear here. They are counted only by the owning unit.",
+      "import": "Import Excel"
     },
     "column": {
       "riskCode": "Risk ID",
@@ -772,5 +774,141 @@
     "trailTitle": "Audit trail",
     "trailHelp": "Technical changes to the risk. Assessments, actions and other objects are in the full audit log.",
     "trailEmpty": "There are no audit entries for this risk."
+  },
+  "import": {
+    "title": "Import Excel",
+    "help": "Import risks and mitigating actions to the selected unit. The whole import is completed together or not at all.",
+    "steps": {
+      "label": "Import steps",
+      "1": "Template and file",
+      "2": "Validation",
+      "3": "Preview",
+      "4": "Confirmation"
+    },
+    "template": {
+      "title": "Excel template",
+      "body": "The template contains the sheets “Risks” and “Mitigating Actions” and instructions.",
+      "language": "Template language",
+      "languages": {
+        "da": "Danish",
+        "en": "English"
+      },
+      "download": "Download Excel template",
+      "downloading": "Downloading template …",
+      "fileName": "risk-import-template.xlsx"
+    },
+    "upload": {
+      "title": "Drop an .xlsx file here, or click to choose",
+      "hint": "One Excel file (.xlsx) only. Macros and formulas are not allowed.",
+      "wrongType": "Choose an Excel file in .xlsx format.",
+      "tooLarge": "The file is larger than 5 MB.",
+      "oneFile": "Choose only one file.",
+      "submit": "Validate file",
+      "validating": "Validating file …"
+    },
+    "expires": "The preview expires {{time}}.",
+    "notConfirmable": "This import can no longer be confirmed. It has already been completed or has expired.",
+    "startOver": "Start over",
+    "uploadFixed": "Upload a corrected file",
+    "next": "Next",
+    "back": "Back",
+    "retry": "Try again",
+    "issues": {
+      "errors_one": "Blocking errors ({{count}})",
+      "errors_other": "Blocking errors ({{count}})",
+      "warnings_one": "Warnings ({{count}})",
+      "warnings_other": "Warnings ({{count}})",
+      "noErrors": "No blocking errors.",
+      "noWarnings": "No warnings.",
+      "sheet": "Sheet",
+      "row": "Row",
+      "column": "Column",
+      "message": "Message"
+    },
+    "issue": {
+      "MISSING_SHEET": "The sheet is missing from the file.",
+      "MISSING_COLUMN": "A required column is missing.",
+      "DUPLICATE_COLUMN": "The column appears more than once.",
+      "UNKNOWN_COLUMN": "Unknown column – it is ignored.",
+      "RESPONSIBLE_IGNORED": "Responsible is not set in the file – the importing user becomes responsible.",
+      "NO_ROWS": "The file contains no risks.",
+      "TOO_MANY_ROWS": "The file contains too many rows.",
+      "FORMULA_NOT_ALLOWED": "Formulas are not allowed.",
+      "REQUIRED": "A value is required.",
+      "TOO_LONG": "The text is too long.",
+      "INVALID_NUMBER": "Must be a whole number from 1 to 5.",
+      "INVALID_DATE": "Must be a date (YYYY-MM-DD).",
+      "INVALID_STATUS": "Unknown status.",
+      "STATUS_NOT_IMPORTABLE": "Closed risks cannot be imported.",
+      "INCOMPLETE_RATING": "Both probability and impact must be filled in.",
+      "DUPLICATE_REFERENCE": "The import reference is used more than once.",
+      "UNKNOWN_RISK_REFERENCE": "The action refers to an unknown import reference.",
+      "TARGET_WITHOUT_ACTIONS": "Target requires at least one non-cancelled action for the risk.",
+      "WILL_BE_DRAFT": "Activation data is missing – the risk is created as a draft.",
+      "RATING_NOT_SAVED": "Ratings are not saved for drafts.",
+      "UNKNOWN_CATALOG_VALUE": "Unknown catalogue value.",
+      "AMBIGUOUS_CATALOG_VALUE": "The value matches several catalogue items.",
+      "IMPORTER_NOT_UNIT_MEMBER": "You are not a member of the unit and cannot be responsible for actions.",
+      "DUPLICATE_FILE": "The same file has already been imported to the unit."
+    },
+    "unknown": {
+      "title": "Unknown catalogue values",
+      "help": "For each value, choose whether to match it to an existing value or create it locally for the unit. The shared catalogue is not changed.",
+      "objectives": "Risk Objectives",
+      "categories": "Risk categories",
+      "choose": "Choose …",
+      "createLocal": "Create locally for the unit",
+      "mapExisting": "Match to existing",
+      "ambiguous": "Matches several values – choose the right one.",
+      "required": "Resolve all unknown catalogue values to continue."
+    },
+    "summary": {
+      "title": "Summary",
+      "risks": "Risks",
+      "actions": "Actions",
+      "drafts": "Become drafts",
+      "activated": "Activated",
+      "warnings": "Warnings",
+      "errors": "Errors",
+      "localItems": "Local catalogue values to be created",
+      "localObjective": "Risk Objective",
+      "localCategory": "Category"
+    },
+    "duplicate": {
+      "message": "The same file has already been imported to this unit. Existing risks are never updated or merged.",
+      "continue": "Continue and create all as new",
+      "accepted": "All risks will be created as new."
+    },
+    "rows": {
+      "heading": "Risks in the file",
+      "reference": "Import reference",
+      "title": "Title",
+      "objective": "Risk Objective",
+      "category": "Category",
+      "inherent": "Inherent",
+      "residual": "Residual",
+      "target": "Target"
+    },
+    "confirm": {
+      "title": "Confirm import",
+      "body": "{{risks}} risks ({{drafts}} as drafts) and {{actions}} actions will be created. You become responsible for them.",
+      "submit": "Import",
+      "running": "Importing …",
+      "dialogTitle": "Complete the import?",
+      "dialogBody": "{{risks}} risks and {{actions}} actions are created together. This cannot be undone as a single action."
+    },
+    "failure": {
+      "title": "The import was not completed. No data was created.",
+      "conflict": "The preview can no longer be confirmed (e.g. expired, already imported or duplicate not accepted). Upload the file again."
+    },
+    "result": {
+      "title": "The import is complete",
+      "batch": "Batch ID",
+      "risks": "Risks created",
+      "actions": "Actions created",
+      "drafts": "Of which drafts",
+      "register": "Go to the risk register",
+      "another": "Import another file"
+    }
   }
 }

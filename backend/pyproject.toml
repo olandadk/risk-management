@@ -12,6 +12,9 @@ dependencies = [
     "psycopg[binary]>=3.2,<4",
     "alembic>=1.14,<2",
     "pyjwt[crypto]>=2.10,<3",
+    "openpyxl>=3.1,<4",
+    "python-multipart>=0.0.20,<1",
+    "defusedxml>=0.7,<1",
 ]
 
 [dependency-groups]
@@ -24,6 +27,7 @@ dev = [
     "openapi-schema-validator>=0.6,<1",
     "pyyaml>=6.0,<7",
     "types-pyyaml>=6.0",
+    "types-openpyxl>=3.1",
 ]
 
 [tool.uv]

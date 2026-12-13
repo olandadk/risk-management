@@ -21,6 +21,7 @@ import { UnitsAdminPage } from '../features/units/UnitsAdminPage';
 import { RouteError } from './RouteError';
 import { AuditLogPage } from '../features/audit/AuditLogPage';
 import { DashboardPage } from '../features/dashboard/DashboardPage';
+import { ImportWizardPage } from '../features/imports/ImportWizardPage';
 
 /**
  * Routes fra 05 §4.4. Fejlgrænsen ligger inden i shellen, så navigation og sprogvalg bevares.
@@ -53,6 +54,8 @@ export const routes: RouteObject[] = [
                       { path: 'risks/new', element: <CreateRiskPage /> },
                       { path: 'risks/:riskUuid/:section?', element: <RiskDetailPage /> },
                       { path: 'trash', element: <TrashPage /> },
+                      { path: 'imports/new', element: <ImportWizardPage /> },
+                      { path: 'imports/:batchId', element: <ImportWizardPage /> },
                       { path: 'settings/members', element: <UnitMembersPage /> },
                       { path: 'settings/objectives', element: <UnitCatalogPage kind="objectives" /> },
                       { path: 'settings/categories', element: <UnitCatalogPage kind="categories" /> },

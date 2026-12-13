@@ -6,7 +6,7 @@
 
 Statusværdier i dette register: `LØST`, `ÅBEN`, `FORESLÅET` (løsning beskrevet, ikke godkendt), `TODO-CONTRACT` (hul eller modstrid, som kræver change request).
 
-Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Fase 6-punkter F6-01–F6-18 registreret ved `CR-2026-12-12-fase6-risks` (F6-10 og F6-11 godkendt og lukket 2026-12-13). Fase 7-punkter F7-01–F7-17 registreret ved `CR-2026-12-13-fase7-crossunit` (F7-09 og F7-11 godkendt og lukket 2026-12-13 med ændring af 04 og 05). Fase 8-punkter F8-01–F8-12 registreret ved `CR-2026-12-13-fase8-dashboard-audit` (F8-06 afgjort af produktejer 2026-12-13; ingen kontraktændring). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
+Opdateret 2026-12-12 ved `CR-2026-12-12-fase0-closure`. Fase 1-punkter lukket 2026-12-12 ved `CR-2026-12-12-fase1-closure`. Fase 3-punkter F3-01–F3-06 lukket ved `CR-2026-12-12-fase3-identity` (inkl. tillæg). Fase 4-punkter registreret ved `CR-2026-12-12-fase4-organization`. Fase 5-punkter F5-01–F5-13 registreret ved `CR-2026-12-12-fase5-catalogs-matrix` (F5-11 allokeret til Fase 11). Fase 6-punkter F6-01–F6-18 registreret ved `CR-2026-12-12-fase6-risks` (F6-10 og F6-11 godkendt og lukket 2026-12-13). Fase 7-punkter F7-01–F7-17 registreret ved `CR-2026-12-13-fase7-crossunit` (F7-09 og F7-11 godkendt og lukket 2026-12-13 med ændring af 04 og 05). Fase 8-punkter F8-01–F8-12 registreret ved `CR-2026-12-13-fase8-dashboard-audit` (F8-06 afgjort af produktejer 2026-12-13; ingen kontraktændring). Fase 9-punkter F9-01–F9-13 registreret ved `CR-2026-12-13-fase9-excel-import` (F9-01–F9-04 afgjort af produktejer 2026-12-13; ingen kontraktændring). Ejer »Produktejer« betyder, at beslutningen ikke kan træffes af kodegeneratoren. Frister markeret »Fastsættes af produktejer« er **ikke** fastsat, og punktet er derfor ikke lukket.
 
 ---
 
@@ -174,6 +174,27 @@ Registreret 2026-12-13 i `docs/change-requests/plan-Fase 8.md`; detaljer i `docs
 | `F8-10` | UX-013 Auditspor | LØST (fortolkning) | Tech Lead | Intet | Lukket | `objectType=risk`, kun `TENANT_ADMIN`. |
 | `F8-11` | Import/rapport på dashboard | LØST (fortolkning) | Tech Lead | Intet | Lukket | Leveres i Fase 9/10. |
 | `F8-12` | Svartidsmåling | LØST (fortolkning) | Tech Lead | Intet | Lukket | Request-timing-log (rute-template, status, `durationMs`); p95-verifikation i Fase 12. |
+
+## 2i. Nye fund fra Fase 9
+
+Registreret 2026-12-13 i `docs/change-requests/plan-Fase 9.md`; detaljer i `docs/change-requests/CR-2026-12-13-fase9-excel-import.md`.
+
+| ID | Titel | Status | Ejer | Blokerer | Frist | Beskrivelse og reference |
+|---|---|---|---|---|---|---|
+| `F9-01` | Begrundelse for importerede vurderinger | LØST | Produktejer (afgjort 2026-12-13) | Intet | Lukket | Standardtekst »Importeret fra Excel / Imported from Excel«; godkendt afvigelse fra 05 UX-014 for dette felt. |
+| `F9-02` | Importerbare statusser | LØST | Produktejer (afgjort 2026-12-13) | Intet | Lukket | Open/Mitigating/Accepted; tom = Open; Closed og ukendte → `ERROR`. |
+| `F9-03` | Ansvarlig ved import | LØST | Produktejer (afgjort 2026-12-13) | Intet | Lukket | Den, der importerer, bliver ansvarlig; ansvarlig-kolonne ignoreres (`WARNING`). |
+| `F9-03a` | Importør uden enhedsmedlemskab | LØST (fortolkning) | Tech Lead | Intet | Lukket | Risici uden ejer (F7-05); handlinger → `ERROR IMPORTER_NOT_UNIT_MEMBER`. |
+| `F9-04` | Target-kobling | LØST | Produktejer (afgjort 2026-12-13) | Intet | Lukket | Alle risikoens ikke-aflyste handlinger; ingen → `ERROR TARGET_WITHOUT_ACTIONS`. |
+| `F9-05` | Skabelonformat | LØST (fortolkning) | Tech Lead | Intet | Lukket | Ark `Risks`/`Mitigating Actions` + vejledning; separate P/I; da/en-overskrifter; intet versionsmærke. |
+| `F9-06` | Uploadgrænser og sikker indlæsning | LØST (fortolkning) | Tech Lead | Intet | Lukket | 5 MB → 413; ikke-XLSX/makro → 415; ZIP-bombe → 422 `VALIDATION_FAILED`; formler/rækkegrænser → `ERROR`; konfigurerbart. |
+| `F9-07` | Udløb | LØST (fortolkning) | Tech Lead | Intet | Lukket | 24 t (DB-standard); confirm efter udløb → 409. |
+| `F9-08` | Dubletfil | LØST (fortolkning) | Tech Lead | Intet | Lukket | Samme enhed + SHA-256 + tidligere `completed`; 409 uden `acceptDuplicate`; aldrig fletning. |
+| `F9-09` | Kladderegel (IMP-004) | LØST (fortolkning) | Tech Lead | Intet | Lukket | Manglende aktiveringsdata → kladde med `WARNING`; ingen vurderinger gemmes. |
+| `F9-10` | Katalogmatching | LØST (fortolkning) | Tech Lead | Intet | Lukket | Case-/mellemrumsuafhængig; ukendt/tvetydig kræver resolution; tvetydig kun `MAP_EXISTING`; tenantkatalog uændret. |
+| `F9-11` | Importerede handlinger | LØST (fortolkning) | Tech Lead | Intet | Lukket | `COMMON`, ejet af ansvarlig enhed; reference skal findes i `Risks`. |
+| `F9-12` | Audit for import | LØST (fortolkning) | Tech Lead | Intet | Lukket | `import_batch.previewed/completed` (kun metadata) + eksisterende objektkoder. |
+| `F9-13` | Tidligere importdato i dubletvisning | LØST (fortolkning) | Tech Lead | Intet | Lukket | Vises ikke; 04 leverer den ikke. |
 
 ## 3. Gate A-status ved Fase 0-afslutning
 

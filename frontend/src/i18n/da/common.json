@@ -106,7 +106,8 @@
     "adminMatrix": "Standardrisikomatrice",
     "risks": "Risici",
     "trash": "Papirkurv",
-    "adminAudit": "Auditlog"
+    "adminAudit": "Auditlog",
+    "import": "Import"
   },
   "form": {
     "required": "obligatorisk",
@@ -399,7 +400,8 @@
       "firstPage": "Første side",
       "nextPage": "Næste side",
       "linkedEmpty": "Ingen tilknyttede risici",
-      "linkedEmptyBody": "Risici, som andre enheder ejer og har tilknyttet denne enhed, vises her. De tælles kun hos den ansvarlige enhed."
+      "linkedEmptyBody": "Risici, som andre enheder ejer og har tilknyttet denne enhed, vises her. De tælles kun hos den ansvarlige enhed.",
+      "import": "Importér Excel"
     },
     "column": {
       "riskCode": "Risk ID",
@@ -772,5 +774,141 @@
     "trailTitle": "Auditspor",
     "trailHelp": "Tekniske ændringer af risikoen. Vurderinger, handlinger og andre objekter findes i den samlede auditlog.",
     "trailEmpty": "Der er ingen auditposter for risikoen."
+  },
+  "import": {
+    "title": "Importér Excel",
+    "help": "Importér risici og mitigerende handlinger til den valgte enhed. Hele importen gennemføres samlet eller slet ikke.",
+    "steps": {
+      "label": "Importtrin",
+      "1": "Skabelon og fil",
+      "2": "Validering",
+      "3": "Forhåndsvisning",
+      "4": "Bekræftelse"
+    },
+    "template": {
+      "title": "Excel-skabelon",
+      "body": "Skabelonen indeholder arkene »Risks« og »Mitigating Actions« samt en vejledning.",
+      "language": "Sprog for skabelon",
+      "languages": {
+        "da": "Dansk",
+        "en": "Engelsk"
+      },
+      "download": "Download Excel-skabelon",
+      "downloading": "Henter skabelon …",
+      "fileName": "risikoimport-skabelon.xlsx"
+    },
+    "upload": {
+      "title": "Træk en .xlsx-fil hertil, eller klik for at vælge",
+      "hint": "Kun én Excel-fil (.xlsx). Makroer og formler er ikke tilladt.",
+      "wrongType": "Vælg en Excel-fil i formatet .xlsx.",
+      "tooLarge": "Filen er større end 5 MB.",
+      "oneFile": "Vælg kun én fil.",
+      "submit": "Validér fil",
+      "validating": "Validerer fil …"
+    },
+    "expires": "Forhåndsvisningen udløber {{time}}.",
+    "notConfirmable": "Denne import kan ikke længere bekræftes. Den er allerede gennemført eller udløbet.",
+    "startOver": "Start forfra",
+    "uploadFixed": "Upload en rettet fil",
+    "next": "Næste",
+    "back": "Tilbage",
+    "retry": "Prøv igen",
+    "issues": {
+      "errors_one": "Blokerende fejl ({{count}})",
+      "errors_other": "Blokerende fejl ({{count}})",
+      "warnings_one": "Advarsler ({{count}})",
+      "warnings_other": "Advarsler ({{count}})",
+      "noErrors": "Ingen blokerende fejl.",
+      "noWarnings": "Ingen advarsler.",
+      "sheet": "Ark",
+      "row": "Række",
+      "column": "Kolonne",
+      "message": "Besked"
+    },
+    "issue": {
+      "MISSING_SHEET": "Arket mangler i filen.",
+      "MISSING_COLUMN": "En påkrævet kolonne mangler.",
+      "DUPLICATE_COLUMN": "Kolonnen findes flere gange.",
+      "UNKNOWN_COLUMN": "Ukendt kolonne – den ignoreres.",
+      "RESPONSIBLE_IGNORED": "Ansvarlig angives ikke i filen – den, der importerer, bliver ansvarlig.",
+      "NO_ROWS": "Filen indeholder ingen risici.",
+      "TOO_MANY_ROWS": "Filen indeholder for mange rækker.",
+      "FORMULA_NOT_ALLOWED": "Formler er ikke tilladt.",
+      "REQUIRED": "Værdien er påkrævet.",
+      "TOO_LONG": "Teksten er for lang.",
+      "INVALID_NUMBER": "Skal være et helt tal fra 1 til 5.",
+      "INVALID_DATE": "Skal være en dato (ÅÅÅÅ-MM-DD).",
+      "INVALID_STATUS": "Ukendt status.",
+      "STATUS_NOT_IMPORTABLE": "Lukkede risici kan ikke importeres.",
+      "INCOMPLETE_RATING": "Både sandsynlighed og konsekvens skal udfyldes.",
+      "DUPLICATE_REFERENCE": "Importreferencen er brugt flere gange.",
+      "UNKNOWN_RISK_REFERENCE": "Handlingen henviser til en ukendt importreference.",
+      "TARGET_WITHOUT_ACTIONS": "Target kræver mindst én ikke-aflyst handling for risikoen.",
+      "WILL_BE_DRAFT": "Aktiveringsoplysninger mangler – risikoen oprettes som kladde.",
+      "RATING_NOT_SAVED": "Vurderinger gemmes ikke for kladder.",
+      "UNKNOWN_CATALOG_VALUE": "Ukendt katalogværdi.",
+      "AMBIGUOUS_CATALOG_VALUE": "Værdien matcher flere katalogposter.",
+      "IMPORTER_NOT_UNIT_MEMBER": "Du er ikke medlem af enheden og kan ikke blive ansvarlig for handlinger.",
+      "DUPLICATE_FILE": "Samme fil er tidligere importeret til enheden."
+    },
+    "unknown": {
+      "title": "Ukendte katalogværdier",
+      "help": "Vælg for hver værdi, om den skal matches til en eksisterende værdi eller oprettes lokalt for enheden. Det fælles katalog ændres ikke.",
+      "objectives": "Risk Objectives",
+      "categories": "Risikokategorier",
+      "choose": "Vælg …",
+      "createLocal": "Opret lokalt for enheden",
+      "mapExisting": "Match til eksisterende",
+      "ambiguous": "Matcher flere værdier – vælg den rigtige.",
+      "required": "Tag stilling til alle ukendte katalogværdier for at fortsætte."
+    },
+    "summary": {
+      "title": "Opsummering",
+      "risks": "Risici",
+      "actions": "Handlinger",
+      "drafts": "Bliver kladder",
+      "activated": "Aktiveres",
+      "warnings": "Advarsler",
+      "errors": "Fejl",
+      "localItems": "Lokale katalogværdier, der oprettes",
+      "localObjective": "Risk Objective",
+      "localCategory": "Kategori"
+    },
+    "duplicate": {
+      "message": "Samme fil er tidligere importeret til denne enhed. Eksisterende risici bliver aldrig opdateret eller flettet.",
+      "continue": "Fortsæt og opret alle som nye",
+      "accepted": "Alle risici oprettes som nye."
+    },
+    "rows": {
+      "heading": "Risici i filen",
+      "reference": "Importreference",
+      "title": "Titel",
+      "objective": "Risk Objective",
+      "category": "Kategori",
+      "inherent": "Inherent",
+      "residual": "Residual",
+      "target": "Target"
+    },
+    "confirm": {
+      "title": "Bekræft import",
+      "body": "Der oprettes {{risks}} risici ({{drafts}} som kladder) og {{actions}} handlinger. Du bliver ansvarlig for dem.",
+      "submit": "Importér",
+      "running": "Importerer …",
+      "dialogTitle": "Gennemfør import?",
+      "dialogBody": "{{risks}} risici og {{actions}} handlinger oprettes samlet. Handlingen kan ikke fortrydes som én samlet handling."
+    },
+    "failure": {
+      "title": "Importen blev ikke gennemført. Ingen data er oprettet.",
+      "conflict": "Forhåndsvisningen kan ikke længere bekræftes (fx udløbet, allerede importeret eller dublet uden accept). Upload filen igen."
+    },
+    "result": {
+      "title": "Importen er gennemført",
+      "batch": "Batch-ID",
+      "risks": "Oprettede risici",
+      "actions": "Oprettede handlinger",
+      "drafts": "Heraf kladder",
+      "register": "Gå til risikoregisteret",
+      "another": "Importér en fil mere"
+    }
   }
 }

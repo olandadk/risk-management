@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     entra_allowed_tenant_ids: frozenset[uuid.UUID] = frozenset()
     entra_clock_skew_seconds: int = Field(default=60, ge=0, le=300)
 
+    # Excel-import (SYNC-004, 06 Gate E; F9-06). Grænser håndhæves server-side.
+    import_max_bytes: int = Field(default=5 * 1024 * 1024, gt=0)
+    import_max_uncompressed_bytes: int = Field(default=50 * 1024 * 1024, gt=0)
+    import_max_compression_ratio: int = Field(default=100, gt=1)
+    import_max_risks: int = Field(default=1_000, gt=0)
+    import_max_actions: int = Field(default=5_000, gt=0)
+
 
 @lru_cache
 def get_settings() -> Settings:

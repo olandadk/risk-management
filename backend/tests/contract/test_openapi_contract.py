@@ -148,11 +148,18 @@ PHASE8_OPERATIONS = {
     "listAuditEvents",
 }
 
+PHASE9_OPERATIONS = {
+    "downloadImportTemplate",
+    "previewRiskImport",
+    "getImportPreview",
+    "confirmRiskImport",
+}
+
 # CLAUDE.md §3: operationer uden If-Match i 04.
 NO_IF_MATCH = {"updateMyPreferences", "deleteRiskUnitLink", "deleteDocumentLink"}
 
 
-def test_implemented_operations_are_exactly_phase_1_to_8() -> None:
+def test_implemented_operations_are_exactly_phase_1_to_9() -> None:
     assert (
         set(_implemented_operations().values())
         == PHASE3_OPERATIONS
@@ -161,6 +168,7 @@ def test_implemented_operations_are_exactly_phase_1_to_8() -> None:
         | PHASE6_OPERATIONS
         | PHASE7_OPERATIONS
         | PHASE8_OPERATIONS
+        | PHASE9_OPERATIONS
     )
 
 
@@ -172,7 +180,7 @@ def test_member_schemas_expose_required_version(openapi_spec: dict[str, Any], sc
     assert member["properties"]["version"]["type"] == "integer"
 
 
-def test_phase4_to_8_operations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
+def test_phase4_to_9_operations_declare_contract_headers(openapi_spec: dict[str, Any]) -> None:
     """POST kræver Idempotency-Key og PATCH/PUT/DELETE If-Match (06 »Kontraktremediering«,
     ADR-0001) – undtagen CLAUDE.md §3-undtagelserne. Livscyklus-POST kræver begge (04)."""
     lifecycle = {
@@ -189,6 +197,7 @@ def test_phase4_to_8_operations_declare_contract_headers(openapi_spec: dict[str,
         | PHASE6_OPERATIONS
         | PHASE7_OPERATIONS
         | PHASE8_OPERATIONS
+        | PHASE9_OPERATIONS
     )
     for path, item in openapi_spec["paths"].items():
         for method, operation in item.items():
@@ -391,6 +400,28 @@ PROTECTED = [
     ("GET", f"/units/PROJECT/{_ID}/dashboard/actions-due", "get", {"headers": _TH}),
     ("GET", f"/units/PROJECT/{_ID}/dashboard/reviews-due", "get", {"headers": _TH}),
     ("GET", f"/tenants/{_TENANT}/audit-events", "get", {"headers": _TH}),
+    # Fase 9
+    ("GET", "/imports/template?language=da", "get", {"headers": _TH}),
+    (
+        "POST",
+        f"/units/PROJECT/{_ID}/imports/preview",
+        "post",
+        {"headers": _POST, "files": {"file": ("risks.xlsx", b"PK", "application/octet-stream")}},
+    ),
+    ("GET", f"/imports/batches/{_ID}", "get", {"headers": _TH}),
+    (
+        "POST",
+        f"/imports/batches/{_ID}/confirm",
+        "post",
+        {
+            "headers": _POST,
+            "json": {
+                "acceptDuplicate": False,
+                "objectiveResolutions": [],
+                "categoryResolutions": [],
+            },
+        },
+    ),
 ]
 
 
@@ -421,7 +452,11 @@ def test_protected_operations_return_declared_401_problem(
     if authorization is not None:
         headers["Authorization"] = authorization
     response = client.request(
-        method, f"{API_PREFIX}{path}", headers=headers, json=kwargs.get("json")
+        method,
+        f"{API_PREFIX}{path}",
+        headers=headers,
+        json=kwargs.get("json"),
+        files=kwargs.get("files"),
     )
     spec_path = _spec_path(path, openapi_spec)
     assert "401" in openapi_spec["paths"][spec_path][spec_method]["responses"]

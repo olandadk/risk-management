@@ -104,7 +104,7 @@ def _rationale_issues(ratings: dict[str, RatingInput | None]) -> list[FieldIssue
     ]
 
 
-def _assessment_snapshot(record: AssessmentRecord) -> dict[str, object]:
+def assessment_snapshot(record: AssessmentRecord) -> dict[str, object]:
     return {
         "riskId": str(record.risk_id),
         "assessmentUnitId": str(record.unit.id),
@@ -304,7 +304,7 @@ class AssessmentService:
                 object_type=OBJECT_RISK_ASSESSMENT,
                 object_id=record.id,
                 before=None,
-                after=_assessment_snapshot(record),
+                after=assessment_snapshot(record),
                 correlation_id=correlation_id,
                 request_id=request_id,
                 unit_id=unit.id,

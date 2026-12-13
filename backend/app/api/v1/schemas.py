@@ -781,3 +781,69 @@ class AuditEventOut(_Out):
 class AuditEventListOut(_Out):
     items: list[AuditEventOut]
     meta: PageMetaOut
+
+
+# ---------------------------------------------------------------------------- Fase 9: import
+
+RiskStatusIO = Literal["DRAFT", "OPEN", "MITIGATING", "ACCEPTED", "CLOSED"]
+
+
+class ImportIssueOut(_Out):
+    severity: Literal["WARNING", "ERROR"]
+    sheet: str | None = None
+    row: int | None = None
+    column: str | None = None
+    code: str
+    message: str
+
+
+class ImportPreviewRowOut(_Out):
+    row_number: int
+    import_reference: str | None = None
+    title: str
+    will_be_draft: bool
+    status: RiskStatusIO | None = None
+    objective_name: str | None = None
+    category_name: str | None = None
+    inherent_score: int | None = None
+    residual_score: int | None = None
+    target_score: int | None = None
+
+
+class ImportPreviewOut(_Out):
+    batch_id: uuid.UUID
+    file_name: str
+    content_hash: str
+    risk_count: int
+    action_count: int
+    draft_count: int
+    is_duplicate: bool
+    can_confirm: bool
+    issues: list[ImportIssueOut]
+    unknown_objectives: list[str]
+    unknown_categories: list[str]
+    rows: list[ImportPreviewRowOut]
+    expires_at: datetime
+
+
+class CatalogResolutionIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    source_value: str = Field(alias="sourceValue")
+    resolution: Literal["MAP_EXISTING", "CREATE_LOCAL"] = Field(alias="resolution")
+    target_id: uuid.UUID | None = Field(default=None, alias="targetId")
+
+
+class ImportConfirmIn(BaseModel):
+    model_config = ConfigDict(extra="ignore", populate_by_name=True)
+
+    accept_duplicate: bool = Field(alias="acceptDuplicate")
+    objective_resolutions: list[CatalogResolutionIn] = Field(alias="objectiveResolutions")
+    category_resolutions: list[CatalogResolutionIn] = Field(alias="categoryResolutions")
+
+
+class ImportResultOut(_Out):
+    batch_id: uuid.UUID
+    created_risk_count: int
+    created_action_count: int
+    draft_count: int

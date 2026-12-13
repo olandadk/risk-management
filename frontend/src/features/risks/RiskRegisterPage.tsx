@@ -77,9 +77,14 @@ export function RiskRegisterPage() {
         title={t('risk.register.title')}
         breadcrumb={[activeTenant?.name, unit.name]}
         actions={
-          <Link className="button button--primary" to={`/u/${unit.id}/risks/new`}>
-            {t('risk.register.create')}
-          </Link>
+          <>
+            <Link className="button button--primary" to={`/u/${unit.id}/risks/new`}>
+              {t('risk.register.create')}
+            </Link>
+            <Link className="button" to={`/u/${unit.id}/imports/new`}>
+              {t('risk.register.import')}
+            </Link>
+          </>
         }
       />
       <div className="tabs" role="tablist" aria-label={t('risk.register.tabs')}>

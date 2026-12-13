@@ -106,7 +106,7 @@ def scope_of(record: CatalogItemRecord) -> CatalogScope:
     return CatalogScope.PROGRAM if record.unit_type == UnitType.PROGRAM else CatalogScope.PROJECT
 
 
-def _snapshot(record: CatalogItemRecord, kind: CatalogKind) -> dict[str, Any]:
+def catalog_snapshot(record: CatalogItemRecord, kind: CatalogKind) -> dict[str, Any]:
     snapshot: dict[str, Any] = {
         "name": record.name,
         "description": record.description,
@@ -178,7 +178,7 @@ class CatalogService:
             object_type=object_type,
             object_id=record.id,
             before=before,
-            after=_snapshot(record, self._kind),
+            after=catalog_snapshot(record, self._kind),
             correlation_id=correlation_id,
             request_id=request_id,
             unit_id=record.unit_id,
@@ -351,6 +351,6 @@ class CatalogService:
                 principal,
                 created=False,
                 record=after,
-                before=_snapshot(before, self._kind),
+                before=catalog_snapshot(before, self._kind),
             )
             return after

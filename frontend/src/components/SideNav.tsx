@@ -48,6 +48,11 @@ function TenantNav() {
               </NavLink>
             </li>
             <li>
+              <NavLink className="sidenav__link" to={`/u/${unit.id}/imports/new`}>
+                {t('nav.import')}
+              </NavLink>
+            </li>
+            <li>
               <NavLink className="sidenav__link" to={`/u/${unit.id}/trash`}>
                 {t('nav.trash')}
               </NavLink>

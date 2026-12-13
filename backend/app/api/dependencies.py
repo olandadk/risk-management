@@ -12,6 +12,7 @@ from app.application.dashboard import DashboardService
 from app.application.follow_up import DocumentLinkService, FollowUpService
 from app.application.health import ReadinessService
 from app.application.identity import IdentityService
+from app.application.imports import ImportService
 from app.application.matrix import MatrixService
 from app.application.members import TenantMemberService
 from app.application.risk_links import RiskLinkService
@@ -142,3 +143,12 @@ def get_audit_log_service(request: Request) -> AuditLogService:
 
 DashboardServiceDep = Annotated[DashboardService, Depends(get_dashboard_service)]
 AuditLogServiceDep = Annotated[AuditLogService, Depends(get_audit_log_service)]
+
+
+def get_import_service(request: Request) -> ImportService:
+    service = request.app.state.import_service
+    assert isinstance(service, ImportService)  # noqa: S101
+    return service
+
+
+ImportServiceDep = Annotated[ImportService, Depends(get_import_service)]

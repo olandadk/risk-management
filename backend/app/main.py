@@ -16,6 +16,7 @@ from app.application.dashboard import DashboardService
 from app.application.follow_up import DocumentLinkService, FollowUpService
 from app.application.health import ReadinessService
 from app.application.identity import IdentityService
+from app.application.imports import ImportLimits, ImportService
 from app.application.matrix import MatrixService
 from app.application.members import TenantMemberService
 from app.application.risk_links import RiskLinkService
@@ -30,6 +31,7 @@ from app.core.logging import configure_logging
 from app.core.request_timing import RequestTimingMiddleware
 from app.infrastructure.auth.entra import EntraTokenValidator, JwksKeyProvider
 from app.infrastructure.database import create_engine, create_session_factory, ping
+from app.infrastructure.excel.safety import UploadLimits
 
 
 def build_token_validator(settings: Settings) -> EntraTokenValidator | None:
@@ -97,6 +99,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.document_link_service = DocumentLinkService(contexts)
     app.state.dashboard_service = DashboardService(contexts)
     app.state.audit_log_service = AuditLogService(contexts)
+    app.state.import_service = ImportService(
+        contexts,
+        ImportLimits(
+            upload=UploadLimits(
+                max_bytes=settings.import_max_bytes,
+                max_uncompressed_bytes=settings.import_max_uncompressed_bytes,
+                max_compression_ratio=settings.import_max_compression_ratio,
+            ),
+            max_risks=settings.import_max_risks,
+            max_actions=settings.import_max_actions,
+        ),
+    )
     install_problem_handlers(app)
     # Sidst tilføjet = yderst: korrelation omslutter måling, som omslutter fejlhåndtering, så
     # også 500-svar får varighed og korrelations-ID (F8-12).

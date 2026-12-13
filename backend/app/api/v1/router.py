@@ -11,6 +11,7 @@ from app.api.v1 import (
     follow_up,
     health,
     identity,
+    imports,
     matrix,
     members,
     risk_links,
@@ -39,3 +40,4 @@ api_router.include_router(follow_up.follow_up_router)
 api_router.include_router(follow_up.documents_router)
 api_router.include_router(dashboard.router)
 api_router.include_router(audit.router)
+api_router.include_router(imports.router)
