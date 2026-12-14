@@ -41,3 +41,6 @@ Implementér kun **én fase ad gangen** jf. `docs/06-implementation-guide.md` §
 - DB migration: `alembic -c backend/alembic.ini upgrade head`
 - Backend lint/types/test: `ruff check backend && black --check backend && mypy backend/app && pytest backend/tests`
 - Frontend lint/test/build: `npm --prefix frontend run lint && npm --prefix frontend run test && npm --prefix frontend run build`
+
+## Lokal verifikation før afslutning
+Kør altid `./scripts/verify.sh` (og med kørende database `docker compose up -d db`, hvis databaselag eller migrationer er ændret) før en kodeændring afsluttes eller committes.

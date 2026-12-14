@@ -27,3 +27,6 @@ frontend/.vite/
 
 # Lokale scan- og SBOM-artefakter (scripts/security-scan.sh)
 build/
+
+# Lokal Azure deploy-konfiguration
+.env.deploy.*
