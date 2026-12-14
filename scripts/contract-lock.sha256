@@ -1,4 +1,4 @@
 # Låste SHA-256 for kontraktdokumenter uden for kildemanifestet i 06-implementation-guide.md §2.1.
-# Opdateret ved CR-2026-12-12-fase0-closure (inkl. tillæg F0-08/F0-08b), CR-2026-12-12-fase2-matrix-trigger CR-2026-12-12-fase3-identity (inkl. tillæg F3-05), CR-2026-12-12-fase4-organization, CR-2026-12-12-fase5-catalogs-matrix, CR-2026-12-12-fase6-risks CR-2026-12-13-fase7-crossunit CR-2026-12-13-fase11-ux-completion og CR-2026-12-13-fase12-security-release (inkl. tillæg F12-11). Ændring kræver godkendt change request (06 §11).
-8ba2f6baccc6eaaa5534b805fe5238ab54da371fbac62a530f0d929c5c06fbd0  06-implementation-guide.md
+# Opdateret ved CR-2026-12-12-fase0-closure (inkl. tillæg F0-08/F0-08b), CR-2026-12-12-fase2-matrix-trigger CR-2026-12-12-fase3-identity (inkl. tillæg F3-05), CR-2026-12-12-fase4-organization, CR-2026-12-12-fase5-catalogs-matrix, CR-2026-12-12-fase6-risks CR-2026-12-13-fase7-crossunit CR-2026-12-13-fase11-ux-completion og CR-2026-12-13-fase12-security-release (inkl. tillæg F12-11), CR-2026-12-14-onb007-tenant-provisioning. Ændring kræver godkendt change request (06 §11).
+60fad4c7a6264074d26b002758fe65a1073a98495fc1d3c3126990c586f02355  06-implementation-guide.md
 e6dd1c85ac9384cdffae0b4efe750c0daf4447b7e2f08c0e3295b7f3c02b8e99  07-consistency-review.md

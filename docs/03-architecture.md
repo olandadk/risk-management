@@ -52,6 +52,7 @@ Browser React SPA -> HTTPS FastAPI -> PostgreSQL. Excel parser, report rendering
 - CSP, HSTS, CORS allowlist, rate limits, secrets management, least-privilege identities and redacted logs.
 - Containerized deployment to vendor Azure or customer infrastructure; isolated dev/test/prod, CI/CD, Alembic migrations, dependency scanning and audit observability.
 - Backup/PITR, RPO/RTO, residency, retention and customer responsibilities are deployment-specific and require approval before production.
+- Supplier tenant provisioning (ONB-007) is an operator-run container job using the runtime role under FORCE RLS; no HTTP surface and no supplier role.
 
 ## Release gates
 1. Run SQL against clean PostgreSQL 15+; test FK, triggers, RLS, security definer grants, `GET /me` and concurrent updates.

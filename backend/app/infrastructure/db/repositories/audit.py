@@ -16,7 +16,7 @@ from app.infrastructure.db.tenant_session import TenantSession
 async def append_audit_event(
     tx: TenantSession,
     *,
-    actor_user_id: uuid.UUID,
+    actor_user_id: uuid.UUID | None,
     action_type: str,
     object_type: str,
     object_id: uuid.UUID | None,

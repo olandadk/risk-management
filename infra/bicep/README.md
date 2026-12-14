@@ -17,6 +17,7 @@ Infrastruktur som kode for de adskilte miljøer `dev`, `test` og `prod` (06 §3.
 | `modules/backendApp.bicep` | Container App `backend` (FastAPI). Kun intern ingress på port 8000. Probes på `/api/v1/health/live` og `/api/v1/health/ready`. |
 | `modules/frontendApp.bicep` | Container App `frontend` (nginx og SPA). Ekstern ingress på port 8080. Probe på `/healthz`. Valgfrit custom domain. |
 | `modules/migrateJob.bicep` | Container Apps Job `migrate` (manuel). Kører `alembic -c alembic.ini upgrade head` med backend-imaget. |
+| `modules/provisionJob.bicep` | Container Apps Job `provision` (manuel, Fase 12b). Kører `python -m app.provisioning provision-tenant` med backend-imaget og runtime-/resolver-rollen (ONB-007, runbook §3.4). |
 | `env/{dev,test,prod}.bicepparam` | Parametre pr. miljø. **Ingen secrets.** Images og administratorpassword læses fra miljøvariabler. |
 | `deploy.sh` | Deploy af ét miljø: migration → apps → smoke test (bruges af `release.yml`). |
 

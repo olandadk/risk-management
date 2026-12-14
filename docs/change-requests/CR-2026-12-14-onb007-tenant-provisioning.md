@@ -1,6 +1,6 @@
 # CR-2026-12-14-onb007-tenant-provisioning
 
-Status: **GODKENDT** af produktejer 2026-12-14 (B1–B6 som anbefalet). Implementeres som Fase 12b på egen branch. Indtil da er ingen kode, SQL, OpenAPI eller hashbeskyttede dokumenter ændret. · Dato: 2026-12-14 · Registerpunkt: `F12-13` (`docs/contract-register.md` §2l).
+Status: **GODKENDT og IMPLEMENTERET**. B1–B6 er godkendt af produktejer 2026-12-14 og leveret i Fase 12b (`docs/change-requests/plan-Fase 12b.md`, afslutningsrapport §8). Gate A–E er bestået. 03 og 06 er ændret med nye hashes. 01, 02, 02b, 04, 05 og 07 er uændrede. · Dato: 2026-12-14 · Registerpunkt: `F12-13` (`docs/contract-register.md` §2l).
 
 ```text
 CR-ID:                 CR-2026-12-14-onb007-tenant-provisioning

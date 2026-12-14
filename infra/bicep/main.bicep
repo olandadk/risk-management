@@ -37,6 +37,9 @@ param deployApps bool = true
 @description('Opret/opdatér migrationsjobbet. false ved bootstrap (før Key Vault-secret risk-migration-database-url findes).')
 param deployMigrationJob bool = true
 
+@description('Opret/opdatér provisioneringsjobbet (ONB-007, Fase 12b). Kræver Key Vault-secrets risk-database-url og risk-identity-resolver-database-url; følger derfor deployApps som standard.')
+param deployProvisionJob bool = deployApps
+
 // ---------------------------------------------------------------------------------------------------------
 // Images (samme digest promoveres dev → test → prod; 06 Gate F)
 // ---------------------------------------------------------------------------------------------------------
@@ -302,6 +305,23 @@ module migrateJob 'modules/migrateJob.bicep' = if (deployMigrationJob) {
   ]
 }
 
+module provisionJob 'modules/provisionJob.bicep' = if (deployProvisionJob) {
+  name: 'provision-job'
+  params: {
+    location: location
+    tags: tags
+    name: 'job-${baseName}-provision'
+    environmentId: containerAppsEnvironment.outputs.id
+    image: validatedBackendImage
+    registryServer: acrPull.outputs.loginServer
+    identityId: identity.outputs.id
+    keyVaultUri: keyVault.outputs.uri
+  }
+  dependsOn: [
+    postgres
+  ]
+}
+
 module backend 'modules/backendApp.bicep' = if (deployApps) {
   name: 'backend-app'
   params: {
@@ -365,6 +385,7 @@ output frontendAppName string = deployApps ? frontend!.outputs.name : ''
 output keyVaultName string = keyVault.outputs.name
 output identityClientId string = identity.outputs.clientId
 output migrateJobName string = deployMigrationJob ? migrateJob!.outputs.name : ''
+output provisionJobName string = deployProvisionJob ? provisionJob!.outputs.name : ''
 output containerAppsEnvironmentName string = containerAppsEnvironment.outputs.name
 output postgresServerFqdn string = postgres.outputs.fqdn
 output appInsightsName string = monitoring.outputs.appInsightsName

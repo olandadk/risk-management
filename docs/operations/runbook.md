@@ -102,6 +102,74 @@ Gem URL'erne (`...?sslmode=require`) som `risk-database-url` og `risk-identity-r
 
 Serveren har private access. SQL køres derfor fra en maskine med adgang til VNet'et (jumpbox eller VPN) eller fra en midlertidig Container Apps-job med `postgres:16-alpine` i miljøet.
 
+### 3.4 Onboarding af ny tenant (ONB-007, Fase 12b)
+
+Leverandøren opretter nye tenants og deres første virksomhedsadministrator med Container Apps Job `job-risk-<env>-provision` (`CR-2026-12-14-onb007-tenant-provisioning`). Selvregistrering findes ikke, og manuel SQL må ikke bruges.
+
+**Sådan virker jobbet:**
+- Det kører `python -m app.provisioning provision-tenant` med samme image digest som backend.
+- Det bruger runtime-rollen under FORCE RLS og resolver-rollen. Migrations- eller administratorrollen bruges ikke.
+- Tenant, profil, TENANT_ADMIN-rolle og audit (`tenant.provisioned`, `tenant_member.created`) oprettes i én transaktion.
+- Tenanten fastlåses til den seneste publicerede produktskabelon (B4). Matrix og kataloger instantieres ved første brug.
+
+**Forudsætninger:**
+1. Kundens Entra tenant-ID (`tid`) og den første administrators object ID (`oid`). For Olanda:
+
+   ```bash
+   az account show --query tenantId -o tsv
+   az ad user show --id <upn> --query id -o tsv
+   ```
+
+   For kunder leverer kunden begge værdier. Leverandøren har ingen Graph-adgang til kundens directory.
+2. SaaS: kundens administrator har givet admin consent til den centrale app (IAM-015). Dedikeret installation: kundens app-registreringens client ID.
+3. Kørsel kræver ret til at opdatere og starte jobbet i miljøets resource group. Starten logges i Azure Activity Log.
+
+**Kørsel:**
+
+```bash
+RG=rg-risk-dev; JOB=job-risk-dev-provision
+VARS=(RISK_PROVISION_CODE RISK_PROVISION_NAME RISK_PROVISION_ENTRA_DIRECTORY_ID RISK_PROVISION_ADMIN_OBJECT_ID
+      RISK_PROVISION_ADMIN_DISPLAY_NAME RISK_PROVISION_ADMIN_EMAIL RISK_PROVISION_ADMIN_LANGUAGE
+      RISK_PROVISION_DEDICATED_ENTRA_CLIENT_ID)
+
+# 1. Input som miljøvariabler (værdier med mellemrum skal citeres; e-mail er valgfri, B3)
+az containerapp job update -g "$RG" -n "$JOB" -o none --set-env-vars \
+  "RISK_PROVISION_CODE=OLANDA" "RISK_PROVISION_NAME=Olanda ApS" \
+  "RISK_PROVISION_ENTRA_DIRECTORY_ID=<tid>" "RISK_PROVISION_ADMIN_OBJECT_ID=<oid>" \
+  "RISK_PROVISION_ADMIN_DISPLAY_NAME=<visningsnavn>" "RISK_PROVISION_ADMIN_LANGUAGE=da"
+#    Dedikeret installation: tilføj "RISK_PROVISION_DEDICATED_ENTRA_CLIENT_ID=<client-id>".
+
+# 2. Start og vent
+EXEC=$(az containerapp job start -g "$RG" -n "$JOB" --query name -o tsv)
+while S=$(az containerapp job execution show -g "$RG" -n "$JOB" --job-execution-name "$EXEC" --query properties.status -o tsv)
+      [[ $S != Succeeded && $S != Failed && $S != Stopped ]]; do sleep 10; done; echo "$EXEC: $S"
+
+# 3. Resultat (én JSON-linje; Log Analytics er 1–5 min forsinket)
+LAW=$(az monitor log-analytics workspace list -g "$RG" --query "[0].customerId" -o tsv)
+az monitor log-analytics query -w "$LAW" -o table --analytics-query \
+  "ContainerAppConsoleLogs_CL | where ContainerGroupName_s startswith '$EXEC' and Log_s has '\"result\"' | project TimeGenerated, Log_s"
+
+# 4. Fjern input igen (personoplysninger skal ikke blive stående i jobkonfigurationen)
+az containerapp job update -g "$RG" -n "$JOB" -o none --remove-env-vars "${VARS[@]}"
+```
+
+**Resultat og exitkoder:**
+
+| Exitkode | `result` | Betydning og handling |
+|---|---|---|
+| 0 | `created` | Tenant og administrator er oprettet. Administratoren logger ind, og opsætningsguiden tilbydes. |
+| 0 | `already_provisioned` | Samme kode, directory, administrator og app-model findes allerede. Intet er ændret. |
+| 2 | `invalid` | Ugyldigt input (`field` angiver argumentet) eller manglende databasekonfiguration. Intet er ændret. |
+| 3 | `conflict` | Koden eller directory'et bruges af en anden tenant, eller administratoren er forskellig. Intet er ændret. Kontrollér input. |
+| 4 | `no_published_template` | Der findes ingen publiceret produktskabelon. Intet er ændret. |
+| 1 | `error` | Uventet fejl (kun fejltypen vises). Se backendlogs og correlation (`request_id` = execution-navnet). |
+
+Jobbet kører med `replicaRetryLimit: 0`. En genkørsel med samme input er sikker, fordi kommandoen er idempotent.
+
+**Efterkontrol:** Administratoren åbner frontend-URL'en og logger ind. `GET /api/v1/me` skal give 200 med tenanten som `TENANT_ADMIN`. Administratoren tilføjer derefter øvrige brugere via »Medlemmer« (`createTenantMember`).
+
+**Uden for scope** (kræver særskilt beslutning): suspendering eller lukning af tenants og rettelse af `code` eller directory efter provisionering. Navnet kan rettes af administratoren (`updateTenant`).
+
 ## 4. Backup og PITR pr. miljø
 
 Azure Database for PostgreSQL Flexible Server tager automatisk fulde backups og WAL-backups. Point-in-Time Restore (PITR) er muligt inden for retention.
@@ -217,6 +285,7 @@ Tiderne gælder et lille datasæt og er ikke et RTO-estimat. RTO for Azure PITR 
 ## 8. Åbne driftspunkter
 
 - **F2-02:** BYPASSRLS/CREATEROLE på Flexible Server verificeres i dev (§3.2).
+- **Første tenant (ONB-007):** provisioneres med job `provision` efter første fulde deploy (§3.4).
 - **RPO/RTO, residency og retention:** fastsættes pr. installation og godkendes før produktion (§4).
 - **PITR-øvelse i Azure `test`:** gennemføres og tidsmåles, før prod.
 - **Performance i Azure:** måles i `test` (lokal måling: `backend/perf`, F12-07).

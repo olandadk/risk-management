@@ -8,6 +8,8 @@ import uuid
 from app.core.correlation import get_correlation_id
 
 ACTION_TENANT_UPDATED = "tenant.updated"
+# Fase 12b (ONB-007): leverandørprovisionering; actor_user_id = NULL (leverandør/system).
+ACTION_TENANT_PROVISIONED = "tenant.provisioned"
 OBJECT_TENANT = "tenant"
 
 

@@ -37,7 +37,7 @@ Følgende filer udgør den godkendte baseline for denne vejledning:
 | `01-requirements.md` | Forretningskrav, scope, acceptscenarier og domæneregler | `83f44be461d3d4010d48ed11968a94a03abbcd70a428705aa4997a16aedf9aff` |
 | `02-database-schema.sql` | Fysisk PostgreSQL-model, typer, relationer, constraints, triggers og views | `29bc3c4d6a196945b4cf63687e55201615a0c0c672d801a1c21bf64d5b180864` |
 | `02b-database-roles.sql` | PostgreSQL-rollebootstrap: identity definer/resolver og runtime-rolle | `ebcfb24af4c47fd1bfac8e404cd713a7db8f379b00c5a7e63eb9d9a1e5dfa1ed` |
-| `03-architecture.md` | Teknologistak, komponenter, sikkerhed, drift og deployment | `43fae6cd1c7f4651e31bf710e9f30bfb642d92711921af8409f9802e44e240af` |
+| `03-architecture.md` | Teknologistak, komponenter, sikkerhed, drift og deployment | `83a8bd0db466e3e03691d0b0fb47b4052b62109a91b064393fbb7a0c8ab8b6e5` |
 | `04-api-spec.yaml` | Autoritativ HTTP-kontrakt: paths, operationer, schemas, enums og statuskoder | `15fb388442e822cef86de70747384a745d701ebe153601a1674496b1347ec93a` |
 | `05-ux-spec.md` | Informationsarkitektur, skærme, interaktioner, brugerflows og UX-accept | `33dd5067afc78a43b9c2d2e743a279734db157a03833f2cd7c00fc7caee70ef9` |
 
@@ -64,6 +64,8 @@ Hash for `04-api-spec.yaml` er genberegnet ved `CR-2026-12-13-fase11-ux-completi
 Hash for `04-api-spec.yaml` er genberegnet ved `CR-2026-12-13-fase12-security-release` (F12-01, godkendt af produktejer 2026-12-13): `'409': Conflict` er tilføjet som fejlrespons på `anonymizeTenantUser` (profilen er allerede anonymiseret, eller anonymiseringen ville fjerne tenantens sidste aktive virksomhedsadministrator, jf. F4-07). Ingen SQL- eller migrationsændring.
 
 Hash for `02-database-schema.sql` er genberegnet ved tillæg til `CR-2026-12-13-fase12-security-release` (F12-11, godkendt af produktejer 2026-12-13): `assign_risk_business_id()` bruger `lpad(allocated::text, GREATEST(3, length(allocated::text)), '0')`, så Risk ID ikke afkortes ved enhedens risiko nr. 1000+ (001–999 uændrede). Rettelsen rulles ud med Alembic-revision `0007` (med downgrade); revision `0001`–`0006` er uændrede.
+
+Hash for `03-architecture.md` er genberegnet ved `CR-2026-12-14-onb007-tenant-provisioning` (F12-13, godkendt af produktejer 2026-12-14, B1–B6): én linje under »Security and operations« fastlægger, at leverandørens tenantprovisionering (ONB-007) er et operatørkørt containerjob med runtime-rollen under FORCE RLS, uden HTTP-flade og uden leverandørrolle. Ingen SQL-, OpenAPI- eller UX-ændring; Alembic head forbliver `0007`.
 
 ### 2.2 Kontraktbaseline
 
@@ -467,6 +469,20 @@ Udviklingen udføres som kontrollerede vertikale snit. Hver fase skal levere dat
 
 **Exit-kriterier:** Dashboard p95 ≤ 3 sekunder; register p95 ≤ 2 sekunder; åbning/gemning p95 ≤ 2 sekunder ved realistiske data. Samme image digest kan promoveres til SaaS og dedikeret installation via konfiguration.
 
+### Fase 12b – Leverandørstyret tenantprovisionering (ONB-007)
+
+**Omfang:** `CR-2026-12-14-onb007-tenant-provisioning` (F12-13). Oprettelse af en SaaS- eller dedikeret tenant og dens første virksomhedsadministrator uden HTTP-flade.
+
+**Skal leveres:**
+
+- Operatørkommandoen `python -m app.provisioning provision-tenant` i backend-imaget. Den kører med runtime-rollen under FORCE RLS og bruger resolver-rollen til idempotensopslag.
+- Tenant, profil og TENANT_ADMIN-rolle oprettes i én transaktion. Audit `tenant.provisioned` og `tenant_member.created` skrives i samme transaktion.
+- `template_version_id` fastlåses til den seneste publicerede produktskabelon.
+- Dedikeret tilstand (`--dedicated-entra-client-id`, IAM-015).
+- Container Apps Job `job-risk-<env>-provision` (Bicep) med samme image digest og managed identity. Onboardingproceduren står i runbooken.
+
+**Exit-kriterier:** En leverandør kan provisionere en tenant, og administratoren får `getMe` med TENANT_ADMIN og opsætningsguiden. Genkørsel er idempotent. Konflikter efterlader ingen delvise rækker. Gate A–E er bestået.
+
 ---
 
 ## 7. Kodegeneratorens arbejdsprotokol
@@ -738,6 +754,9 @@ pytest backend/tests
 
 # Database fra tom PostgreSQL 15+
 alembic -c backend/alembic.ini upgrade head
+
+# Leverandørprovisionering af ny tenant (Fase 12b; se docs/operations/runbook.md §3.4)
+python -m app.provisioning provision-tenant --help
 
 # Frontend
 npm --prefix frontend ci

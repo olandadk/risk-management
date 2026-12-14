@@ -1,3 +1,7 @@
 # Gitleaks-undtagelser (fingerprint = commit:fil:regel:linje). Hver undtagelse skal begrundes.
 # Testkonstant "Idempotency-Key": "key-12345678" i kontrakttest – ingen credential (generic-api-key falsk positiv).
 93b52265fca98ffe062262b6d25898ba1016cdb3:backend/tests/contract/test_openapi_contract.py:generic-api-key:124
+# Indbygget Azure-rolle-ID »Key Vault Secrets User« (offentlig konstant, samme i alle Azure-tenants) – ingen credential.
+4e91c9fc9e7128363e82df6ed9eb9aab894799e9:infra/bicep/modules/keyvault.bicep:generic-api-key:24
+# Kommentarlinje 2 i denne fil citerer testkonstanten ovenfor – ingen credential.
+4e91c9fc9e7128363e82df6ed9eb9aab894799e9:.gitleaksignore:generic-api-key:2
