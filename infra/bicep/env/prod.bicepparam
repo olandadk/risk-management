@@ -1,6 +1,15 @@
 // prod – ingen secrets. Images og administratorpassword leveres ved deploy (se ../README.md).
 using '../main.bicep'
 
+// Entra (IAM-015): én multi-tenant app-registrering for SPA og API. Alle tre værdier afledes af
+// RISK_ENTRA_CLIENT_ID, som release.yml sætter fra vars.ENTRA_CLIENT_ID (deploy.sh læser denne fil).
+// v2.0-access tokens har `aud` = API'ets client ID (backend validerer issuer .../{tid}/v2.0), og en
+// multi-tenant app skal bruge identifier URI'en api://<client-id>. Den all-zero standard giver
+// login, der fejler; brug den kun til build/lint uden Azure.
+var entraAppClientId = readEnvironmentVariable('RISK_ENTRA_CLIENT_ID', '00000000-0000-0000-0000-000000000000')
+param entraAudience = entraAppClientId
+param entraApiScope = 'api://${entraAppClientId}/access_as_user'
+
 param environmentName = 'prod'
 param acrName = readEnvironmentVariable('RISK_ACR_NAME', 'riskmvpacr')
 param acrResourceGroup = readEnvironmentVariable('RISK_ACR_RESOURCE_GROUP', 'rg-risk-shared')
@@ -28,7 +37,6 @@ param postgresGeoRedundantBackup = true
 param postgresHighAvailability = true
 param postgresPrivateAccess = true
 
-param entraAudience = 'api://risk-management'
 param entraAllowedTenantIds = []
 param corsAllowedOrigins = []
 param logLevel = 'INFO'
@@ -39,9 +47,8 @@ param backendMinReplicas = 2
 param backendMaxReplicas = 6
 param backendConcurrentRequests = 20
 
-param entraClientId = readEnvironmentVariable('RISK_ENTRA_CLIENT_ID', '00000000-0000-0000-0000-000000000000')
+param entraClientId = entraAppClientId
 param entraAuthority = 'https://login.microsoftonline.com/organizations'
-param entraApiScope = 'api://risk-management/access_as_user'
 param cspConnectExtra = ''
 param frontendMinReplicas = 2
 param frontendMaxReplicas = 4

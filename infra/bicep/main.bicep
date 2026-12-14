@@ -116,7 +116,7 @@ param postgresFirewallRules array = []
 // ---------------------------------------------------------------------------------------------------------
 // Backend (FastAPI)
 // ---------------------------------------------------------------------------------------------------------
-@description('Entra API-audience (fx api://risk-management).')
+@description('Entra API-audience = API\'ets client ID (v2.0-access tokens har aud = client ID). Afledes af RISK_ENTRA_CLIENT_ID i .bicepparam.')
 param entraAudience string
 
 @description('Valgfri allowlist af Entra-tenant-ID\'er (dedikeret installation). Tom = alle tenants med aktiv profil.')
@@ -148,7 +148,7 @@ param entraClientId string
 @description('Entra-authority, fx https://login.microsoftonline.com/organizations.')
 param entraAuthority string
 
-@description('Delegeret API-scope, fx api://risk-management/access_as_user.')
+@description('Delegeret API-scope: api://<client-id>/access_as_user. Afledes af RISK_ENTRA_CLIENT_ID i .bicepparam.')
 param entraApiScope string
 
 @description('Entra-login-origin til frontendens CSP.')
