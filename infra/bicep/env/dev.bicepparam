@@ -28,8 +28,8 @@ param logRetentionInDays = 30
 param keyVaultPurgeProtection = false
 param keyVaultSoftDeleteRetentionInDays = 7
 
-param postgresSkuName = 'Standard_B1ms'
-param postgresSkuTier = 'Burstable'
+param postgresSkuName = 'Standard_D2ads_v5'
+param postgresSkuTier = 'GeneralPurpose'
 param postgresStorageSizeGB = 32
 param postgresBackupRetentionDays = 7
 param postgresGeoRedundantBackup = false

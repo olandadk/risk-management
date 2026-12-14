@@ -30,3 +30,4 @@ build/
 
 # Lokal Azure deploy-konfiguration
 .env.deploy.*
+docs/guides/output/

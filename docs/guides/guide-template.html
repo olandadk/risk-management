@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="$lang$">
+<head>
+  <meta charset="utf-8" />
+  <title>$title$</title>
+$for(css)$
+  <link rel="stylesheet" href="$css$" />
+$endfor$
+</head>
+<body>
+  <section class="cover-page">
+    <div class="cover-brand">RISK MANAGEMENT PLATFORM</div>
+    <h1 class="cover-title">$title$</h1>
+$if(subtitle)$
+    <p class="cover-subtitle">$subtitle$</p>
+$endif$
+    <div class="cover-divider"></div>
+    <table class="cover-meta">
+      <tbody>
+$if(audience)$
+        <tr><th>Målgruppe</th><td>$audience$</td></tr>
+$endif$
+$if(version)$
+        <tr><th>Version</th><td>$version$</td></tr>
+$endif$
+$if(date)$
+        <tr><th>Dato</th><td>$date$</td></tr>
+$endif$
+      </tbody>
+    </table>
+  </section>
+
+$if(toc)$
+  <nav id="TOC" role="doc-toc">
+$if(toc-title)$
+    <h2 id="toc-title">$toc-title$</h2>
+$endif$
+    $table-of-contents$
+  </nav>
+$endif$
+
+  <main class="doc-body">
+    $body$
+  </main>
+</body>
+</html>

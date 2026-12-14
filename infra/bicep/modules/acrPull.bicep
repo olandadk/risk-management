@@ -6,7 +6,7 @@ param registryName string
 param principalId string
 
 // Indbygget rolle »AcrPull«.
-var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43d58cfc8b0b'
+var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
 
 resource registry 'Microsoft.ContainerRegistry/registries@2023-07-01' existing = {
   name: registryName
